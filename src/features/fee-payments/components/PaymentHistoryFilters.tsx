@@ -103,7 +103,7 @@ export function PaymentHistoryFilters({
       {/* FILTER HEADER                                                    */}
       {/* ================================================================ */}
 
-      <div className="flex flex-col gap-3 border-b border-border/60 bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
+      <div className="flex flex-col gap-3 border-b border-border/60 bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
         <div className="flex items-center gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
             <Filter className="size-4 text-primary" />
@@ -152,7 +152,7 @@ export function PaymentHistoryFilters({
                 }
               }}
               placeholder="Name, adm. no. or receipt…"
-              className="h-10 rounded-xl border-border/70 bg-background shadow-none pl-10"
+              className="h-10 rounded-xl border-input bg-card pl-10 shadow-[0_1px_2px_rgb(11_18_32/0.05)]"
             />
           </div>
 
@@ -218,7 +218,7 @@ export function PaymentHistoryFilters({
               type="date"
               value={fromDate}
               onChange={(event) => onFromDateChange(event.target.value)}
-              className="h-10 rounded-xl border-border/70 bg-background pl-10 shadow-none"
+              className="h-10 rounded-xl border-input bg-card pl-10 shadow-[0_1px_2px_rgb(11_18_32/0.05)]"
               aria-label="From date"
             />
           </div>
@@ -231,7 +231,7 @@ export function PaymentHistoryFilters({
               type="date"
               value={toDate}
               onChange={(event) => onToDateChange(event.target.value)}
-              className="h-10 rounded-xl border-border/70 bg-background pl-10 shadow-none"
+              className="h-10 rounded-xl border-input bg-card pl-10 shadow-[0_1px_2px_rgb(11_18_32/0.05)]"
               aria-label="To date"
             />
           </div>

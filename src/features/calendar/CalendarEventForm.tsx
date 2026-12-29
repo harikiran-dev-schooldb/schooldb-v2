@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 
 import { createCalendarEvent } from "./actions";
 
-const field = "w-full rounded-xl border border-input bg-background px-3 py-2 text-sm";
+const field = "w-full rounded-xl border border-input bg-card px-3 py-2 text-sm text-foreground shadow-[0_1px_2px_rgb(11_18_32/0.05)] outline-none transition hover:border-primary/45 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15";
 
 export function CalendarEventForm({ schoolSlug, academicYearId }: { schoolSlug: string; academicYearId: string | null }) {
   const formRef = useRef<HTMLFormElement>(null);

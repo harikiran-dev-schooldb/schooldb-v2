@@ -190,7 +190,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
           </div>
         </div>
 
-        <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
           Below selected threshold
         </div>
       </div>
@@ -263,7 +263,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
               value={fromDate}
               onChange={(event) => setFromDate(event.target.value)}
               aria-label="From date"
-              className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -276,7 +276,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
               value={toDate}
               onChange={(event) => setToDate(event.target.value)}
               aria-label="To date"
-              className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -294,7 +294,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
               onChange={(event) => setThreshold(event.target.value)}
               placeholder="Threshold"
               aria-label="Attendance threshold"
-              className="h-10 w-full rounded-md border bg-background pl-8 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-10 w-full rounded-xl border border-input bg-card pl-8 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>

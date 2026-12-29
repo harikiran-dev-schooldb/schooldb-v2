@@ -477,7 +477,7 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
       />
 
       {/* Information */}
-      <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/[0.03] p-5">
+      <div className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-card p-5 shadow-xs">
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
 
         <div>

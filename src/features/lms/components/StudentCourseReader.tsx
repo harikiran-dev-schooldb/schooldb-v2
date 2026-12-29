@@ -376,7 +376,7 @@ export function StudentCourseReader({
       <Card>
         <CardHeader className="pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="secondary">{course.subject?.name || "General"}</Badge>
+            <Badge className="border-primary/20 bg-secondary/70 text-primary">{course.subject?.name || "General"}</Badge>
             <span className="text-xs font-semibold text-muted-foreground">
               {completedCount} of {totalLessons} lessons completed ({progressPercent}%)
             </span>
@@ -504,7 +504,7 @@ export function StudentCourseReader({
                 <CardHeader className="flex flex-col gap-3 border-b border-border/60 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">{activeLesson.type}</Badge>
+                      <Badge variant="info">{activeLesson.type}</Badge>
                       {activeLesson.durationMinutes && (
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                           <Clock className="size-3.5" />

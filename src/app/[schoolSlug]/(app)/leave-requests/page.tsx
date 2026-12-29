@@ -156,7 +156,7 @@ export default async function LeaveRequestsManagementPage({
 function RequestList({ title, totalCount, requests, schoolSlug }: { title: string; totalCount: number; requests: Awaited<ReturnType<typeof listStaffLeaveRequests>>; schoolSlug: string }) {
   return (
     <section className="mt-6 space-y-4">
-      <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold tracking-[-0.02em]">{title}</h2><span className="rounded-full border bg-card px-3 py-1 text-xs font-bold text-muted-foreground shadow-sm">{totalCount}</span></div>
+      <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold tracking-[-0.02em]">{title}</h2><span className="rounded-full border border-primary/20 bg-secondary/50 px-3 py-1 text-xs font-bold text-primary shadow-xs">{totalCount}</span></div>
       {requests.length === 0 && (
         <div className="rounded-2xl border bg-card p-10 text-center">
           <CalendarClock className="mx-auto size-8 text-muted-foreground" />
@@ -188,7 +188,7 @@ function RequestList({ title, totalCount, requests, schoolSlug }: { title: strin
               </div>
               {request.status === "PENDING" && <LeaveDecisionControl schoolSlug={schoolSlug} requestId={request.id} studentName={studentName} />}
             </div>
-            <div className="mt-5 rounded-2xl border border-border/70 bg-muted/40 p-4">
+            <div className="mt-5 rounded-2xl border border-border/80 bg-card p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Reason</p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{request.reason}</p>
             </div>

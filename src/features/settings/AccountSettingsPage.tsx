@@ -98,7 +98,7 @@ function MetricTile({
   onClick,
 }: SettingsMetric & { onClick?: () => void }) {
   const className = cn(
-    "min-w-0 rounded-xl border bg-background/85 px-3 py-2 text-left transition-colors",
+    "min-w-0 rounded-xl border border-border/80 bg-card px-3 py-2 text-left transition-colors",
     tone === "success" && "border-emerald-500/25 bg-emerald-500/[0.05]",
     tone === "warning" && "border-amber-500/30 bg-amber-500/[0.06]",
     onClick && "cursor-pointer hover:border-primary/40",
@@ -457,7 +457,7 @@ export function AccountSettingsPage({
                       onPendingChange={setPendingUpload}
                     />
                   ) : (
-                    <div className="rounded-2xl border border-border/70 bg-muted/35 p-4 text-sm leading-6 text-muted-foreground">
+                    <div className="rounded-2xl border border-primary/20 bg-secondary/30 p-4 text-sm leading-6 text-foreground/85">
                       Profile-image changes are managed by your school administrator for this account.
                     </div>
                   )}
@@ -605,7 +605,7 @@ export function AccountSettingsPage({
               {teacherProfileHref ? (
                 <Link
                   href={teacherProfileHref}
-                  className="group flex items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/[0.04] p-5 transition-colors hover:border-primary/40"
+                  className="group flex items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-card p-5 shadow-xs transition-colors hover:border-primary/45 hover:bg-secondary/25"
                 >
                   <div className="min-w-0">
                     <p className="font-bold text-foreground">

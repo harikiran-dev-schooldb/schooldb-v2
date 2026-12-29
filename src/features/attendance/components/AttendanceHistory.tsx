@@ -229,11 +229,11 @@ export function AttendanceHistory({ schoolSlug }: Props) {
                 )}
 
               {!loading && data && (
-                <div className="rounded-xl border border-border/70 bg-muted/40 px-3.5 py-2 text-sm tabular-nums">
-                  <span className="font-semibold">
+                <div className="rounded-xl border border-primary/20 bg-secondary/50 px-3.5 py-2 text-sm tabular-nums text-primary">
+                  <span className="font-bold">
                     {data.total.toLocaleString("en-IN")}
                   </span>{" "}
-                  <span className="text-muted-foreground">
+                  <span className="text-primary/80">
                     {data.total === 1 ? "Session" : "Sessions"}
                   </span>
                 </div>
@@ -332,7 +332,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
                   setDate(event.target.value);
                   setPage(1);
                 }}
-                className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                 aria-label="Filter by attendance date"
               />
             </div>

@@ -35,7 +35,7 @@ export function SubjectToolbar({ search, onSearch }: Props) {
             value={search}
             onChange={(event) => onSearch(event.target.value)}
             placeholder="Search subjects..."
-            className="h-10 w-full rounded-xl border bg-background pl-9 pr-10 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary/50 focus:ring-4 focus:ring-primary/10"
+            className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-10 text-sm shadow-[0_1px_2px_rgb(11_18_32/0.05)] outline-none transition-all placeholder:text-muted-foreground/60 hover:border-primary/45 focus:border-primary/60 focus:ring-4 focus:ring-primary/10"
           />
 
           {search && (

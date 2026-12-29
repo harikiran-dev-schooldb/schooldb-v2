@@ -47,7 +47,7 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">Your requests</p><h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Leave history</h2></div>
-          {requests.length > 0 && <div className="rounded-full border border-border/60 bg-card/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">{total} matching</div>}
+          {requests.length > 0 && <div className="rounded-full border border-primary/20 bg-secondary/50 px-3 py-1.5 text-xs font-semibold text-primary shadow-sm">{total} matching</div>}
         </div>
         <div>
           <p className="mt-1 text-sm text-muted-foreground">Approved leave is recorded here for reference; attendance remains based on the school’s daily register.</p>
@@ -71,9 +71,9 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
                 </div>
                 <Badge variant="outline" className={`gap-1.5 rounded-full px-3 py-1 ${statusStyle[request.status]}`}><StatusIcon className="size-3.5" />{request.status}</Badge>
               </div>
-              <div className="mt-5 rounded-2xl border border-border/60 bg-muted/35 p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Reason for leave</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">{request.reason}</p></div>
+              <div className="mt-5 rounded-2xl border border-border/75 bg-card p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Reason for leave</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">{request.reason}</p></div>
               {request.decisionNote && (
-                <div className="mt-4 rounded-2xl bg-muted/35 p-4">
+                <div className="mt-4 rounded-2xl border border-primary/15 bg-secondary/25 p-4">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground"><MessageSquareText className="size-4" />School decision note</div>
                   <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{request.decisionNote}</p>
                 </div>

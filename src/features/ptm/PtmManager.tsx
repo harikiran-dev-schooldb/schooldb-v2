@@ -252,7 +252,7 @@ export function PtmManager({
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm">{slot.teacher.fullName}</span>
-                      <Badge variant={slot.bookings.length >= slot.capacity ? "secondary" : "outline"}>
+                      <Badge variant={slot.bookings.length >= slot.capacity ? "success" : "info"}>
                         <Users className="mr-1 size-3" />
                         {slot.bookings.length}/{slot.capacity} booked
                       </Badge>

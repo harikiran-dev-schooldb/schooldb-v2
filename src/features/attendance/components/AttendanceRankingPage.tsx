@@ -164,16 +164,13 @@ export function AttendanceRankingPage({ schoolSlug }: Props) {
             <ScopeButton active={scope === "SECTION"} onClick={() => setScope("SECTION")}>Class & section-wise</ScopeButton>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <Filter label="Academic year"><AcademicYearSelect value={academicYearId} onChange={(value) => { setAcademicYearId(value); setSyllabusId(""); setBranchId(""); setClassId(""); setSectionId(""); setData(null); }} /></Filter>
             <Filter label="Syllabus"><SyllabusSelect value={syllabusId} allowAll onChange={(value) => { setSyllabusId(value); setBranchId(""); setClassId(""); setSectionId(""); setData(null); }} /></Filter>
             <Filter label="Branch"><AcademicBranchSelect syllabusId={syllabusId} value={branchId} allowAll onChange={(value) => { setBranchId(value); setClassId(""); setSectionId(""); setData(null); }} /></Filter>
             <Filter label="Class"><ClassSelect syllabusId={syllabusId} branchId={branchId} value={classId} onChange={(value) => { setClassId(value); setSectionId(""); setData(null); }} /></Filter>
             <Filter label="Section" muted={scope === "CLASS"}><SectionSelect classId={classId} value={sectionId} allowAll={false} disabled={scope === "CLASS" || !classId} placeholder={scope === "CLASS" ? "All sections" : "Select section"} onChange={(value) => { setSectionId(value); setData(null); }} /></Filter>
-            <Filter label="Top ranks"><div className="flex gap-2"><div className="flex flex-1 rounded-xl border border-border bg-muted/30 p-1">{countPresets.map((count) => <button key={count} type="button" onClick={() => setTopCount(count)} className={cn("flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition", topCount === count ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>{count}</button>)}</div><Input aria-label="Custom top rank count" title="Custom top rank count" type="number" min={1} max={100} value={topCount} onChange={(event) => setTopCount(Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="w-20 text-center font-semibold" /></div></Filter>
-          </div>
-
-          <div className="grid gap-4 border-t border-border/60 pt-5 md:grid-cols-2">
+            <Filter label="Top ranks"><div className="flex gap-2"><div className="flex flex-1 rounded-xl border border-border bg-card p-1">{countPresets.map((count) => <button key={count} type="button" onClick={() => setTopCount(count)} className={cn("flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition", topCount === count ? "bg-secondary text-primary shadow-xs" : "text-muted-foreground hover:text-foreground")}>{count}</button>)}</div><Input aria-label="Custom top rank count" title="Custom top rank count" type="number" min={1} max={100} value={topCount} onChange={(event) => setTopCount(Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="w-20 bg-card text-center font-semibold" /></div></Filter>
             <DateFilter label="From date" value={fromDate} max={toDate || undefined} onChange={setFromDate} />
             <DateFilter label="To date" value={toDate} min={fromDate || undefined} onChange={setToDate} />
           </div>
@@ -229,7 +226,7 @@ function DateFilter({ label, value, min, max, onChange }: { label: string; value
 }
 
 function ScopeButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" onClick={onClick} className={cn("rounded-xl border px-4 py-2 text-sm font-semibold transition-all", active ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/15" : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground")}>{children}</button>;
+  return <button type="button" onClick={onClick} className={cn("rounded-xl border px-4 py-2 text-sm font-semibold transition-all", active ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/15" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")}>{children}</button>;
 }
 
 function StudentAvatar({ student }: { student: AttendanceTopper }) {

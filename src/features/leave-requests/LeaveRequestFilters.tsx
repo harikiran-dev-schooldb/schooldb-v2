@@ -130,10 +130,10 @@ export function LeaveRequestFilters({
         />
       </label>
 
-      <div className="flex items-end gap-2 sm:col-span-2">
+      <div className="flex items-end justify-start gap-2 sm:col-span-2 lg:justify-end">
         <button
           type="submit"
-          className="h-10 flex-1 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+          className="h-10 rounded-xl bg-primary px-6 text-sm font-bold text-primary-foreground shadow-xs transition hover:bg-primary/90"
         >
           Apply
         </button>
@@ -143,7 +143,7 @@ export function LeaveRequestFilters({
               ? `/${schoolSlug}/leave-requests`
               : `/${schoolSlug}/leave-requests?type=${selectedType}`
           }
-          className="flex h-10 items-center rounded-xl border border-border px-3 text-sm font-bold text-muted-foreground hover:bg-muted"
+          className="flex h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-bold text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
         >
           Clear
         </Link>

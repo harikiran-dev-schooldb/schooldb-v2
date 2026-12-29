@@ -56,11 +56,11 @@ export default async function NotificationInbox({
           </p>
         </div>
         <div className="flex items-center gap-2.5">
-          <div className="rounded-xl border border-border/70 bg-card px-4 py-2 text-right shadow-xs">
-            <p className="text-xl font-black leading-none tabular-nums text-foreground">
+          <div className="rounded-xl border border-primary/20 bg-secondary/40 px-4 py-2 text-right shadow-xs">
+            <p className="text-xl font-black leading-none tabular-nums text-primary">
               {total}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-primary/80">
               {total === 1 ? "Update" : "Updates"}
             </p>
           </div>
@@ -123,7 +123,7 @@ export default async function NotificationInbox({
             >
               <div className="flex flex-wrap items-center gap-2">
                 {unread && <Badge>New</Badge>}
-                <Badge variant="outline">
+                <Badge variant="outline" className="border-primary/20 bg-secondary/50 text-primary">
                   {item.category.replaceAll("_", " ")}
                 </Badge>
                 {item.priority !== "NORMAL" && (

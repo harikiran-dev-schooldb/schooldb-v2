@@ -121,7 +121,7 @@ export function BoardStarterTemplatesCard({ schoolSlug }: { schoolSlug: string }
                     <h3 className="text-base font-bold text-foreground">
                       {template.name}
                     </h3>
-                    <Badge variant="secondary" className="text-[11px]">
+                    <Badge className="border-primary/20 bg-secondary/60 text-[11px] text-primary">
                       {template.classes.length} classes
                     </Badge>
                   </div>

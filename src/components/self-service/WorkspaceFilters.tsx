@@ -16,29 +16,31 @@ export function WorkspaceFilters({ filters, compact = false }: { filters: Worksp
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const id = useId();
-  return <section aria-label="Page filters" aria-busy={pending} className={compact ? "print:hidden" : "premium-card min-w-0 p-4 sm:p-5 print:hidden"}>
-    {!compact && <div className="mb-3 flex items-center gap-2">
-      <SlidersHorizontal aria-hidden="true" className="size-4 text-primary" />
-      <span className="text-sm font-semibold">Filters</span>
-      {pending && <span role="status" className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Updating…</span>}
-    </div>}
-    <div className={compact ? "grid gap-2" : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-4 gap-y-3"}>
-      {filters.map(filter => <div key={filter.name} className="min-w-0 space-y-1.5">
-        <label htmlFor={id + filter.name} className="text-xs font-semibold text-muted-foreground">{filter.label}</label>
-        <RemoteCombobox
-          id={id + filter.name}
-          ariaLabel={filter.label}
-          value={filter.value || undefined}
-          options={filter.options.map(option => ({ id: option.value, label: option.label }))}
-          disabled={pending || filter.options.length === 0}
-          placeholder="Not available"
-          searchPlaceholder={"Search " + filter.label.toLowerCase()}
-          onChange={value => {
-            if (value === filter.value) return;
-            startTransition(() => router.push(workspaceFilterQuery(window.location.search, filter.name, value, filter.reset), { scroll: false }));
-          }}
-        />
-      </div>)}
+  return <section aria-label="Page filters" aria-busy={pending} className={compact ? "print:hidden" : "premium-card min-w-0 px-4 py-3.5 sm:px-5 print:hidden"}>
+    <div className={compact ? "grid gap-2" : "flex flex-wrap items-center gap-x-4 gap-y-3"}>
+      {!compact && <div className="flex shrink-0 items-center gap-2 pr-1">
+        <SlidersHorizontal aria-hidden="true" className="size-4 text-primary" />
+        <span className="text-sm font-semibold text-foreground">Filters</span>
+      </div>}
+      <div className={compact ? "grid gap-2" : "flex min-w-0 flex-1 flex-wrap items-end gap-x-4 gap-y-3"}>
+        {filters.map(filter => <div key={filter.name} className={compact ? "min-w-0 space-y-1.5" : "w-full min-w-0 space-y-1 sm:w-56 sm:max-w-xs"}>
+          <label htmlFor={id + filter.name} className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{filter.label}</label>
+          <RemoteCombobox
+            id={id + filter.name}
+            ariaLabel={filter.label}
+            value={filter.value || undefined}
+            options={filter.options.map(option => ({ id: option.value, label: option.label }))}
+            disabled={pending || filter.options.length === 0}
+            placeholder="Not available"
+            searchPlaceholder={"Search " + filter.label.toLowerCase()}
+            onChange={value => {
+              if (value === filter.value) return;
+              startTransition(() => router.push(workspaceFilterQuery(window.location.search, filter.name, value, filter.reset), { scroll: false }));
+            }}
+          />
+        </div>)}
+      </div>
+      {!compact && pending && <span role="status" className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Updating…</span>}
     </div>
     {compact && pending && <span role="status" className="sr-only">Updating filters…</span>}
   </section>;

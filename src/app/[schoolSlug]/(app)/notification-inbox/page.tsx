@@ -80,7 +80,7 @@ export default async function NotificationInboxPage({
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
             <div
-              className="grid grid-cols-3 rounded-xl border border-border/70 bg-muted/25 p-1"
+              className="grid grid-cols-3 rounded-xl border border-border/80 bg-card p-1"
               role="group"
               aria-label="Filter notifications"
             >
@@ -95,7 +95,10 @@ export default async function NotificationInboxPage({
                   aria-current={!unreadOnly && !supportOnly ? "page" : undefined}
                 >
                   All
-                  <Badge variant="outline" className="ml-1.5 bg-background/70">
+                  <Badge
+                    variant="outline"
+                    className={!unreadOnly && !supportOnly ? "ml-1.5 border-transparent bg-primary-foreground/20 text-primary-foreground" : "ml-1.5 border-border/80 bg-card text-muted-foreground"}
+                  >
                     {totalCount}
                   </Badge>
                 </Link>
@@ -111,7 +114,10 @@ export default async function NotificationInboxPage({
                   aria-current={unreadOnly ? "page" : undefined}
                 >
                   Unread
-                  <Badge variant="outline" className="ml-1.5 bg-background/70">
+                  <Badge
+                    variant="outline"
+                    className={unreadOnly ? "ml-1.5 border-transparent bg-primary-foreground/20 text-primary-foreground" : "ml-1.5 border-border/80 bg-card text-muted-foreground"}
+                  >
                     {unreadCount}
                   </Badge>
                 </Link>
@@ -127,7 +133,10 @@ export default async function NotificationInboxPage({
                   aria-current={supportOnly ? "page" : undefined}
                 >
                   Support
-                  <Badge variant="outline" className="ml-1.5 bg-background/70">
+                  <Badge
+                    variant="outline"
+                    className={supportOnly ? "ml-1.5 border-transparent bg-primary-foreground/20 text-primary-foreground" : "ml-1.5 border-border/80 bg-card text-muted-foreground"}
+                  >
                     {supportCount}
                   </Badge>
                 </Link>
@@ -188,7 +197,7 @@ export default async function NotificationInboxPage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {!read && <Badge>New</Badge>}
-                    <Badge variant="outline">{item.sourceType==="ADMISSION_EVENT"||item.sourceType==="ADMISSION_REMINDER"?"Admissions":item.category}</Badge>
+                    <Badge variant="outline" className="border-primary/20 bg-secondary/50 text-primary">{item.sourceType==="ADMISSION_EVENT"||item.sourceType==="ADMISSION_REMINDER"?"Admissions":item.category}</Badge>
                     {item.priority !== "NORMAL" && (
                       <Badge
                         variant={item.priority === "URGENT" ? "destructive" : "warning"}

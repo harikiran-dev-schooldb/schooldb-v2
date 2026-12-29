@@ -104,7 +104,7 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid, sort: externalSo
       {/* HEADER                                                           */}
       {/* ================================================================ */}
 
-      <CardHeader className="border-b border-border/60 bg-muted/20 px-5 py-5 md:px-6">
+      <CardHeader className="border-b border-border/60 bg-card px-5 py-5 md:px-6">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
@@ -125,7 +125,7 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid, sort: externalSo
           {rows.length > 0 && (
             <Badge
               variant="secondary"
-              className="rounded-lg border border-border/60 bg-background px-2.5 py-1 text-xs font-medium"
+              className="rounded-lg border border-primary/20 bg-secondary/50 px-2.5 py-1 text-xs font-semibold text-primary"
             >
               {rows.length.toLocaleString("en-IN")} records
             </Badge>
@@ -236,7 +236,7 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid, sort: externalSo
                     <td className="px-5 py-4">
                       <Badge
                         variant="outline"
-                        className="rounded-lg border-border/70 bg-background font-medium"
+                        className="rounded-lg border-border/80 bg-card font-medium text-foreground"
                       >
                         {payment.student.class}
 
@@ -250,7 +250,7 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid, sort: externalSo
                     <td className="px-5 py-4">
                       <Badge
                         variant="outline"
-                        className="rounded-lg border-border/70 bg-background font-medium"
+                        className="rounded-lg border-border/80 bg-card font-medium text-foreground"
                       >
                         {getPaymentModeLabel(payment.paymentMode)}
                       </Badge>
@@ -258,7 +258,7 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid, sort: externalSo
 
                     {/* Items */}
                     <td className="px-5 py-4 text-center">
-                      <span className="inline-flex min-w-7 items-center justify-center rounded-lg bg-muted px-2 py-1 text-xs font-semibold">
+                      <span className="inline-flex min-w-7 items-center justify-center rounded-lg border border-border/80 bg-card px-2 py-1 text-xs font-semibold text-foreground shadow-xs">
                         {payment.allocationCount}
                       </span>
                     </td>
@@ -288,7 +288,7 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid, sort: externalSo
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-8 rounded-lg border-border/70 bg-background"
+                          className="h-8 rounded-lg border-border/80 bg-card hover:border-primary/40"
                           onClick={() =>
                             window.open(
                               `/${schoolSlug}/fees/receipts/${payment.id}`,

@@ -180,7 +180,7 @@ export function ConfidentialStudentCare({
                   <span className="size-1.5 rounded-full bg-amber-500" />
                   Restricted
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-secondary/55 px-2 py-0.5 text-[10px] font-semibold text-primary">
                   <ShieldCheck className="size-3 text-primary" />
                   Audit logged
                 </span>
@@ -221,7 +221,7 @@ export function ConfidentialStudentCare({
             }
           }}
         >
-          <div className="flex items-start gap-3 border-b border-border/75 bg-muted/30 px-4 py-3">
+          <div className="flex items-start gap-3 border-b border-border/75 bg-card px-4 py-3">
             <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
               <ClipboardList className="size-4" />
             </div>
@@ -269,12 +269,12 @@ export function ConfidentialStudentCare({
                 required
                 disabled={busy}
                 placeholder="Describe what was observed, when it happened, and what support may be helpful"
-                className="min-h-24 rounded-xl bg-background text-sm normal-case tracking-normal text-foreground"
+                className="min-h-24 rounded-xl bg-card text-sm normal-case tracking-normal text-foreground"
               />
             </label>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-border/75 bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-border/75 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="size-4 text-primary" />
               Visible only to designated safeguarding reviewers

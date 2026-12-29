@@ -190,7 +190,7 @@ export function AccountSwitcher({
                   type="button"
                   disabled={account.current || switchingId !== null}
                   onClick={() => void switchAccount(account)}
-                  className="flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition hover:border-primary/60 hover:bg-primary/5 disabled:cursor-default disabled:bg-background"
+                  className="flex w-full items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/60 hover:bg-primary/5 disabled:cursor-default disabled:border-emerald-500/35 disabled:bg-emerald-500/[0.06]"
                 >
                   <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserRoundCog className="size-5" /></span>
                   <span className="min-w-0 flex-1">

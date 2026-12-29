@@ -207,7 +207,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
                   Class Attendance Report
                 </h1>
 
-                <span className="rounded-full border bg-muted/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="rounded-full border border-primary/20 bg-secondary/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
                   Analytics
                 </span>
               </div>
@@ -366,7 +366,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
                 value={fromDate}
                 max={toDate || undefined}
                 onChange={(event) => setFromDate(event.target.value)}
-                className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>
@@ -385,7 +385,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
                 value={toDate}
                 min={fromDate || undefined}
                 onChange={(event) => setToDate(event.target.value)}
-                className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>

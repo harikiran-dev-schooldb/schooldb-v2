@@ -263,7 +263,7 @@ function InfoTile({
     return (
       <a
         href={href}
-        className="group flex items-start gap-3 rounded-xl border border-border/75 bg-muted/25 p-3 transition-colors hover:border-primary/35 hover:bg-secondary/30"
+        className="group flex items-start gap-3 rounded-xl border border-border/80 bg-card p-3 shadow-xs transition-colors hover:border-primary/35 hover:bg-secondary/20"
       >
         {content}
       </a>
@@ -271,7 +271,7 @@ function InfoTile({
   }
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-border/75 bg-muted/25 p-3 transition-colors hover:border-primary/25 hover:bg-secondary/20">
+    <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-card p-3 shadow-xs transition-colors hover:border-primary/25 hover:bg-secondary/15">
       {content}
     </div>
   );
@@ -288,7 +288,7 @@ function DetailItem({
 }) {
   const empty = value === null || value === undefined || value === "" || value === "—";
   return (
-    <div className="min-w-0 rounded-xl border border-border/75 bg-muted/25 px-3 py-2.5 transition-colors hover:border-primary/25 hover:bg-secondary/20">
+    <div className="min-w-0 rounded-xl border border-border/80 bg-card px-3 py-2.5 shadow-xs transition-colors hover:border-primary/25 hover:bg-secondary/15">
       <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
         {label}
       </p>
