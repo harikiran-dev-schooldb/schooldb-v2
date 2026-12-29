@@ -79,24 +79,67 @@ const DUST_PARTICLES = Array.from({ length: 48 }, (_, idx) => {
   };
 });
 
+const CRIMSON_COLORS: Record<
+  JarvisReactorState,
+  { core: Rgb; bright: Rgb; deep: Rgb; glow: string }
+> = {
+  idle: {
+    core: [225, 29, 72],
+    bright: [255, 165, 180],
+    deep: [76, 5, 25],
+    glow: "rgba(225, 29, 72, 0.24)",
+  },
+  listening: {
+    core: [255, 42, 76],
+    bright: [255, 196, 206],
+    deep: [98, 8, 28],
+    glow: "rgba(255, 42, 76, 0.34)",
+  },
+  thinking: {
+    core: [255, 108, 28],
+    bright: [255, 214, 170],
+    deep: [108, 32, 6],
+    glow: "rgba(255, 108, 28, 0.28)",
+  },
+  ready: {
+    core: [255, 48, 82],
+    bright: [255, 205, 214],
+    deep: [96, 10, 30],
+    glow: "rgba(255, 48, 82, 0.30)",
+  },
+  error: {
+    core: [244, 63, 94],
+    bright: [255, 210, 220],
+    deep: [110, 14, 34],
+    glow: "rgba(244, 63, 94, 0.26)",
+  },
+};
+
 export function JarvisGlobeCanvas({
   state = "listening",
+  theme = "cyan",
   audioLevel = 0,
   size = 440,
   className,
 }: {
   state?: JarvisReactorState;
+  theme?: "cyan" | "crimson";
   audioLevel?: number;
   size?: number;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<JarvisReactorState>(state);
+  const themeRef = useRef<"cyan" | "crimson">(theme);
   const audioRef = useRef(audioLevel);
 
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
 
   useEffect(() => {
     audioRef.current = audioLevel;
@@ -147,7 +190,10 @@ export function JarvisGlobeCanvas({
       lastTime = now;
 
       const curState = stateRef.current;
-      const pal = STATE_COLORS[curState];
+      const pal =
+        themeRef.current === "crimson"
+          ? CRIMSON_COLORS[curState]
+          : STATE_COLORS[curState];
       const targetLevel = Math.max(0, Math.min(1, audioRef.current));
       smoothLevel += (targetLevel - smoothLevel) * Math.min(1, dt * 10);
 

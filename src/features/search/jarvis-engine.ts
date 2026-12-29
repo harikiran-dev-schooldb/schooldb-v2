@@ -552,7 +552,7 @@ export async function runJarvisAnswer(
   };
 }
 
-export type JarvisVoicePersona = "jarvis" | "siri";
+export type JarvisVoicePersona = "jarvis" | "siri" | "ultron";
 
 const JARVIS_MALE_HINTS = [
   "daniel",
@@ -566,6 +566,20 @@ const JARVIS_MALE_HINTS = [
   "alex",
   "lee",
   "gordon",
+  "male",
+];
+
+const ULTRON_DEEP_HINTS = [
+  "fred",
+  "daniel",
+  "alex",
+  "oliver",
+  "george",
+  "microsoft george",
+  "microsoft mark",
+  "microsoft david",
+  "google uk english male",
+  "rishi",
   "male",
 ];
 
@@ -604,14 +618,19 @@ function pickBestVoice(
 
   const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
   const pool = englishVoices.length ? englishVoices : voices;
-  const hints = persona === "jarvis" ? JARVIS_MALE_HINTS : SIRI_FEMALE_HINTS;
+  const hints =
+    persona === "ultron"
+      ? ULTRON_DEEP_HINTS
+      : persona === "jarvis"
+        ? JARVIS_MALE_HINTS
+        : SIRI_FEMALE_HINTS;
 
   for (const hint of hints) {
     const found = pool.find((v) => v.name.toLowerCase().includes(hint));
     if (found) return found;
   }
 
-  if (persona === "jarvis") {
+  if (persona === "jarvis" || persona === "ultron") {
     return (
       pool.find((v) => v.lang.toLowerCase() === "en-gb") ??
       pool.find((v) => v.lang.toLowerCase() === "en-in") ??
@@ -654,9 +673,9 @@ export function speakJarvisReply(
     } else {
       utterance.lang = lang;
     }
-    // Jarvis: calm, slightly deeper British butler cadence. Siri: crisp natural cadence.
-    utterance.rate = persona === "jarvis" ? 0.96 : 1.01;
-    utterance.pitch = persona === "jarvis" ? 0.9 : 1.04;
+    // Jarvis: calm British butler. Siri: crisp natural. Ultron: deep, slow, menacing.
+    utterance.rate = persona === "ultron" ? 0.86 : persona === "jarvis" ? 0.96 : 1.01;
+    utterance.pitch = persona === "ultron" ? 0.62 : persona === "jarvis" ? 0.9 : 1.04;
     synth.speak(utterance);
     return chosen?.name ?? null;
   } catch {
@@ -665,11 +684,13 @@ export function speakJarvisReply(
   }
 }
 
-/** Detects a spoken wake phrase such as "Hey Jarvis" or "Hey Jarvis, fee dues". */
+/** Detects spoken wake phrases: "Hey SchoolDB" (and variants) or "Hey Jarvis". */
 export function extractWakePhrase(rawTranscript: string): { woke: boolean; command: string } {
   const normalized = rawTranscript.replace(/[.,!?]+/g, " ").replace(/\s+/g, " ").trim();
   if (!normalized) return { woke: false, command: "" };
-  const match = normalized.match(/\b(?:hey|hi|hello|ok|okay)\s+jarvis\b\s*(.*)$/i);
+  const match = normalized.match(
+    /\b(?:hey|hi|hello|ok|okay)\s+(?:school\s*d\s*b|school\s*dee\s*bee|schooldb|jarvis)\b\s*(.*)$/i,
+  );
   if (match) {
     return { woke: true, command: match[1].trim() };
   }
