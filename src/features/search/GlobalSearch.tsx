@@ -1388,100 +1388,17 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="SchoolDB voice assistant"
-                className="pointer-events-none fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-transparent p-4 text-white select-none sm:p-6"
+                className="pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-slate-950/18 p-4 text-white backdrop-blur-[2.5px] select-none sm:p-6"
               >
-                {/* Floating top minimal control pills (no full-screen background bar) */}
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-                  <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-                    <div className={cn("inline-flex items-center rounded-full border bg-[#021216]/80 p-0.5 shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/82" : accentBorder)}>
-                      {JARVIS_LANG_OPTIONS.map((option) => (
-                        <button
-                          key={option.code}
-                          type="button"
-                          onClick={() => setVoiceLang(option.code)}
-                          title={`Voice language: ${option.name}`}
-                          className={cn(
-                            "rounded-full px-2 py-1 font-mono text-[10px] font-bold transition-colors",
-                            voiceLang === option.code ? accentChip : accentDim,
-                          )}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div
-                      className={cn("inline-flex items-center rounded-full border bg-[#021216]/80 p-0.5 shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/82" : accentBorder)}
-                      role="group"
-                      aria-label="Voice persona"
-                    >
-                      {(["jarvis", "siri", "ultron"] as const).map((persona) => (
-                        <button
-                          key={persona}
-                          type="button"
-                          aria-pressed={voicePersona === persona}
-                          onClick={() => selectVoicePersona(persona)}
-                          title={
-                            persona === "ultron"
-                              ? "Ultron voice + crimson-red globe"
-                              : persona === "jarvis"
-                                ? "Jarvis voice (calm British male)"
-                                : "Siri voice (crisp natural female)"
-                          }
-                          className={cn(
-                            "rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors",
-                            voicePersona === persona ? accentChip : accentDim,
-                          )}
-                        >
-                          {persona === "ultron" ? "Ultron" : persona === "jarvis" ? "Jarvis" : "Siri"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className={cn("pointer-events-auto rounded-full border px-4 py-1 text-center shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/30 bg-[#1c0308]/78" : "border-cyan-400/25 bg-[#021216]/78")}>
-                    <p className={cn("font-mono text-xs font-bold italic tracking-[0.34em] sm:text-sm", isUltron ? "text-rose-200/95" : "text-cyan-200/95")}>
+                {/* Centered floating status pill (clears sidebar logo & profile pill completely) */}
+                <div className="relative z-10 flex w-full justify-center">
+                  <div className={cn("pointer-events-auto rounded-full border px-5 py-1.5 text-center shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/82" : "border-cyan-400/28 bg-[#021216]/82")}>
+                    <p className={cn("font-mono text-xs font-bold italic tracking-[0.36em] sm:text-sm", isUltron ? "text-rose-200/95" : "text-cyan-200/95")}>
                       SCHOOLDB
                     </p>
                     <p className={cn("font-mono text-[9px] font-semibold uppercase tracking-[0.22em]", isUltron ? "text-rose-300" : STATE_ACCENT[jarvisState].badge)}>
                       {statusText}
                     </p>
-                  </div>
-
-                  <div className="pointer-events-auto flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !speakEnabled;
-                        setSpeakEnabled(next);
-                        if (!next) stopJarvisSpeech();
-                      }}
-                      aria-label={speakEnabled ? "Mute voice replies" : "Unmute voice replies"}
-                      title={speakEnabled ? "Voice replies ON" : "Voice replies OFF"}
-                      className={cn("inline-flex size-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition-colors hover:text-white", isUltron ? "border-rose-500/35 bg-[#1c0308]/82 text-rose-100/85 hover:border-rose-400/70" : cn(accentBorder, "bg-[#021216]/80 text-cyan-100/85 hover:border-cyan-300/60"))}
-                    >
-                      {speakEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopVoiceSearch();
-                        clearJarvisPanel();
-                      }}
-                      title="Open Search Menu (⌘K)"
-                      aria-label="Open Search Menu"
-                      className={cn("hidden h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold shadow-lg backdrop-blur-xl transition-colors hover:text-white sm:inline-flex", isUltron ? "border-rose-500/35 bg-[#1c0308]/82 text-rose-100/85 hover:border-rose-400/70" : cn(accentBorder, "bg-[#021216]/80 text-cyan-100/85 hover:border-cyan-300/60"))}
-                    >
-                      <Search className="size-3.5" /> Menu
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateOpen(false)}
-                      aria-label="Close voice assistant"
-                      title="Close (Esc)"
-                      className={cn("inline-flex size-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition-colors hover:border-rose-400/60 hover:bg-rose-500/20 hover:text-rose-200", isUltron ? "border-rose-500/35 bg-[#1c0308]/82 text-rose-100/85" : cn(accentBorder, "bg-[#021216]/80 text-cyan-100/85"))}
-                    >
-                      <X className="size-4" />
-                    </button>
                   </div>
                 </div>
 
@@ -1625,65 +1542,144 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       </div>
                     </div>
                   ) : (
-                    <p className={cn("pointer-events-auto max-w-lg rounded-full border px-4 py-1.5 text-center text-xs font-medium shadow-lg backdrop-blur-xl sm:text-sm", isUltron ? "border-rose-500/30 bg-[#1c0308]/78 text-rose-100/95" : "border-cyan-400/25 bg-[#021216]/78 text-cyan-100/95")}>
+                    <p className={cn("pointer-events-auto max-w-md rounded-full border px-4 py-1.5 text-center text-xs font-medium shadow-lg backdrop-blur-xl sm:text-[13px]", isUltron ? "border-rose-500/30 bg-[#1c0308]/82 text-rose-100/95" : "border-cyan-400/25 bg-[#021216]/82 text-cyan-100/95")}>
                       {voiceNote
                         ? `“${voiceNote}”`
                         : jarvisState === "thinking"
                           ? "Checking live school data…"
-                          : "Say “Hey SchoolDB” or “Hey Jarvis” — try “Attendance today”, “Fee dues”, “Open students”…"}
+                          : "Say “Hey SchoolDB” or tap a shortcut below"}
                     </p>
                   )}
                 </div>
 
-                {/* Floating bottom minimal holographic dock */}
-                <div className="relative z-10 flex justify-center">
-                  <div className={cn("pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 rounded-full border px-3 py-2 shadow-2xl backdrop-blur-xl", isUltron ? "border-rose-500/30 bg-[#1c0308]/80" : "border-cyan-400/25 bg-[#021216]/80")}>
-                  {jarvisSuggestions.map((item) => (
+                {/* Single clean centered floating dock (all controls consolidated, zero header overlap) */}
+                <div className="relative z-10 flex w-full flex-col items-center gap-2">
+                  <div className={cn("pointer-events-auto inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 shadow-2xl backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/85" : "border-cyan-400/28 bg-[#021216]/85")}>
+                    {jarvisSuggestions.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => void executeJarvisAnswer(item.topic, item.prompt, true)}
+                        className={cn(
+                          "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors hover:text-white",
+                          isUltron
+                            ? "border-rose-500/25 bg-rose-950/40 text-rose-100/90 hover:border-rose-400/60 hover:bg-rose-500/20"
+                            : "border-cyan-400/25 bg-cyan-950/40 text-cyan-100/90 hover:border-cyan-300/60 hover:bg-cyan-500/20",
+                        )}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
                     <button
-                      key={item.id}
                       type="button"
-                      onClick={() => void executeJarvisAnswer(item.topic, item.prompt, true)}
+                      onClick={toggleVoiceSearch}
+                      aria-label={listening ? "Stop listening" : "Talk to SchoolDB"}
                       className={cn(
-                        "rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors hover:text-white",
-                        isUltron
-                          ? "border-rose-500/25 bg-rose-950/40 text-rose-100/90 hover:border-rose-400/60 hover:bg-rose-500/20"
-                          : "border-cyan-400/25 bg-cyan-950/40 text-cyan-100/90 hover:border-cyan-300/60 hover:bg-cyan-500/20",
+                        "inline-flex size-9 items-center justify-center rounded-full border transition-all",
+                        listening
+                          ? isUltron
+                            ? "border-rose-400 bg-rose-500/25 text-rose-100 shadow-[0_0_24px_rgba(255,42,76,0.6)]"
+                            : "border-cyan-300 bg-cyan-400/25 text-cyan-100 shadow-[0_0_24px_rgba(24,240,232,0.55)]"
+                          : isUltron
+                            ? "border-rose-500/40 bg-rose-950/60 text-rose-200 hover:border-rose-400 hover:bg-rose-500/25"
+                            : "border-cyan-400/35 bg-cyan-950/60 text-cyan-200 hover:border-cyan-300 hover:bg-cyan-500/25",
                       )}
                     >
-                      {item.label}
+                      {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
                     </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={toggleVoiceSearch}
-                    aria-label={listening ? "Stop listening" : "Talk to SchoolDB"}
-                    className={cn(
-                      "inline-flex size-10 items-center justify-center rounded-full border transition-all",
-                      listening
-                        ? isUltron
-                          ? "border-rose-400 bg-rose-500/25 text-rose-100 shadow-[0_0_24px_rgba(255,42,76,0.6)]"
-                          : "border-cyan-300 bg-cyan-400/25 text-cyan-100 shadow-[0_0_24px_rgba(24,240,232,0.55)]"
-                        : isUltron
-                          ? "border-rose-500/40 bg-rose-950/60 text-rose-200 hover:border-rose-400 hover:bg-rose-500/25"
-                          : "border-cyan-400/35 bg-cyan-950/60 text-cyan-200 hover:border-cyan-300 hover:bg-cyan-500/25",
-                    )}
-                  >
-                    {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={wakeEnabled}
-                    onClick={toggleWakeWord}
-                    title="Supports “Hey SchoolDB” and “Hey Jarvis”"
-                    className={cn(
-                      "rounded-full border px-3 py-1 text-[10.5px] font-bold transition-colors",
-                      wakeEnabled
-                        ? accentChip + (isUltron ? " border-rose-400/70" : " border-cyan-300/70")
-                        : cn("bg-black/30", accentBorder, accentDim),
-                    )}
-                  >
-                    {wakeEnabled ? "● “Hey SchoolDB” ON" : "“Hey SchoolDB” OFF"}
-                  </button>
+                    <button
+                      type="button"
+                      aria-pressed={wakeEnabled}
+                      onClick={toggleWakeWord}
+                      title="Supports “Hey SchoolDB” and “Hey Jarvis”"
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap transition-colors",
+                        wakeEnabled
+                          ? accentChip + (isUltron ? " border-rose-400/70" : " border-cyan-300/70")
+                          : cn("bg-black/30", accentBorder, accentDim),
+                      )}
+                    >
+                      {wakeEnabled ? "● “Hey SchoolDB” ON" : "“Hey SchoolDB” OFF"}
+                    </button>
+                  </div>
+
+                  {/* Secondary compact control pill: Language · Voice · Mute · Menu · Close */}
+                  <div className={cn("pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1 shadow-xl backdrop-blur-xl", isUltron ? "border-rose-500/30 bg-[#1c0308]/82" : "border-cyan-400/22 bg-[#021216]/82")}>
+                    <div className="inline-flex items-center gap-0.5 pr-1">
+                      {JARVIS_LANG_OPTIONS.map((option) => (
+                        <button
+                          key={option.code}
+                          type="button"
+                          onClick={() => setVoiceLang(option.code)}
+                          title={`Voice language: ${option.name}`}
+                          className={cn(
+                            "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold transition-colors",
+                            voiceLang === option.code ? accentChip : accentDim,
+                          )}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-0.5 px-1" role="group" aria-label="Voice persona">
+                      {(["jarvis", "siri", "ultron"] as const).map((persona) => (
+                        <button
+                          key={persona}
+                          type="button"
+                          aria-pressed={voicePersona === persona}
+                          onClick={() => selectVoicePersona(persona)}
+                          title={
+                            persona === "ultron"
+                              ? "Ultron voice + crimson-red globe"
+                              : persona === "jarvis"
+                                ? "Jarvis voice (calm British male)"
+                                : "Siri voice (crisp natural female)"
+                          }
+                          className={cn(
+                            "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors",
+                            voicePersona === persona ? accentChip : accentDim,
+                          )}
+                        >
+                          {persona === "ultron" ? "Ultron" : persona === "jarvis" ? "Jarvis" : "Siri"}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !speakEnabled;
+                        setSpeakEnabled(next);
+                        if (!next) stopJarvisSpeech();
+                      }}
+                      aria-label={speakEnabled ? "Mute voice replies" : "Unmute voice replies"}
+                      title={speakEnabled ? "Voice replies ON" : "Voice replies OFF"}
+                      className="inline-flex size-7 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      {speakEnabled ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopVoiceSearch();
+                        clearJarvisPanel();
+                      }}
+                      title="Open Search Menu (⌘K)"
+                      aria-label="Open Search Menu"
+                      className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      <Search className="size-3" /> Menu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateOpen(false)}
+                      aria-label="Close voice assistant"
+                      title="Close (Esc)"
+                      className="inline-flex size-7 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-rose-500/25 hover:text-rose-200"
+                    >
+                      <X className="size-3.5" />
+                    </button>
                   </div>
                 </div>
               </div>,
