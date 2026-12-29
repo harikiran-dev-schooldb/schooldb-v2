@@ -224,14 +224,14 @@ export function JarvisGlobeCanvas({
       // strictly behind the globe silhouette (no box, no rectangle, fades cleanly to 0).
       if (floatingRef.current) {
         const isCrimson = themeRef.current === "crimson";
-        const disc = ctx.createRadialGradient(cx, cy, R * 0.08, cx, cy, R * 1.12);
-        disc.addColorStop(0, isCrimson ? "rgba(38, 4, 12, 0.88)" : "rgba(2, 22, 28, 0.88)");
-        disc.addColorStop(0.55, isCrimson ? "rgba(28, 3, 9, 0.72)" : "rgba(2, 18, 22, 0.72)");
-        disc.addColorStop(0.84, isCrimson ? "rgba(20, 2, 6, 0.36)" : "rgba(1, 10, 14, 0.34)");
+        const disc = ctx.createRadialGradient(cx, cy, R * 0.06, cx, cy, R * 1.06);
+        disc.addColorStop(0, isCrimson ? "rgba(32, 3, 10, 0.94)" : "rgba(2, 20, 26, 0.94)");
+        disc.addColorStop(0.58, isCrimson ? "rgba(24, 2, 8, 0.84)" : "rgba(2, 16, 22, 0.84)");
+        disc.addColorStop(0.82, isCrimson ? "rgba(18, 1, 6, 0.42)" : "rgba(1, 10, 14, 0.42)");
         disc.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = disc;
         ctx.beginPath();
-        ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2);
+        ctx.arc(cx, cy, R * 1.06, 0, Math.PI * 2);
         ctx.fill();
       }
 

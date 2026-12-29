@@ -1388,7 +1388,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="SchoolDB voice assistant"
-                className="pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-slate-950/18 p-4 text-white backdrop-blur-[2.5px] select-none sm:p-6"
+                className="pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-slate-950/32 p-4 text-white backdrop-blur-[5px] select-none sm:p-6"
               >
                 {/* Centered floating status pill (clears sidebar logo & profile pill completely) */}
                 <div className="relative z-10 flex w-full justify-center">
