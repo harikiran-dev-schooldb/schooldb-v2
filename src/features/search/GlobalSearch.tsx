@@ -1388,38 +1388,12 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="SchoolDB voice assistant"
-                className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden text-white select-none transition-colors duration-500"
-                style={{
-                  background: isUltron
-                    ? "radial-gradient(circle at 50% 46%, #31060f 0%, #160206 48%, #070102 100%)"
-                    : "radial-gradient(circle at 50% 46%, #05262c 0%, #021216 48%, #010608 100%)",
-                }}
+                className="pointer-events-none fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-transparent p-4 text-white select-none sm:p-6"
               >
-                {/* Faint honeycomb ambient mesh corners */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-[0.07]"
-                  style={{
-                    backgroundImage: isUltron
-                      ? "radial-gradient(circle at 86% 18%, rgba(255, 42, 76, 0.95) 0%, transparent 28%), radial-gradient(circle at 14% 82%, rgba(255, 42, 76, 0.7) 0%, transparent 26%)"
-                      : "radial-gradient(circle at 86% 18%, rgba(24, 240, 232, 0.9) 0%, transparent 28%), radial-gradient(circle at 14% 82%, rgba(24, 240, 232, 0.65) 0%, transparent 26%)",
-                  }}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-[0.045]"
-                  style={{
-                    backgroundImage: isUltron
-                      ? "linear-gradient(30deg, #ff2a4c 1px, transparent 1px), linear-gradient(150deg, #ff2a4c 1px, transparent 1px)"
-                      : "linear-gradient(30deg, #18f0e8 1px, transparent 1px), linear-gradient(150deg, #18f0e8 1px, transparent 1px)",
-                    backgroundSize: "38px 38px",
-                  }}
-                />
-
-                {/* Top minimal chrome bar */}
-                <div className={cn("relative z-10 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-7", isUltron ? "border-rose-500/20" : "border-cyan-400/15")}>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <div className={cn("inline-flex items-center rounded-full border bg-black/35 p-0.5 backdrop-blur-md", accentBorder)}>
+                {/* Floating top minimal control pills (no full-screen background bar) */}
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+                    <div className={cn("inline-flex items-center rounded-full border bg-[#021216]/80 p-0.5 shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/82" : accentBorder)}>
                       {JARVIS_LANG_OPTIONS.map((option) => (
                         <button
                           key={option.code}
@@ -1436,7 +1410,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       ))}
                     </div>
                     <div
-                      className={cn("inline-flex items-center rounded-full border bg-black/35 p-0.5 backdrop-blur-md", accentBorder)}
+                      className={cn("inline-flex items-center rounded-full border bg-[#021216]/80 p-0.5 shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/82" : accentBorder)}
                       role="group"
                       aria-label="Voice persona"
                     >
@@ -1464,16 +1438,16 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                     </div>
                   </div>
 
-                  <div className="text-center">
-                    <p className={cn("font-mono text-base font-bold italic tracking-[0.38em] sm:text-lg", isUltron ? "text-rose-200/95" : "text-cyan-200/95")}>
+                  <div className={cn("pointer-events-auto rounded-full border px-4 py-1 text-center shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/30 bg-[#1c0308]/78" : "border-cyan-400/25 bg-[#021216]/78")}>
+                    <p className={cn("font-mono text-xs font-bold italic tracking-[0.34em] sm:text-sm", isUltron ? "text-rose-200/95" : "text-cyan-200/95")}>
                       SCHOOLDB
                     </p>
-                    <p className={cn("font-mono text-[9.5px] font-semibold uppercase tracking-[0.26em]", isUltron ? "text-rose-300" : STATE_ACCENT[jarvisState].badge)}>
+                    <p className={cn("font-mono text-[9px] font-semibold uppercase tracking-[0.22em]", isUltron ? "text-rose-300" : STATE_ACCENT[jarvisState].badge)}>
                       {statusText}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="pointer-events-auto flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -1483,7 +1457,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       }}
                       aria-label={speakEnabled ? "Mute voice replies" : "Unmute voice replies"}
                       title={speakEnabled ? "Voice replies ON" : "Voice replies OFF"}
-                      className={cn("inline-flex size-9 items-center justify-center rounded-full border bg-black/35 transition-colors hover:text-white", accentBorder, isUltron ? "text-rose-100/80 hover:border-rose-400/60" : "text-cyan-100/80 hover:border-cyan-300/60")}
+                      className={cn("inline-flex size-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition-colors hover:text-white", isUltron ? "border-rose-500/35 bg-[#1c0308]/82 text-rose-100/85 hover:border-rose-400/70" : cn(accentBorder, "bg-[#021216]/80 text-cyan-100/85 hover:border-cyan-300/60"))}
                     >
                       {speakEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
                     </button>
@@ -1495,7 +1469,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       }}
                       title="Open Search Menu (⌘K)"
                       aria-label="Open Search Menu"
-                      className={cn("hidden h-9 items-center gap-1.5 rounded-full border bg-black/35 px-3 text-[11px] font-semibold transition-colors hover:text-white sm:inline-flex", accentBorder, isUltron ? "text-rose-100/80 hover:border-rose-400/60" : "text-cyan-100/80 hover:border-cyan-300/60")}
+                      className={cn("hidden h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold shadow-lg backdrop-blur-xl transition-colors hover:text-white sm:inline-flex", isUltron ? "border-rose-500/35 bg-[#1c0308]/82 text-rose-100/85 hover:border-rose-400/70" : cn(accentBorder, "bg-[#021216]/80 text-cyan-100/85 hover:border-cyan-300/60"))}
                     >
                       <Search className="size-3.5" /> Menu
                     </button>
@@ -1504,15 +1478,15 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       onClick={() => updateOpen(false)}
                       aria-label="Close voice assistant"
                       title="Close (Esc)"
-                      className={cn("inline-flex size-9 items-center justify-center rounded-full border bg-black/35 transition-colors hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200", accentBorder, isUltron ? "text-rose-100/80" : "text-cyan-100/80")}
+                      className={cn("inline-flex size-9 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition-colors hover:border-rose-400/60 hover:bg-rose-500/20 hover:text-rose-200", isUltron ? "border-rose-500/35 bg-[#1c0308]/82 text-rose-100/85" : cn(accentBorder, "bg-[#021216]/80 text-cyan-100/85"))}
                     >
                       <X className="size-4" />
                     </button>
                   </div>
                 </div>
 
-                {/* Center stage — HUGE 3D rotating holographic globe */}
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 py-3">
+                {/* Center stage — Floating transparent 3D rotating holographic globe */}
+                <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -1531,25 +1505,26 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                           ? "Replay spoken answer"
                           : "Start listening"
                     }
-                    className={cn("group relative flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2", isUltron ? "focus-visible:ring-rose-400/70" : "focus-visible:ring-cyan-400/70")}
+                    className={cn("pointer-events-auto group relative flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2", isUltron ? "focus-visible:ring-rose-400/70" : "focus-visible:ring-cyan-400/70")}
                     style={{
-                      width: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(78vw, 440px)",
-                      height: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(78vw, 440px)",
+                      width: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(76vw, 420px)",
+                      height: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(76vw, 420px)",
                       transition: "width 280ms ease, height 280ms ease",
                     }}
                   >
                     <JarvisGlobeCanvas
                       state={jarvisState}
                       theme={isUltron ? "crimson" : "cyan"}
+                      floating
                       audioLevel={audioLevel}
-                      size={jarvisAnswer || pendingCommand ? 310 : 440}
+                      size={jarvisAnswer || pendingCommand ? 310 : 420}
                       className="size-full"
                     />
                   </button>
 
                   {/* Live transcript / Answer / Confirm / Error HUD */}
                   {jarvisAnswer ? (
-                    <div className={cn("w-full max-w-lg rounded-2xl border p-4 text-left backdrop-blur-md", cardBorder)}>
+                    <div className={cn("pointer-events-auto w-full max-w-lg rounded-2xl border p-4 text-left backdrop-blur-xl", cardBorder)}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <p className={cn("font-mono text-[10px] font-bold uppercase tracking-[0.2em]", cardTitle)}>
                           {jarvisAnswer.title}
@@ -1596,7 +1571,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       ) : null}
                     </div>
                   ) : pendingCommand ? (
-                    <div className={cn("flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 backdrop-blur-md", cardBorder)}>
+                    <div className={cn("pointer-events-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 backdrop-blur-xl", cardBorder)}>
                       <div className="min-w-0 flex-1">
                         <p className={cn("font-mono text-[10px] font-bold uppercase tracking-[0.2em]", cardTitle)}>
                           {pendingCommand.requiresConfirm ? "Confirm Action" : "Opening Page…"}
@@ -1627,7 +1602,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       </div>
                     </div>
                   ) : voiceError ? (
-                    <div className="flex max-w-md flex-col items-center gap-2 rounded-2xl border border-rose-400/35 bg-[#20040b]/80 px-5 py-3 text-center backdrop-blur-md">
+                    <div className="pointer-events-auto flex max-w-md flex-col items-center gap-2 rounded-2xl border border-rose-400/35 bg-[#20040b]/88 px-5 py-3 text-center shadow-xl backdrop-blur-xl">
                       <p className="flex items-center gap-2 text-xs text-rose-100">
                         <MicOff className="size-4 shrink-0 text-rose-300" />
                         <span>{voiceError}</span>
@@ -1650,7 +1625,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       </div>
                     </div>
                   ) : (
-                    <p className={cn("max-w-lg px-2 text-center text-sm font-medium sm:text-base", isUltron ? "text-rose-100/90" : "text-cyan-100/90")}>
+                    <p className={cn("pointer-events-auto max-w-lg rounded-full border px-4 py-1.5 text-center text-xs font-medium shadow-lg backdrop-blur-xl sm:text-sm", isUltron ? "border-rose-500/30 bg-[#1c0308]/78 text-rose-100/95" : "border-cyan-400/25 bg-[#021216]/78 text-cyan-100/95")}>
                       {voiceNote
                         ? `“${voiceNote}”`
                         : jarvisState === "thinking"
@@ -1660,8 +1635,9 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   )}
                 </div>
 
-                {/* Bottom minimal holographic dock */}
-                <div className={cn("relative z-10 flex flex-wrap items-center justify-center gap-2 border-t bg-black/35 px-4 py-3 backdrop-blur-md", isUltron ? "border-rose-500/20" : "border-cyan-400/15")}>
+                {/* Floating bottom minimal holographic dock */}
+                <div className="relative z-10 flex justify-center">
+                  <div className={cn("pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 rounded-full border px-3 py-2 shadow-2xl backdrop-blur-xl", isUltron ? "border-rose-500/30 bg-[#1c0308]/80" : "border-cyan-400/25 bg-[#021216]/80")}>
                   {jarvisSuggestions.map((item) => (
                     <button
                       key={item.id}
@@ -1708,6 +1684,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   >
                     {wakeEnabled ? "● “Hey SchoolDB” ON" : "“Hey SchoolDB” OFF"}
                   </button>
+                  </div>
                 </div>
               </div>,
               document.body,

@@ -118,12 +118,15 @@ const CRIMSON_COLORS: Record<
 export function JarvisGlobeCanvas({
   state = "listening",
   theme = "cyan",
+  floating = false,
   audioLevel = 0,
   size = 440,
   className,
 }: {
   state?: JarvisReactorState;
   theme?: "cyan" | "crimson";
+  /** Adds a soft circular radial core contrast halo so the hologram pops over transparent/light backgrounds. */
+  floating?: boolean;
   audioLevel?: number;
   size?: number;
   className?: string;
@@ -131,6 +134,7 @@ export function JarvisGlobeCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<JarvisReactorState>(state);
   const themeRef = useRef<"cyan" | "crimson">(theme);
+  const floatingRef = useRef(floating);
   const audioRef = useRef(audioLevel);
 
   useEffect(() => {
@@ -140,6 +144,10 @@ export function JarvisGlobeCanvas({
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
+
+  useEffect(() => {
+    floatingRef.current = floating;
+  }, [floating]);
 
   useEffect(() => {
     audioRef.current = audioLevel;
@@ -211,6 +219,21 @@ export function JarvisGlobeCanvas({
 
       ctx.clearRect(0, 0, w, h);
       ctx.save();
+
+      // 0. When floating directly over a light/transparent page, add a soft circular contrast aura
+      // strictly behind the globe silhouette (no box, no rectangle, fades cleanly to 0).
+      if (floatingRef.current) {
+        const isCrimson = themeRef.current === "crimson";
+        const disc = ctx.createRadialGradient(cx, cy, R * 0.08, cx, cy, R * 1.12);
+        disc.addColorStop(0, isCrimson ? "rgba(38, 4, 12, 0.88)" : "rgba(2, 22, 28, 0.88)");
+        disc.addColorStop(0.55, isCrimson ? "rgba(28, 3, 9, 0.72)" : "rgba(2, 18, 22, 0.72)");
+        disc.addColorStop(0.84, isCrimson ? "rgba(20, 2, 6, 0.36)" : "rgba(1, 10, 14, 0.34)");
+        disc.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = disc;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // 1. Deep radial holographic ambient glow
       const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.04, cx, cy, R * 1.15);
