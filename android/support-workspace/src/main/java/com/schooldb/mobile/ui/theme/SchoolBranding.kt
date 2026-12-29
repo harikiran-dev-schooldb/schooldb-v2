@@ -57,7 +57,8 @@ fun SchoolBrandingTheme(
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val preferences = remember { context.getSharedPreferences("schooldb_brand_colors", 0) }
-    val cacheKey = apiBaseUrl.trimEnd('/') + "/" + schoolSlug
+    val normalizedSlug = schoolSlug.trim().lowercase(java.util.Locale.US)
+    val cacheKey = apiBaseUrl.trimEnd('/') + "/" + normalizedSlug
     var branding by remember(cacheKey) { mutableStateOf(runCatching {
         val json = JSONObject(preferences.getString(cacheKey, "") ?: "")
         val primary = json.getString("primary")
@@ -71,9 +72,9 @@ fun SchoolBrandingTheme(
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(cacheKey, revision) {
-        if (!Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$").matches(schoolSlug)) return@LaunchedEffect
+        if (!Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$").matches(normalizedSlug)) return@LaunchedEffect
         try {
-            val fresh = withContext(Dispatchers.IO) { loadBranding(apiBaseUrl, schoolSlug) }
+            val fresh = withContext(Dispatchers.IO) { loadBranding(apiBaseUrl, normalizedSlug) }
             branding = fresh
             preferences.edit().putString(cacheKey, JSONObject().put("primary", fresh.primary).put("accent", fresh.accent).toString()).apply()
         } catch (cancelled: CancellationException) { throw cancelled }

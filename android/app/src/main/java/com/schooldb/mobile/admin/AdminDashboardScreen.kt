@@ -599,6 +599,11 @@ private fun AdminWorkspaceContent(
         destinationInstallmentName = installmentName
         selectedSection = section
     }
+    LaunchedEffect(school.schoolSlug, school.schoolName) {
+        if (school.schoolSlug.isNotBlank()) {
+            com.schooldb.mobile.preferences.AppPreferences.rememberSchoolCode(school.schoolSlug, school.schoolName)
+        }
+    }
     LaunchedEffect(selectedTab) {
         if (selectedTab == "Students" || selectedTab == "Queries") selectedTab = "More"
     }

@@ -428,6 +428,13 @@ fun FamilyDashboardScreen(
         }
     }
 
+    LaunchedEffect(dashboard?.schoolName) {
+        val activeSlug = runCatching { com.schooldb.mobile.network.SchoolContext.schoolSlug() }.getOrNull()
+        if (!activeSlug.isNullOrBlank()) {
+            com.schooldb.mobile.preferences.AppPreferences.rememberSchoolCode(activeSlug, dashboard?.schoolName)
+        }
+    }
+
     CompositionLocalProvider(
         LocalFamilyWorkspaceActions provides FamilyWorkspaceActions(viewModel::selectAttendanceAcademicYear, viewModel::selectWorkspaceFilter, viewModel::selectWorkspacePage),
         LocalFamilyTopBarHasBack provides isMoreSubpage,
