@@ -853,7 +853,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       </Button>
 
       <Dialog open={open} onOpenChange={updateOpen}>
-        <DialogContent className="max-w-2xl gap-0 overflow-hidden rounded-2xl border-border/80 bg-card/95 p-0 shadow-2xl backdrop-blur-2xl">
+        <DialogContent className="flex max-h-[88dvh] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card/95 p-0 shadow-2xl backdrop-blur-2xl">
           <DialogHeader className="sr-only">
             <DialogTitle>Search SchoolDB</DialogTitle>
             <DialogDescription>
@@ -862,7 +862,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </DialogHeader>
 
           {/* Integrated command input */}
-          <div className="flex items-center gap-2.5 border-b border-border/75 px-4 py-3.5">
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-border/75 px-4 py-3.5">
             {listening || jarvisState !== "idle" ? (
               <JarvisArcReactor state={jarvisState} audioLevel={audioLevel} size="sm" />
             ) : loading ? (
@@ -938,7 +938,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           {listening || jarvisState === "thinking" || jarvisAnswer || pendingCommand || voiceError ? (
             <div
               className={cn(
-                "flex flex-col items-center justify-center gap-3 border-b bg-gradient-to-b px-4 py-4 text-center text-white transition-colors duration-300",
+                "flex shrink-0 flex-col items-center justify-center gap-2.5 border-b bg-gradient-to-b px-4 py-3.5 text-center text-white transition-colors duration-300",
                 STATE_ACCENT[jarvisState].panel,
               )}
             >
@@ -1111,8 +1111,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 overflow-x-auto border-b border-cyan-500/15 bg-cyan-500/[0.04] px-4 py-2">
-              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-700 dark:text-cyan-300">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-cyan-500/15 bg-cyan-500/[0.04] px-4 py-2">
+              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-300">
                 <Sparkles className="size-3" /> Ask Jarvis
               </span>
               {jarvisSuggestions.map((item) => (
@@ -1120,7 +1120,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   key={item.id}
                   type="button"
                   onClick={() => void executeJarvisAnswer(item.topic, item.prompt, true)}
-                  className="shrink-0 rounded-full border border-cyan-500/25 bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground/85 transition-colors hover:border-cyan-500/60 hover:bg-cyan-500/10 hover:text-cyan-700 dark:hover:text-cyan-300"
+                  className="shrink-0 rounded-full border border-cyan-500/25 bg-card px-2 py-0.5 text-[10.5px] font-semibold text-foreground/85 transition-colors hover:border-cyan-500/60 hover:bg-cyan-500/10 hover:text-cyan-700 dark:hover:text-cyan-300"
                 >
                   {item.label}
                 </button>
@@ -1130,7 +1130,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 aria-pressed={wakeEnabled}
                 onClick={toggleWakeWord}
                 className={cn(
-                  "ml-auto shrink-0 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition-colors",
+                  "ml-auto shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap transition-colors",
                   wakeEnabled
                     ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
                     : "border-border/80 bg-card text-muted-foreground hover:border-cyan-500/40 hover:text-foreground",
@@ -1143,7 +1143,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
           {/* Category pills */}
           <div
-            className="flex items-center gap-1.5 overflow-x-auto border-b border-border/60 bg-muted/25 px-4 py-2.5"
+            className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border/60 bg-muted/25 px-4 py-2.5"
             role="group"
             aria-label="Search category"
           >
@@ -1179,7 +1179,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </p>
 
           {/* Results */}
-          <div className="max-h-[54dvh] overflow-y-auto p-2" aria-busy={loading}>
+          <div className="min-h-0 flex-1 overflow-y-auto p-2" aria-busy={loading}>
             {error && matches.length === 0 ? (
               <p className="p-6 text-center text-sm text-destructive" role="alert">
                 {error}
@@ -1287,7 +1287,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </div>
 
           {/* Keyboard hints footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/25 px-4 py-2.5 text-[11px] text-muted-foreground">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/25 px-4 py-2.5 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <kbd className="rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10px]">↑</kbd>
               <kbd className="rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10px]">↓</kbd>
