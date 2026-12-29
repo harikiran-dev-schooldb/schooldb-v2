@@ -97,10 +97,10 @@ export function SchoolDbScrollStage() {
   const coreRotateY = (p - 0.5) * 38;
   const coreRotateX = Math.sin(p * Math.PI * 2) * 8;
   const coreScale = 0.94 + Math.sin(p * Math.PI) * 0.12;
-  const coreShiftX = act2 * -18 + act3 * 18;
+  const coreShiftX = act2 * -42 + act3 * 42;
   const coreOpacity = clamp(1 - act4 * 0.78, 0.2, 1);
   const ringAngle = p * 320;
-  const orbitSpread = 132 + act2 * 36 + act4 * 62;
+  const orbitSpread = 122 + act2 * 16 + act4 * 62;
 
   const atmosphereStyle = {
     background: `radial-gradient(circle at ${18 + p * 60}% ${30 + Math.sin(p * Math.PI) * 18}%, rgba(35, 69, 200, ${0.13 + act4 * 0.06}), transparent 44%),
