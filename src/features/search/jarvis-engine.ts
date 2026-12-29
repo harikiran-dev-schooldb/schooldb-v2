@@ -574,3 +574,44 @@ export function speakJarvisReply(text: string, lang: JarvisLang = "en-IN"): void
     /* Ignore synthesis errors on restricted browsers. */
   }
 }
+
+/** Detects a spoken wake phrase such as "Hey Jarvis" or "Hey Jarvis, fee dues". */
+export function extractWakePhrase(rawTranscript: string): { woke: boolean; command: string } {
+  const normalized = rawTranscript.replace(/[.,!?]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!normalized) return { woke: false, command: "" };
+  const match = normalized.match(/\b(?:hey|hi|hello|ok|okay)\s+jarvis\b\s*(.*)$/i);
+  if (match) {
+    return { woke: true, command: match[1].trim() };
+  }
+  return { woke: false, command: "" };
+}
+
+/** Plays a subtle two-tone sci-fi chime when Jarvis wakes up. */
+export function playJarvisWakeChime(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtor =
+      window.AudioContext ??
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtor) return;
+    const ctx = new AudioCtor();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.08, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+    }, 350);
+  } catch {
+    /* Audio feedback is optional. */
+  }
+}

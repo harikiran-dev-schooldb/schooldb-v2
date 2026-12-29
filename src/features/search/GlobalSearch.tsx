@@ -47,8 +47,10 @@ import { cn } from "@/lib/utils";
 import { JarvisArcReactor, type JarvisReactorState } from "./JarvisArcMic";
 import {
   JARVIS_LANG_OPTIONS,
+  extractWakePhrase,
   getJarvisSuggestions,
   parseJarvisIntent,
+  playJarvisWakeChime,
   runJarvisAnswer,
   speakJarvisReply,
   stopJarvisSpeech,
@@ -152,6 +154,18 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const { school, membership, teacherAccess } = useSchool();
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const wakeRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const wakeRestartTimerRef = useRef<number | null>(null);
+  const wakeActionTimerRef = useRef<number | null>(null);
+  const wakeBlockedRef = useRef(false);
+  const wakeEnabledRef = useRef(false);
+  const openRef = useRef(false);
+  const listeningRef = useRef(false);
+  const voiceLangRef = useRef<JarvisLang>("en-IN");
+  const speakEnabledRef = useRef(true);
+  const startWakeListenerRef = useRef<() => void>(() => {});
+  const toggleVoiceSearchRef = useRef<() => void>(() => {});
+  const executeJarvisTextRef = useRef<(rawText: string, fromVoice: boolean) => void>(() => {});
   const finalTranscriptRef = useRef("");
   const answerAbortRef = useRef<AbortController | null>(null);
   const navTimerRef = useRef<number | null>(null);
@@ -160,6 +174,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const audioRafRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [wakeEnabled, setWakeEnabled] = useState(false);
   const [jarvisState, setJarvisState] = useState<JarvisReactorState>("idle");
   const [audioLevel, setAudioLevel] = useState(0);
   const [voiceLang, setVoiceLang] = useState<JarvisLang>("en-IN");
@@ -584,8 +599,176 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     }
   }
 
+  function stopWakeListener() {
+    if (wakeRestartTimerRef.current !== null) {
+      window.clearTimeout(wakeRestartTimerRef.current);
+      wakeRestartTimerRef.current = null;
+    }
+    const active = wakeRecognitionRef.current;
+    wakeRecognitionRef.current = null;
+    if (active) {
+      try {
+        active.abort();
+      } catch {
+        /* Ignore abort errors when releasing wake listener. */
+      }
+    }
+  }
+
+  function startWakeListener() {
+    if (
+      !wakeEnabledRef.current ||
+      wakeBlockedRef.current ||
+      openRef.current ||
+      listeningRef.current ||
+      recognitionRef.current ||
+      wakeRecognitionRef.current
+    ) {
+      return;
+    }
+    const speechWindow = window as SpeechWindow;
+    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      wakeBlockedRef.current = true;
+      setWakeEnabled(false);
+      setOpen(true);
+      setJarvisState("error");
+      setVoiceError("“Hey Jarvis” wake word is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+    try {
+      const rec = new Recognition();
+      rec.lang = voiceLangRef.current;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      rec.continuous = true;
+      rec.onresult = (event) => {
+        if (wakeRecognitionRef.current !== rec) return;
+        let combined = "";
+        for (let i = Math.max(0, event.results.length - 3); i < event.results.length; i += 1) {
+          combined += `${event.results[i][0].transcript} `;
+        }
+        const { woke, command } = extractWakePhrase(combined);
+        if (!woke) return;
+
+        // Release wake listener BEFORE opening active command listener
+        stopWakeListener();
+        if (speakEnabledRef.current) playJarvisWakeChime();
+        loadPreferences();
+        setOpen(true);
+        if (wakeActionTimerRef.current !== null) window.clearTimeout(wakeActionTimerRef.current);
+
+        // If user said "Hey Jarvis, <command>" in one breath, execute it directly.
+        if (command.length >= 3) {
+          wakeActionTimerRef.current = window.setTimeout(() => {
+            wakeActionTimerRef.current = null;
+            executeJarvisTextRef.current(command, true);
+          }, 180);
+        } else {
+          wakeActionTimerRef.current = window.setTimeout(() => {
+            wakeActionTimerRef.current = null;
+            toggleVoiceSearchRef.current();
+          }, 260);
+        }
+      };
+      rec.onerror = (event) => {
+        if (wakeRecognitionRef.current !== rec) return;
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          wakeBlockedRef.current = true;
+          stopWakeListener();
+          setWakeEnabled(false);
+          setOpen(true);
+          setJarvisState("error");
+          setVoiceError("Microphone permission denied. Allow mic access in Chrome to use “Hey Jarvis”.");
+        }
+      };
+      rec.onend = () => {
+        if (wakeRecognitionRef.current !== rec) return;
+        wakeRecognitionRef.current = null;
+        if (
+          wakeEnabledRef.current &&
+          !wakeBlockedRef.current &&
+          !openRef.current &&
+          !listeningRef.current
+        ) {
+          if (wakeRestartTimerRef.current !== null) window.clearTimeout(wakeRestartTimerRef.current);
+          wakeRestartTimerRef.current = window.setTimeout(() => {
+            wakeRestartTimerRef.current = null;
+            startWakeListenerRef.current();
+          }, 800);
+        }
+      };
+      wakeRecognitionRef.current = rec;
+      rec.start();
+    } catch {
+      wakeRecognitionRef.current = null;
+      setWakeEnabled(false);
+    }
+  }
+
+  function toggleWakeWord() {
+    if (wakeEnabled) {
+      wakeEnabledRef.current = false;
+      setWakeEnabled(false);
+      stopWakeListener();
+      return;
+    }
+    const speechWindow = window as SpeechWindow;
+    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      setOpen(true);
+      setJarvisState("error");
+      setVoiceError("“Hey Jarvis” wake word is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+    wakeBlockedRef.current = false;
+    wakeEnabledRef.current = true;
+    setWakeEnabled(true);
+    if (!open && !listening) {
+      startWakeListener();
+    }
+  }
+
+  useEffect(() => {
+    wakeEnabledRef.current = wakeEnabled;
+    openRef.current = open;
+    listeningRef.current = listening;
+    voiceLangRef.current = voiceLang;
+    speakEnabledRef.current = speakEnabled;
+    startWakeListenerRef.current = startWakeListener;
+    toggleVoiceSearchRef.current = toggleVoiceSearch;
+    executeJarvisTextRef.current = executeJarvisText;
+  });
+
+  useEffect(() => {
+    if (!wakeEnabled) {
+      stopWakeListener();
+      return;
+    }
+    if (open || listening) {
+      stopWakeListener();
+      return;
+    }
+    if (wakeRestartTimerRef.current !== null) window.clearTimeout(wakeRestartTimerRef.current);
+    wakeRestartTimerRef.current = window.setTimeout(() => {
+      wakeRestartTimerRef.current = null;
+      startWakeListenerRef.current();
+    }, 650);
+  }, [wakeEnabled, open, listening, voiceLang]);
+
   useEffect(() => {
     return () => {
+      if (wakeRestartTimerRef.current !== null) window.clearTimeout(wakeRestartTimerRef.current);
+      if (wakeActionTimerRef.current !== null) window.clearTimeout(wakeActionTimerRef.current);
+      const activeWake = wakeRecognitionRef.current;
+      wakeRecognitionRef.current = null;
+      if (activeWake) {
+        try {
+          activeWake.abort();
+        } catch {
+          /* Ignore abort errors during unmount. */
+        }
+      }
       answerAbortRef.current?.abort();
       if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
       stopJarvisSpeech();
@@ -641,6 +824,32 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         <kbd className="hidden shrink-0 rounded-full border border-border/80 bg-muted/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground/70 lg:inline">
           ⌘K
         </kbd>
+      </Button>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-pressed={wakeEnabled}
+        aria-label={wakeEnabled ? "Disable Hey Jarvis wake word" : "Enable Hey Jarvis wake word"}
+        title={
+          wakeEnabled
+            ? "“Hey Jarvis” is ON — say “Hey Jarvis” anytime (click to turn off)"
+            : "Turn on “Hey Jarvis” hands-free wake word"
+        }
+        onClick={toggleWakeWord}
+        className={cn(
+          "relative size-10 shrink-0 rounded-full border shadow-xs transition-all",
+          wakeEnabled
+            ? "border-cyan-400/70 bg-[#031826] text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.4)] hover:bg-[#052438]"
+            : "border-border/80 bg-card text-foreground/70 hover:border-cyan-400/50 hover:bg-cyan-500/10 hover:text-cyan-600 dark:hover:text-cyan-400",
+        )}
+      >
+        {wakeEnabled ? (
+          <JarvisArcReactor state="listening" size="sm" />
+        ) : (
+          <Mic className="size-4" />
+        )}
       </Button>
 
       <Dialog open={open} onOpenChange={updateOpen}>
@@ -916,6 +1125,19 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   {item.label}
                 </button>
               ))}
+              <button
+                type="button"
+                aria-pressed={wakeEnabled}
+                onClick={toggleWakeWord}
+                className={cn(
+                  "ml-auto shrink-0 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition-colors",
+                  wakeEnabled
+                    ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                    : "border-border/80 bg-card text-muted-foreground hover:border-cyan-500/40 hover:text-foreground",
+                )}
+              >
+                {wakeEnabled ? "● “Hey Jarvis” ON" : "“Hey Jarvis” OFF"}
+              </button>
             </div>
           )}
 
