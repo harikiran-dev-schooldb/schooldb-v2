@@ -238,7 +238,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     try {
       setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed));
       const savedPersona = window.localStorage.getItem("schooldb:jarvis-voice-persona");
-      if (savedPersona === "jarvis" || savedPersona === "siri" || savedPersona === "ultron") {
+      if (savedPersona === "jarvis" || savedPersona === "siri") {
         setVoicePersona(savedPersona);
       }
     } catch {
@@ -746,7 +746,6 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
   function selectVoicePersona(next: JarvisVoicePersona) {
     setVoicePersona(next);
-    document.documentElement.dataset.aiTheme = next === "ultron" ? "ultron" : "jarvis";
     try {
       window.localStorage.setItem("schooldb:jarvis-voice-persona", next);
     } catch {
@@ -754,25 +753,14 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     }
     if (speakEnabled) {
       speakJarvisReply(
-        next === "ultron"
-          ? "SchoolDB Ultron mode online."
-          : next === "jarvis"
-            ? "SchoolDB Jarvis voice online, sir."
-            : "Hi, I'm SchoolDB. Ready to help.",
+        next === "jarvis"
+          ? "SchoolDB Jarvis voice online, sir."
+          : "Hi, I'm SchoolDB. Ready to help.",
         voiceLang,
         next,
       );
     }
   }
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("schooldb:jarvis-voice-persona");
-      document.documentElement.dataset.aiTheme = saved === "ultron" ? "ultron" : "jarvis";
-    } catch {
-      document.documentElement.dataset.aiTheme = "jarvis";
-    }
-  }, []);
 
   useEffect(() => {
     wakeEnabledRef.current = wakeEnabled;
@@ -906,14 +894,12 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         className={cn(
           "relative size-10 shrink-0 rounded-full border shadow-xs transition-all",
           wakeEnabled
-            ? voicePersona === "ultron"
-              ? "border-rose-500/75 bg-[#20040b] text-rose-300 shadow-[0_0_16px_rgba(244,63,94,0.45)] hover:bg-[#310611]"
-              : "border-cyan-400/70 bg-[#031826] text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.4)] hover:bg-[#052438]"
+            ? "border-cyan-400/70 bg-[#031826] text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.4)] hover:bg-[#052438]"
             : "border-border/80 bg-card text-foreground/70 hover:border-cyan-400/50 hover:bg-cyan-500/10 hover:text-cyan-600 dark:hover:text-cyan-400",
         )}
       >
         {wakeEnabled ? (
-          <JarvisArcReactor state={voicePersona === "ultron" ? "error" : "listening"} size="sm" />
+          <JarvisArcReactor state="listening" size="sm" />
         ) : (
           <Mic className="size-4" />
         )}
@@ -1371,27 +1357,10 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </div>
         </DialogContent>
       </Dialog>
-      {/* Full-Screen Immersive SchoolDB AI Holographic Globe (NO menu screen behind it) */}
+      {/* Floating SchoolDB AI 3D Holographic Globe */}
       {open && jarvisActive && typeof document !== "undefined"
         ? (() => {
-            const isUltron = voicePersona === "ultron";
-            const statusText = STATE_ACCENT[jarvisState].label.replace(/^Jarvis /, isUltron ? "Ultron " : "SchoolDB ");
-            const accentBorder = isUltron ? "border-rose-500/25" : "border-cyan-400/20";
-            const accentChip = isUltron ? "bg-rose-500/25 text-rose-100" : "bg-cyan-400/25 text-cyan-100";
-            const accentDim = isUltron ? "text-rose-200/55 hover:text-rose-100" : "text-cyan-200/50 hover:text-cyan-100";
-            const cardBorder = isUltron
-              ? "border-rose-500/35 bg-[#22040a]/82 shadow-[0_0_44px_rgba(255,42,76,0.18)]"
-              : "border-emerald-400/30 bg-[#021a14]/80 shadow-[0_0_40px_rgba(16,185,129,0.14)]";
-            const cardTitle = isUltron ? "text-rose-300" : "text-emerald-300";
-            const cardSub = isUltron ? "text-rose-100/75" : "text-emerald-100/75";
-            const cardStatBorder = isUltron ? "border-rose-400/20" : "border-emerald-300/15";
-            const cardStatLabel = isUltron ? "text-rose-100/55" : "text-emerald-100/55";
-            const cardBtn = isUltron
-              ? "bg-rose-500 text-white hover:bg-rose-400"
-              : "bg-emerald-400 text-emerald-950 hover:bg-emerald-300";
-            const cardOutlineBtn = isUltron
-              ? "border-rose-400/30 text-rose-100 hover:bg-rose-500/20"
-              : "border-emerald-400/25 text-emerald-100 hover:bg-emerald-400/15";
+            const statusText = STATE_ACCENT[jarvisState].label.replace(/^Jarvis /, "SchoolDB ");
 
             return createPortal(
               <div
@@ -1400,13 +1369,13 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 aria-label="SchoolDB voice assistant"
                 className="pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-slate-950/32 p-4 text-white backdrop-blur-[5px] select-none sm:p-6"
               >
-                {/* Centered floating status pill (clears sidebar logo & profile pill completely) */}
+                {/* Centered floating status pill */}
                 <div className="relative z-10 flex w-full justify-center">
-                  <div className={cn("pointer-events-auto rounded-full border px-5 py-1.5 text-center shadow-lg backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/82" : "border-cyan-400/28 bg-[#021216]/82")}>
-                    <p className={cn("font-mono text-xs font-bold italic tracking-[0.36em] sm:text-sm", isUltron ? "text-rose-200/95" : "text-cyan-200/95")}>
+                  <div className="pointer-events-auto rounded-full border border-cyan-400/28 bg-[#021216]/82 px-5 py-1.5 text-center shadow-lg backdrop-blur-xl">
+                    <p className="font-mono text-xs font-bold italic tracking-[0.36em] text-cyan-200/95 sm:text-sm">
                       SCHOOLDB
                     </p>
-                    <p className={cn("font-mono text-[9px] font-semibold uppercase tracking-[0.22em]", isUltron ? "text-rose-300" : STATE_ACCENT[jarvisState].badge)}>
+                    <p className={cn("font-mono text-[9px] font-semibold uppercase tracking-[0.22em]", STATE_ACCENT[jarvisState].badge)}>
                       {statusText}
                     </p>
                   </div>
@@ -1432,7 +1401,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                           ? "Replay spoken answer"
                           : "Start listening"
                     }
-                    className={cn("pointer-events-auto group relative flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2", isUltron ? "focus-visible:ring-rose-400/70" : "focus-visible:ring-cyan-400/70")}
+                    className="pointer-events-auto group relative flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
                     style={{
                       width: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(76vw, 420px)",
                       height: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(76vw, 420px)",
@@ -1441,7 +1410,6 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   >
                     <JarvisGlobeCanvas
                       state={jarvisState}
-                      theme={isUltron ? "crimson" : "cyan"}
                       floating
                       audioLevel={audioLevel}
                       size={jarvisAnswer || pendingCommand ? 310 : 420}
@@ -1451,15 +1419,15 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
                   {/* Live transcript / Answer / Confirm / Error HUD */}
                   {jarvisAnswer ? (
-                    <div className={cn("pointer-events-auto w-full max-w-lg rounded-2xl border p-4 text-left backdrop-blur-xl", cardBorder)}>
+                    <div className="pointer-events-auto w-full max-w-lg rounded-2xl border border-emerald-400/30 bg-[#021a14]/82 p-4 text-left shadow-[0_0_40px_rgba(16,185,129,0.14)] backdrop-blur-xl">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className={cn("font-mono text-[10px] font-bold uppercase tracking-[0.2em]", cardTitle)}>
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
                           {jarvisAnswer.title}
                         </p>
                         <button
                           type="button"
                           onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona)}
-                          className={cn("inline-flex items-center gap-1 rounded-full border bg-white/5 px-2.5 py-0.5 text-[10.5px] font-semibold", cardOutlineBtn)}
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-white/5 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-100 hover:bg-emerald-400/15"
                         >
                           <Volume2 className="size-3" /> Speak again
                         </button>
@@ -1467,15 +1435,15 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       <p className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                         {jarvisAnswer.headline}
                       </p>
-                      <p className={cn("mt-0.5 text-xs", cardSub)}>{jarvisAnswer.subtitle}</p>
+                      <p className="mt-0.5 text-xs text-emerald-100/75">{jarvisAnswer.subtitle}</p>
                       {jarvisAnswer.metrics.length > 0 ? (
                         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                           {jarvisAnswer.metrics.map((metric) => (
                             <div
                               key={metric.label}
-                              className={cn("rounded-xl border bg-black/30 px-2.5 py-2", cardStatBorder)}
+                              className="rounded-xl border border-emerald-300/15 bg-black/30 px-2.5 py-2"
                             >
-                              <p className={cn("text-[10px]", cardStatLabel)}>{metric.label}</p>
+                              <p className="text-[10px] text-emerald-100/55">{metric.label}</p>
                               <p className="text-sm font-bold text-white">{metric.value}</p>
                             </div>
                           ))}
@@ -1490,7 +1458,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                               updateOpen(false);
                               router.push(target);
                             }}
-                            className={cn("inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors", cardBtn)}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-emerald-950 transition-colors hover:bg-emerald-300"
                           >
                             {jarvisAnswer.ctaLabel ?? "Open"} <ArrowRight className="size-3.5" />
                           </button>
@@ -1498,13 +1466,13 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       ) : null}
                     </div>
                   ) : pendingCommand ? (
-                    <div className={cn("pointer-events-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 backdrop-blur-xl", cardBorder)}>
+                    <div className="pointer-events-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-[#021a14]/82 px-4 py-3.5 backdrop-blur-xl">
                       <div className="min-w-0 flex-1">
-                        <p className={cn("font-mono text-[10px] font-bold uppercase tracking-[0.2em]", cardTitle)}>
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
                           {pendingCommand.requiresConfirm ? "Confirm Action" : "Opening Page…"}
                         </p>
                         <p className="truncate text-base font-bold text-white">{pendingCommand.title}</p>
-                        <p className={cn("truncate text-xs", cardSub)}>{pendingCommand.description}</p>
+                        <p className="truncate text-xs text-emerald-100/70">{pendingCommand.description}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <button
@@ -1522,7 +1490,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                             updateOpen(false);
                             router.push(`/${schoolSlug}/${route}`);
                           }}
-                          className={cn("inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-bold", cardBtn)}
+                          className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-emerald-950 hover:bg-emerald-300"
                         >
                           {pendingCommand.requiresConfirm ? "Confirm" : "Go now"} <ArrowRight className="size-3.5" />
                         </button>
@@ -1538,7 +1506,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                         <button
                           type="button"
                           onClick={toggleVoiceSearch}
-                          className={cn("rounded-full px-3 py-1 text-[11px] font-semibold", isUltron ? "bg-rose-500/25 text-rose-100 hover:bg-rose-500/35" : "bg-cyan-400/20 text-cyan-100 hover:bg-cyan-400/30")}
+                          className="rounded-full bg-cyan-400/20 px-3 py-1 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-400/30"
                         >
                           Try again
                         </button>
@@ -1552,7 +1520,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       </div>
                     </div>
                   ) : (
-                    <p className={cn("pointer-events-auto max-w-md rounded-full border px-4 py-1.5 text-center text-xs font-medium shadow-lg backdrop-blur-xl sm:text-[13px]", isUltron ? "border-rose-500/30 bg-[#1c0308]/82 text-rose-100/95" : "border-cyan-400/25 bg-[#021216]/82 text-cyan-100/95")}>
+                    <p className="pointer-events-auto max-w-md rounded-full border border-cyan-400/25 bg-[#021216]/82 px-4 py-1.5 text-center text-xs font-medium text-cyan-100/95 shadow-lg backdrop-blur-xl sm:text-[13px]">
                       {voiceNote
                         ? `“${voiceNote}”`
                         : jarvisState === "thinking"
@@ -1562,20 +1530,15 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   )}
                 </div>
 
-                {/* Single clean centered floating dock (all controls consolidated, zero header overlap) */}
+                {/* Single clean centered floating dock */}
                 <div className="relative z-10 flex w-full flex-col items-center gap-2">
-                  <div className={cn("pointer-events-auto inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 shadow-2xl backdrop-blur-xl", isUltron ? "border-rose-500/35 bg-[#1c0308]/85" : "border-cyan-400/28 bg-[#021216]/85")}>
+                  <div className="pointer-events-auto inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-cyan-400/28 bg-[#021216]/85 px-3 py-1.5 shadow-2xl backdrop-blur-xl">
                     {jarvisSuggestions.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => void executeJarvisAnswer(item.topic, item.prompt, true)}
-                        className={cn(
-                          "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors hover:text-white",
-                          isUltron
-                            ? "border-rose-500/25 bg-rose-950/40 text-rose-100/90 hover:border-rose-400/60 hover:bg-rose-500/20"
-                            : "border-cyan-400/25 bg-cyan-950/40 text-cyan-100/90 hover:border-cyan-300/60 hover:bg-cyan-500/20",
-                        )}
+                        className="rounded-full border border-cyan-400/25 bg-cyan-950/40 px-2.5 py-1 text-[11px] font-semibold text-cyan-100/90 transition-colors hover:border-cyan-300/60 hover:bg-cyan-500/20 hover:text-white"
                       >
                         {item.label}
                       </button>
@@ -1587,12 +1550,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       className={cn(
                         "inline-flex size-9 items-center justify-center rounded-full border transition-all",
                         listening
-                          ? isUltron
-                            ? "border-rose-400 bg-rose-500/25 text-rose-100 shadow-[0_0_24px_rgba(255,42,76,0.6)]"
-                            : "border-cyan-300 bg-cyan-400/25 text-cyan-100 shadow-[0_0_24px_rgba(24,240,232,0.55)]"
-                          : isUltron
-                            ? "border-rose-500/40 bg-rose-950/60 text-rose-200 hover:border-rose-400 hover:bg-rose-500/25"
-                            : "border-cyan-400/35 bg-cyan-950/60 text-cyan-200 hover:border-cyan-300 hover:bg-cyan-500/25",
+                          ? "border-cyan-300 bg-cyan-400/25 text-cyan-100 shadow-[0_0_24px_rgba(24,240,232,0.55)]"
+                          : "border-cyan-400/35 bg-cyan-950/60 text-cyan-200 hover:border-cyan-300 hover:bg-cyan-500/25",
                       )}
                     >
                       {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
@@ -1605,8 +1564,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       className={cn(
                         "rounded-full border px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap transition-colors",
                         wakeEnabled
-                          ? accentChip + (isUltron ? " border-rose-400/70" : " border-cyan-300/70")
-                          : cn("bg-black/30", accentBorder, accentDim),
+                          ? "border-cyan-300/70 bg-cyan-400/25 text-cyan-100"
+                          : "border-cyan-400/20 bg-black/30 text-cyan-200/50 hover:text-cyan-100",
                       )}
                     >
                       {wakeEnabled ? "● “Hey SchoolDB” ON" : "“Hey SchoolDB” OFF"}
@@ -1614,7 +1573,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   </div>
 
                   {/* Secondary compact control pill: Language · Voice · Mute · Menu · Close */}
-                  <div className={cn("pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1 shadow-xl backdrop-blur-xl", isUltron ? "border-rose-500/30 bg-[#1c0308]/82" : "border-cyan-400/22 bg-[#021216]/82")}>
+                  <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-cyan-400/22 bg-[#021216]/82 px-2 py-1 shadow-xl backdrop-blur-xl">
                     <div className="inline-flex items-center gap-0.5 pr-1">
                       {JARVIS_LANG_OPTIONS.map((option) => (
                         <button
@@ -1624,7 +1583,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                           title={`Voice language: ${option.name}`}
                           className={cn(
                             "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold transition-colors",
-                            voiceLang === option.code ? accentChip : accentDim,
+                            voiceLang === option.code ? "bg-cyan-400/25 text-cyan-100" : "text-cyan-200/50 hover:text-cyan-100",
                           )}
                         >
                           {option.label}
@@ -1633,25 +1592,23 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                     </div>
                     <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
                     <div className="inline-flex items-center gap-0.5 px-1" role="group" aria-label="Voice persona">
-                      {(["jarvis", "siri", "ultron"] as const).map((persona) => (
+                      {(["jarvis", "siri"] as const).map((persona) => (
                         <button
                           key={persona}
                           type="button"
                           aria-pressed={voicePersona === persona}
                           onClick={() => selectVoicePersona(persona)}
                           title={
-                            persona === "ultron"
-                              ? "Ultron voice + crimson-red globe"
-                              : persona === "jarvis"
-                                ? "Jarvis voice (calm British male)"
-                                : "Siri voice (crisp natural female)"
+                            persona === "jarvis"
+                              ? "Jarvis voice (calm British male)"
+                              : "Siri voice (crisp natural female)"
                           }
                           className={cn(
                             "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors",
-                            voicePersona === persona ? accentChip : accentDim,
+                            voicePersona === persona ? "bg-cyan-400/25 text-cyan-100" : "text-cyan-200/50 hover:text-cyan-100",
                           )}
                         >
-                          {persona === "ultron" ? "Ultron" : persona === "jarvis" ? "Jarvis" : "Siri"}
+                          {persona === "jarvis" ? "Jarvis" : "Siri"}
                         </button>
                       ))}
                     </div>

@@ -552,7 +552,7 @@ export async function runJarvisAnswer(
   };
 }
 
-export type JarvisVoicePersona = "jarvis" | "siri" | "ultron";
+export type JarvisVoicePersona = "jarvis" | "siri";
 
 const JARVIS_MALE_HINTS = [
   "daniel",
@@ -566,20 +566,6 @@ const JARVIS_MALE_HINTS = [
   "alex",
   "lee",
   "gordon",
-  "male",
-];
-
-const ULTRON_DEEP_HINTS = [
-  "fred",
-  "daniel",
-  "alex",
-  "oliver",
-  "george",
-  "microsoft george",
-  "microsoft mark",
-  "microsoft david",
-  "google uk english male",
-  "rishi",
   "male",
 ];
 
@@ -618,19 +604,14 @@ function pickBestVoice(
 
   const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
   const pool = englishVoices.length ? englishVoices : voices;
-  const hints =
-    persona === "ultron"
-      ? ULTRON_DEEP_HINTS
-      : persona === "jarvis"
-        ? JARVIS_MALE_HINTS
-        : SIRI_FEMALE_HINTS;
+  const hints = persona === "jarvis" ? JARVIS_MALE_HINTS : SIRI_FEMALE_HINTS;
 
   for (const hint of hints) {
     const found = pool.find((v) => v.name.toLowerCase().includes(hint));
     if (found) return found;
   }
 
-  if (persona === "jarvis" || persona === "ultron") {
+  if (persona === "jarvis") {
     return (
       pool.find((v) => v.lang.toLowerCase() === "en-gb") ??
       pool.find((v) => v.lang.toLowerCase() === "en-in") ??
@@ -673,9 +654,9 @@ export function speakJarvisReply(
     } else {
       utterance.lang = lang;
     }
-    // Jarvis: calm British butler. Siri: crisp natural. Ultron: deep, slow, menacing.
-    utterance.rate = persona === "ultron" ? 0.86 : persona === "jarvis" ? 0.96 : 1.01;
-    utterance.pitch = persona === "ultron" ? 0.62 : persona === "jarvis" ? 0.9 : 1.04;
+    // Jarvis: calm British butler. Siri: crisp natural.
+    utterance.rate = persona === "jarvis" ? 0.96 : 1.01;
+    utterance.pitch = persona === "jarvis" ? 0.9 : 1.04;
     synth.speak(utterance);
     return chosen?.name ?? null;
   } catch {
