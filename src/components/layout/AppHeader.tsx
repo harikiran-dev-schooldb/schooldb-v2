@@ -78,12 +78,20 @@ function currentPageContext(pathname: string, schoolSlug: string) {
   }
   if (!route)
     return { group: undefined, title: "Dashboard", detail: undefined };
+  const readableFallback = route
+    .split("/")
+    .filter(
+      (part) =>
+        Boolean(part) &&
+        part.length <= 24 &&
+        !/\d/.test(part) &&
+        !/^[a-z0-9]{20,}$/i.test(part),
+    )
+    .at(-1);
   return {
     group: undefined,
     title:
-      route
-        .split("/")
-        .at(-1)
+      readableFallback
         ?.replaceAll("-", " ")
         .replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "Workspace",
     detail: undefined,

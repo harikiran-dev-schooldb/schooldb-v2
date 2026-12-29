@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
 
+import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { cn } from "@/lib/utils";
 
 type StudentIdCardData = {
@@ -51,14 +52,13 @@ const DEFAULT_SETTING: IdCardSetting = {
 
 function SchoolMark({ school, compact = false }: { school: Props["school"]; compact?: boolean }) {
   return (
-    <div
-      className={cn("flex shrink-0 items-center justify-center bg-white bg-contain bg-center bg-no-repeat font-black text-primary shadow-sm ring-1 ring-black/5", compact ? "size-7 rounded-lg text-xs" : "size-9 rounded-xl text-sm")}
-      style={school.logo ? { backgroundImage: `url(${JSON.stringify(school.logo)})` } : undefined}
-      role={school.logo ? "img" : undefined}
-      aria-label={school.logo ? `${school.name} logo` : undefined}
-    >
-      {!school.logo ? school.name.charAt(0) : null}
-    </div>
+    <SchoolLogo
+      src={school.logo}
+      schoolName={school.name}
+      sizes={compact ? "28px" : "36px"}
+      className={cn("shadow-sm ring-1 ring-black/5", compact ? "size-7 rounded-lg" : "size-9 rounded-xl")}
+      fallbackClassName={compact ? "text-[10px]" : "text-xs"}
+    />
   );
 }
 

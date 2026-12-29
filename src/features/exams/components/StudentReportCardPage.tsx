@@ -264,7 +264,7 @@ export function StudentReportCardPage({
       {/* REPORT CARD                                                       */}
       {/* ================================================================ */}
 
-      <main
+      <article
         className="
     report-card-print theme-force-light
     mx-auto
@@ -682,7 +682,7 @@ export function StudentReportCardPage({
             authentication unless signed and stamped by the school.
           </p>
         </footer>
-      </main>
+      </article>
     </div>
   );
 }
