@@ -25,7 +25,7 @@ export function SchoolLogo({
   sizes = "64px",
   priority = false,
 }: Props) {
-  const normalizedSrc = src ?? null;
+  const normalizedSrc = src?.trim() || null;
   const [imageState, setImageState] = useState<{
     src: string | null;
     status: "loading" | "ready" | "error";
@@ -40,7 +40,7 @@ export function SchoolLogo({
         ? "loading"
         : "error";
 
-  const showImage = Boolean(src) && state !== "error";
+  const showImage = Boolean(normalizedSrc) && state !== "error";
   const initials = schoolName
     .trim()
     .split(/\s+/)
@@ -67,26 +67,11 @@ export function SchoolLogo({
         aria-hidden="true"
       />
 
-      {showImage ? (
-        <Image
-          src={src!}
-          alt=""
-          fill
-          sizes={sizes}
-          unoptimized
-          priority={priority}
-          onLoad={() => setImageState({ src: normalizedSrc, status: "ready" })}
-          onError={() => setImageState({ src: normalizedSrc, status: "error" })}
-          className={cn(
-            "relative z-10 object-contain p-[10%] drop-shadow-[0_1px_2px_rgba(15,23,42,.32)] transition-opacity duration-300",
-            state === "ready" ? "opacity-100" : "opacity-0",
-            imageClassName,
-          )}
-        />
-      ) : initials ? (
+      {initials ? (
         <span
           className={cn(
-            "relative z-10 text-[13px] font-black tracking-tight text-primary",
+            "relative z-0 text-[13px] font-black tracking-tight text-primary",
+            state === "ready" && "opacity-0",
             fallbackClassName,
           )}
           aria-hidden="true"
@@ -95,16 +80,38 @@ export function SchoolLogo({
         </span>
       ) : (
         <Building2
-          className={cn("relative z-10 size-[42%]", fallbackClassName)}
+          className={cn(
+            "relative z-0 size-[42%]",
+            state === "ready" && "opacity-0",
+            fallbackClassName,
+          )}
           strokeWidth={2}
           aria-hidden="true"
         />
       )}
 
-      {state === "loading" ? (
-        <span
-          className="absolute inset-0 z-20 animate-pulse bg-gradient-to-br from-slate-100/85 via-white/90 to-primary/[0.075]"
-          aria-hidden="true"
+      {showImage ? (
+        <Image
+          src={normalizedSrc!}
+          alt=""
+          fill
+          sizes={sizes}
+          unoptimized
+          priority={priority}
+          onLoad={(event) => {
+            const img = event.currentTarget;
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+              setImageState({ src: normalizedSrc, status: "ready" });
+            } else {
+              setImageState({ src: normalizedSrc, status: "error" });
+            }
+          }}
+          onError={() => setImageState({ src: normalizedSrc, status: "error" })}
+          className={cn(
+            "relative z-10 object-contain p-[10%] drop-shadow-[0_1px_2px_rgba(15,23,42,.32)] transition-opacity duration-300",
+            state === "ready" ? "opacity-100" : "opacity-0",
+            imageClassName,
+          )}
         />
       ) : null}
     </div>
