@@ -114,8 +114,7 @@ fun SchoolDbRoleHeader(
                     .height(2.dp)
                     .background(
                         Brush.horizontalGradient(
-                            if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))
-                            else listOf(Color(0xFF6F95FF), Color(0xFF8AA9FF), Color(0xFF6F95FF)),
+                            listOf(colors.primary, colors.tertiary, colors.primary),
                         ),
                     ),
             )

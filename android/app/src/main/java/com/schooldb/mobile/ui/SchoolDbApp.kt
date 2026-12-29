@@ -439,12 +439,36 @@ private fun SignInScreen(
     var phone by rememberSaveable(school) { mutableStateOf("") }
     var showPhone by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+    val schoolLogoUrl = com.schooldb.mobile.ui.theme.LocalSchoolLogoUrl.current
+    val hasSelectedSchool = school.isNotBlank() && schoolName.isNotBlank()
     AuthPage(
-        title = "Welcome to SchoolDB",
+        title = if (hasSelectedSchool) schoolName else "Welcome to SchoolDB",
         subtitle = "Sign in with your registered Google email or a one-time code.",
         showTrustFooter = true,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (hasSelectedSchool && !schoolLogoUrl.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SchoolLogo(schoolName, schoolLogoUrl, size = 44.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            schoolName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            "Powered by SchoolDB",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             Surface(
                 onClick = onUseGoogle,
                 enabled = !loading,
@@ -647,7 +671,12 @@ private fun SignInSchoolChoice(selected: Boolean, name: String, enabled: Boolean
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = MaterialTheme.shapes.medium, color = colors.surface) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    Icon(if (selected) Icons.Default.School else Icons.Default.Search, null, tint = colors.primary)
+                    val schoolLogoUrl = com.schooldb.mobile.ui.theme.LocalSchoolLogoUrl.current
+                    if (selected && !schoolLogoUrl.isNullOrBlank()) {
+                        SchoolLogo(name.ifBlank { "School" }, schoolLogoUrl, size = 40.dp)
+                    } else {
+                        Icon(if (selected) Icons.Default.School else Icons.Default.Search, null, tint = colors.primary)
+                    }
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

@@ -43,8 +43,9 @@ internal fun readableBrand(color: Color, darkTheme: Boolean): Color {
 }
 
 val LocalSchoolDocumentPrimary = staticCompositionLocalOf { Color(0xFF2345C8) }
+val LocalSchoolLogoUrl = staticCompositionLocalOf<String?> { null }
 
-private data class Branding(val primary: String, val accent: String)
+private data class Branding(val primary: String, val accent: String, val logoUrl: String? = null)
 
 /** School-scoped cache, refreshed on entry and resume; no authentication data is stored. */
 @Composable
@@ -63,7 +64,8 @@ fun SchoolBrandingTheme(
         val json = JSONObject(preferences.getString(cacheKey, "") ?: "")
         val primary = json.getString("primary")
         val accent = json.getString("accent")
-        if (HEX.matches(primary) && HEX.matches(accent)) Branding(primary, accent) else null
+        val logoUrl = json.optString("logoUrl").takeIf { it.isNotBlank() && it != "null" }
+        if (HEX.matches(primary) && HEX.matches(accent)) Branding(primary, accent, logoUrl) else null
     }.getOrNull()) }
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(owner) {
@@ -76,13 +78,18 @@ fun SchoolBrandingTheme(
         try {
             val fresh = withContext(Dispatchers.IO) { loadBranding(apiBaseUrl, normalizedSlug) }
             branding = fresh
-            preferences.edit().putString(cacheKey, JSONObject().put("primary", fresh.primary).put("accent", fresh.accent).toString()).apply()
+            val saved = JSONObject().put("primary", fresh.primary).put("accent", fresh.accent)
+            if (!fresh.logoUrl.isNullOrBlank()) saved.put("logoUrl", fresh.logoUrl)
+            preferences.edit().putString(cacheKey, saved.toString()).apply()
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { /* Keep this school's cached palette when offline. */ }
     }
     val primary = branding?.primary?.let(::brandColor)?.let { readableBrand(it, darkTheme) }
     val accent = branding?.accent?.let(::brandColor)?.let { readableBrand(it, darkTheme) }
-    CompositionLocalProvider(LocalSchoolDocumentPrimary provides readableBrand(brandColor(branding?.primary) ?: Color(0xFF2345C8), false)) {
+    CompositionLocalProvider(
+        LocalSchoolDocumentPrimary provides readableBrand(brandColor(branding?.primary) ?: Color(0xFF2345C8), false),
+        LocalSchoolLogoUrl provides branding?.logoUrl,
+    ) {
         SchoolDbTheme(darkTheme = darkTheme, primaryColor = primary, accentColor = accent, content = content)
     }
 }
@@ -113,9 +120,16 @@ private fun loadBranding(apiBaseUrl: String, slug: String): Branding {
     val encoded = URLEncoder.encode(slug, "UTF-8")
     val school = JSONObject(String(read(URL(base, "api/v1/public/schools/$encoded/branding"), 64 * 1024), Charsets.UTF_8))
         .getJSONObject("data").getJSONObject("school")
+    val logoPath = school.optString("logo").takeIf { it.isNotBlank() && it != "null" }
+    val resolvedLogoUrl = logoPath?.let { path ->
+        runCatching {
+            val candidate = URL(base, path)
+            if (candidate.protocol == base.protocol && candidate.host == base.host && candidate.port == base.port && candidate.userInfo == null) candidate.toString() else null
+        }.getOrNull()
+    }
     val explicit = school.optString("primaryColor").takeIf { HEX.matches(it) }
     val primary = explicit ?: runCatching {
-        val path = school.optString("logo").takeIf { it.isNotBlank() && it != "null" } ?: return@runCatching DEFAULT_BRAND
+        val path = logoPath ?: return@runCatching DEFAULT_BRAND
         val bytes = read(URL(base, path), 5 * 1024 * 1024)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -124,7 +138,7 @@ private fun loadBranding(apiBaseUrl: String, slug: String): Branding {
         val bitmap = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }))
         try { dominantLogoColor(bitmap) } finally { bitmap.recycle() }
     }.getOrDefault(DEFAULT_BRAND)
-    return Branding(primary, school.optString("accentColor").takeIf { HEX.matches(it) } ?: primary)
+    return Branding(primary, school.optString("accentColor").takeIf { HEX.matches(it) } ?: primary, resolvedLogoUrl)
 }
 
 private fun dominantLogoColor(bitmap: Bitmap): String {
