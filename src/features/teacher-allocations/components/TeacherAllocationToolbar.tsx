@@ -13,7 +13,7 @@ export function TeacherAllocationToolbar({ search, onSearchChange }: Props) {
     <CrudToolbar
       search={search}
       onSearch={onSearchChange}
-      placeholder="Search teacher, subject, class or section..."
+      placeholder="Search teacher, subject or class..."
     />
   );
 }

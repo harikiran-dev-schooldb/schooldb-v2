@@ -80,7 +80,7 @@ export function FeePlanToolbar({
     <CrudToolbar
       search={search}
       onSearch={onSearch}
-      placeholder="Search fee plans..."
+      placeholder="Search plans..."
     >
       <div className="hidden items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground xl:flex">
         <Filter className="size-3.5 text-primary" />

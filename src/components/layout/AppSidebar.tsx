@@ -97,6 +97,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
 
   const [menuOverride, setMenuOverride] = useState<{ pathname: string; title: string | null } | null>(null);
   const [unreadQueries, setUnreadQueries] = useState(0);
+  const [pendingPrivacy, setPendingPrivacy] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const schoolLogo = school.logo
@@ -104,9 +105,37 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
     : null;
 
   const canViewQueries = isRouteAllowed(school, "queries") && isMemberRouteAllowed(membership, "queries");
+  const canViewPrivacy = isRouteAllowed(school, "privacy-security") && isMemberRouteAllowed(membership, "privacy-security");
   const onQueryPage = pathname === `/${school.slug}/queries` || pathname.startsWith(`/${school.slug}/queries/`);
+  const onPrivacyPage = pathname === `/${school.slug}/privacy-security` || pathname.startsWith(`/${school.slug}/privacy-security/`);
   const schoolSlug = school.slug;
   const userId = user.id;
+
+  useEffect(() => {
+    if (!canViewPrivacy) return;
+
+    const controller = new AbortController();
+
+    const refresh = () => fetch(`/api/v1/privacy/pending-count?schoolSlug=${encodeURIComponent(schoolSlug)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { count?: number } | null) => {
+        if (typeof data?.count === "number") setPendingPrivacy(data.count);
+      })
+      .catch(() => undefined);
+
+    void refresh();
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const interval = window.setInterval(onVisible, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [schoolSlug, userId, canViewPrivacy, onPrivacyPage]);
 
   useEffect(() => {
     if (!canViewQueries) return;
@@ -592,6 +621,11 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                   {child.href === "queries" && unreadQueries > 0 && (
                                     <span className="ml-auto min-w-5 rounded-full bg-rose-500/12 px-1.5 py-0.5 text-center text-[11px] font-bold text-rose-700 ring-1 ring-inset ring-rose-500/20 dark:text-rose-300">
                                       {unreadQueries > 99 ? "99+" : unreadQueries}
+                                    </span>
+                                  )}
+                                  {child.href === "privacy-security" && pendingPrivacy > 0 && (
+                                    <span className="ml-auto min-w-5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-center text-[11px] font-bold text-amber-700 ring-1 ring-inset ring-amber-500/25 dark:text-amber-300">
+                                      {pendingPrivacy > 99 ? "99+" : pendingPrivacy}
                                     </span>
                                   )}
                                 </Link>

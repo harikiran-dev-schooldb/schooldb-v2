@@ -250,7 +250,7 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             {/* Syllabus */}
             <Field
               label="Syllabus"
-              hint={!academicYearId ? "Choose academic year first" : undefined}
+              hint={!academicYearId ? "Select year first" : undefined}
             >
               <SyllabusSelect
                 value={syllabusId}
@@ -269,7 +269,7 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             {/* Branch */}
             <Field
               label="Branch"
-              hint={!academicYearId ? "Choose academic year first" : undefined}
+              hint={!academicYearId ? "Select year first" : undefined}
             >
               <AcademicBranchSelect
                 syllabusId={syllabusId}
@@ -288,7 +288,7 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             {/* Class */}
             <Field
               label="Class"
-              hint={!academicYearId ? "Choose academic year first" : undefined}
+              hint={!academicYearId ? "Select year first" : undefined}
             >
               <RemoteCombobox
                 url={(() => {
@@ -299,7 +299,7 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
                   return qs ? `/api/v1/classes/options?${qs}` : "/api/v1/classes/options";
                 })()}
                 value={classId}
-                placeholder={!academicYearId ? "Choose academic year first" : "Select class"}
+                placeholder={!academicYearId ? "Select year first" : "Select class"}
                 disabled={!academicYearId}
                 onChange={(value) => {
                   setClassId(value);
@@ -311,12 +311,12 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             {/* Subject */}
             <Field
               label="Subject"
-              hint={!classId ? "Choose class to unlock" : undefined}
+              hint={!classId ? "Select class first" : undefined}
             >
               <RemoteCombobox
                 url="/api/v1/subjects/options"
                 value={subjectId}
-                placeholder={!classId ? "Choose class first" : "Select subject"}
+                placeholder={!classId ? "Select class" : "Select subject"}
                 disabled={!classId}
                 onChange={setSubjectId}
               />

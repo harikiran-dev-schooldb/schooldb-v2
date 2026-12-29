@@ -379,6 +379,9 @@ export default function DashboardPage() {
     [membership, role, school, teacherAccess],
   );
 
+  const canReadStudents =
+    hasModuleAccess(membership, "STUDENTS") &&
+    canOpenPath(`/${school.slug}/students`);
   const canReadAttendance =
     hasModuleAccess(membership, "ATTENDANCE") &&
     (canOpenPath(`/${school.slug}/attendance`) ||
@@ -390,6 +393,8 @@ export default function DashboardPage() {
       canOpenPath(`/${school.slug}/fees/outstanding`));
   const canReadStaff = hasModuleAccess(membership, "STAFF");
   const isAdministrator = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(role);
+  const canOpenPrivacy =
+    isAdministrator && canOpenPath(`/${school.slug}/privacy-security`);
   const canReadAdmissions =
     isAdministrator && canOpenPath(`/${school.slug}/admissions`);
   const canReadCompliance =
@@ -689,6 +694,24 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {canReadStudents && (
+              <Link
+                href={`/${school.slug}/students`}
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:border-primary/35 hover:bg-secondary/50 sm:h-9 sm:px-3"
+              >
+                <GraduationCap className="size-3.5 text-primary" aria-hidden="true" />
+                Students
+              </Link>
+            )}
+            {canOpenPrivacy && (
+              <Link
+                href={`/${school.slug}/privacy-security`}
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:border-primary/35 hover:bg-secondary/50 sm:h-9 sm:px-3"
+              >
+                <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
+                Privacy
+              </Link>
+            )}
             {canReadAttendance && (
               <Link
                 href={`/${school.slug}/attendance`}

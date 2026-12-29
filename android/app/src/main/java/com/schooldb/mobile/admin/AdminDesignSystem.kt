@@ -74,8 +74,9 @@ internal fun AdminInsetDivider(startIndent: Dp = 66.dp, endIndent: Dp = 16.dp) {
 @Composable
 internal fun rememberAdminShimmerBrush(): Brush {
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.55f else 0.45f)
-    val highlight = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.92f else 0.78f)
+    val primaryTint = MaterialTheme.colorScheme.primary
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.52f else 0.42f)
+    val highlight = if (isLight) primaryTint.copy(alpha = 0.11f) else primaryTint.copy(alpha = 0.22f)
     val transition = rememberInfiniteTransition(label = "adminShimmer")
     val translateX by transition.animateFloat(
         initialValue = 0f,
