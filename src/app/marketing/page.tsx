@@ -17,7 +17,6 @@ import {
   MonitorSmartphone,
   ReceiptText,
   ShieldCheck,
-  Sparkles,
   UserRoundCheck,
   Users,
 } from "lucide-react";
@@ -32,10 +31,10 @@ import {
 import {
   AnimatedOnboardingTimeline,
   FilterablePlatformGrid,
-  InteractiveHeroPreview,
   InteractiveMobileShowcase,
   ScrollSpyHeader,
 } from "@/components/public-site/BrandShowcase";
+import { SchoolDbScrollStage } from "@/components/public-site/SchoolDbScrollStage";
 import { InteractiveScopeConfigurator } from "@/components/public-site/BrandUpgrades";
 import { FeeSavingsCalculator } from "@/components/public-site/FeeSavingsCalculator";
 import { DemoEnquiry } from "./MarketingActions";
@@ -225,63 +224,9 @@ export default function MarketingPage() {
     <main className="min-h-screen bg-[#E5EAF2] text-slate-950">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-[#2345C8]">Skip to content</a>
 
-      <ScrollSpyHeader whatsappDemo={whatsappDemo} />
+      <SchoolDbScrollStage />
 
-      <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-300 bg-gradient-to-br from-[#EAF0FF] via-[#F7F9FC] to-[#E6F7F4]">
-        <div aria-hidden="true" className="schooldb-aurora schooldb-aurora-one" />
-        <div aria-hidden="true" className="schooldb-aurora schooldb-aurora-two" />
-        <div className="relative z-10 mx-auto grid max-w-[1440px] items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12 lg:px-8 lg:py-20">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-xl border border-[#2345C8]/25 bg-white/90 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#2345C8] shadow-xs">
-              <Sparkles className="size-3.5" /> Built for Indian schools
-            </div>
-            <h1 className="mt-6 max-w-2xl text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-6xl lg:text-[64px]">
-              Your school,
-              <span className="block text-[#2345C8]">
-                made simpler.
-              </span>
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-700 sm:text-lg sm:leading-8">
-              Start with admissions, parent support or a complete ERP. SchoolDB brings your school’s people, records and daily work together — with the modules you actually need.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a
-                href="#demo"
-                className="schooldb-primary-action group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#2345C8] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-6px_rgba(35,69,200,0.45)] transition hover:bg-[#1B37A6]"
-              >
-                Request a school demo{" "}
-                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </a>
-              <a
-                href="#solutions"
-                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#2345C8]/40 hover:bg-[#EEF2FF] hover:text-[#2345C8]"
-              >
-                Find your solution
-              </a>
-              <Link
-                href="/marketing/demo"
-                className="group inline-flex items-center justify-center rounded-xl border border-[#0F766E]/35 bg-[#CCFBF1]/60 px-5 py-3.5 text-sm font-bold text-[#0F766E] transition hover:bg-[#CCFBF1]"
-              >
-                Try interactive demo{" "}
-                <ArrowRight className="ml-2 size-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </Link>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-slate-700">
-              {[
-                "Web and unified Android app",
-                "Role-aware workspaces",
-                "Flexible module selection",
-              ].map((item) => (
-                <span key={item} className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-500" />
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-          <InteractiveHeroPreview />
-        </div>
-      </section>
+      <ScrollSpyHeader whatsappDemo={whatsappDemo} />
 
       <section className="px-4 py-7 sm:px-6 lg:px-8">
         <Reveal>
@@ -293,9 +238,9 @@ export default function MarketingPage() {
             ].map(([title, text], index) => (
               <div
                 key={title}
-                className={`px-6 py-5 transition-colors hover:bg-indigo-50/30 ${index ? "border-t border-slate-200/70 md:border-l md:border-t-0" : ""}`}
+                className={`px-6 py-5 transition-colors hover:bg-[#EEF2FF]/60 ${index ? "border-t border-slate-200/70 md:border-l md:border-t-0" : ""}`}
               >
-                <p className="text-sm font-black tracking-tight text-indigo-600">
+                <p className="font-mono text-xs font-black uppercase tracking-[0.14em] text-[#2345C8]">
                   {title}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">{text}</p>
@@ -311,15 +256,16 @@ export default function MarketingPage() {
           <div className="mt-8 grid gap-5 lg:grid-cols-3">
             {solutions.map(({ icon: Icon, name, description, detail, modules }, index) => (
               <Reveal key={name} delay={index * 70}>
-                <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-[#f8f9fd] p-6 transition duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:bg-white hover:shadow-[0_18px_42px_rgba(79,70,229,0.09)]">
-                  <div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Icon className="size-6" /></div>
+                <article className="relative flex h-full flex-col rounded-2xl border border-slate-200 bg-[#F7F9FC] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#2345C8]/35 hover:bg-white hover:shadow-[0_18px_42px_rgba(35,69,200,0.09)]">
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-3 border-r border-t border-[#2345C8]/25" />
+                  <div className="flex size-12 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8]"><Icon className="size-6" /></div>
                   <h3 className="mt-5 text-xl font-bold tracking-tight">{name}</h3>
                   <p className="mt-2 font-semibold text-slate-800">{description}</p>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{detail}</p>
                   <ul className="my-5 space-y-2 border-t border-slate-200 pt-5">
-                    {modules.map(module => <li key={module} className="flex items-center gap-2 text-sm text-slate-700"><Check className="size-4 shrink-0 text-indigo-600" />{module}</li>)}
+                    {modules.map(module => <li key={module} className="flex items-center gap-2 text-sm text-slate-700"><Check className="size-4 shrink-0 text-[#0F766E]" />{module}</li>)}
                   </ul>
-                  <a href={`mailto:${publicBusiness.email}?subject=${encodeURIComponent("SchoolDB demo — " + name)}`} className="group mt-auto inline-flex items-center justify-between rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50">
+                  <a href={`mailto:${publicBusiness.email}?subject=${encodeURIComponent("SchoolDB demo — " + name)}`} className="group mt-auto inline-flex items-center justify-between rounded-xl border border-[#2345C8]/25 bg-white px-4 py-3 text-sm font-bold text-[#2345C8] transition hover:bg-[#EEF2FF]">
                     Discuss {name}
                     <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </a>
@@ -360,14 +306,14 @@ export default function MarketingPage() {
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {audiences.map(([Icon, label, title, text], index) => (
               <Reveal key={label} delay={index * 65}>
-                <article className="group relative h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/60 p-6 transition duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:bg-white hover:shadow-[0_16px_38px_rgba(79,70,229,0.08)]">
-                  <span className="absolute right-4 top-4 text-5xl font-black tracking-[-0.08em] text-indigo-100/80 transition-transform duration-300 group-hover:scale-110">
+                <article className="group relative h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#F7F9FC] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#2345C8]/35 hover:bg-white hover:shadow-[0_16px_38px_rgba(35,69,200,0.08)]">
+                  <span className="absolute right-4 top-4 font-mono text-4xl font-black tracking-[-0.06em] text-[#2345C8]/12 transition-transform duration-300 group-hover:scale-110">
                     0{index + 1}
                   </span>
-                  <div className="relative flex size-10 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200/80 transition group-hover:bg-indigo-600 group-hover:text-white group-hover:ring-indigo-600">
+                  <div className="relative flex size-10 items-center justify-center rounded-xl bg-white text-[#2345C8] shadow-sm ring-1 ring-slate-200/80 transition group-hover:bg-[#2345C8] group-hover:text-white group-hover:ring-[#2345C8]">
                     <Icon className="size-5" />
                   </div>
-                  <p className="relative mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                  <p className="relative mt-6 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F766E]">
                     {label}
                   </p>
                   <h3 className="relative mt-2 text-lg font-bold tracking-tight">
@@ -395,17 +341,17 @@ export default function MarketingPage() {
               title="The school day in every family’s reach."
               text="SchoolDB gives students, families and school teams one unified Android app—delivering a calm, role-aware experience for daily school work."
             />
-            <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-white p-5 shadow-[0_18px_50px_rgba(79,70,229,0.08)] sm:p-6">
+            <div className="overflow-hidden rounded-2xl border border-[#2345C8]/15 bg-white p-5 shadow-[0_18px_50px_rgba(35,69,200,0.08)] sm:p-6">
               <div className="flex items-center gap-3">
                 <Image
                   src="/schooldb-app-logo.png"
                   alt="SchoolDB app"
                   width={52}
                   height={52}
-                  className="size-13 rounded-2xl object-cover shadow-[0_10px_24px_rgba(30,64,175,0.22)]"
+                  className="size-13 rounded-2xl object-cover shadow-[0_10px_24px_rgba(35,69,200,0.22)]"
                 />
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                     Unified SchoolDB Android app · ERP + Support
                   </p>
                   <p className="mt-1 font-bold text-slate-900">
@@ -424,7 +370,7 @@ export default function MarketingPage() {
                     key={item}
                     className="flex items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-3 text-xs font-semibold text-slate-700"
                   >
-                    <Check className="size-4 shrink-0 text-indigo-600" />
+                    <Check className="size-4 shrink-0 text-[#0F766E]" />
                     {item}
                   </div>
                 ))}
@@ -459,14 +405,16 @@ export default function MarketingPage() {
         className="scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
       >
         <Reveal>
-          <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-6 py-10 shadow-[0_18px_55px_rgba(79,70,229,0.09)] sm:px-10 lg:px-14 lg:py-14">
-            <div className="pointer-events-none absolute -right-24 -top-28 size-72 rounded-full bg-indigo-200/35 blur-3xl" />
+          <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-[1.8rem] border border-[#2345C8]/15 bg-white px-6 py-10 shadow-[0_18px_55px_rgba(35,69,200,0.09)] sm:px-10 lg:px-14 lg:py-14">
+            <span aria-hidden="true" className="pointer-events-none absolute left-4 top-4 size-5 border-l-2 border-t-2 border-[#2345C8]/35" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 size-5 border-b-2 border-r-2 border-[#0F766E]/35" />
+            <div className="pointer-events-none absolute -right-24 -top-28 size-72 rounded-full bg-[#2345C8]/10 blur-3xl" />
             <div className="grid gap-10 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
               <div className="relative">
-                <div className="flex size-11 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm ring-1 ring-indigo-100">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] shadow-sm ring-1 ring-[#2345C8]/15">
                   <ShieldCheck className="size-5" />
                 </div>
-                <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                <p className="mt-6 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F766E]">
                   Confidence by design
                 </p>
                 <h2 className="mt-3 text-3xl font-bold tracking-[-0.035em] text-slate-950 sm:text-4xl">
@@ -480,7 +428,7 @@ export default function MarketingPage() {
                 </p>
                 <Link
                   href="/security"
-                  className="group mt-6 inline-flex items-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.20)] transition hover:bg-indigo-700"
+                  className="group mt-6 inline-flex items-center gap-2 rounded-xl bg-[#2345C8] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(35,69,200,0.22)] transition hover:bg-[#1B37A6]"
                 >
                   Visit the Trust Center{" "}
                   <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -490,9 +438,9 @@ export default function MarketingPage() {
                 {assurances.map(([Icon, title, text]) => (
                   <article
                     key={title}
-                    className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-[0_8px_24px_rgba(15,23,42,0.045)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200"
+                    className="rounded-2xl border border-slate-200/80 bg-[#F7F9FC] p-5 shadow-[0_8px_24px_rgba(15,23,42,0.045)] transition duration-200 hover:-translate-y-0.5 hover:border-[#2345C8]/30 hover:bg-white"
                   >
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/10">
                       <Icon className="size-4" />
                     </div>
                     <h3 className="mt-4 text-sm font-bold text-slate-900">
@@ -505,7 +453,7 @@ export default function MarketingPage() {
                 ))}
               </div>
             </div>
-            <div className="relative mt-8 grid gap-3 border-t border-indigo-100 pt-8 md:grid-cols-2">
+            <div className="relative mt-8 grid gap-3 border-t border-[#2345C8]/10 pt-8 md:grid-cols-2">
               {trustProof.map((item) => (
                 <div
                   key={item}
@@ -548,7 +496,7 @@ export default function MarketingPage() {
             </div>
             <Link
               href="/contact"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-[#2345C8]/30 hover:text-[#2345C8]"
             >
               Talk to SchoolDB directly <ArrowRight className="size-4" />
             </Link>
@@ -576,14 +524,14 @@ export default function MarketingPage() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/faq"
-              className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
+              className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[#2345C8] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1B37A6]"
             >
               View all FAQs{" "}
               <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href="/security"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-[#2345C8]/30 hover:text-[#2345C8]"
             >
               Data security & trust
             </Link>
@@ -593,12 +541,14 @@ export default function MarketingPage() {
 
       <section id="demo" className="scroll-mt-24 px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
         <Reveal>
-          <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
-            <div className="pointer-events-none absolute -bottom-28 -right-20 size-72 rounded-full bg-violet-200/35 blur-3xl" />
+          <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-[1.8rem] border border-[#2345C8]/15 bg-white px-7 py-12 shadow-[0_18px_55px_rgba(35,69,200,0.10)] sm:px-10 lg:px-14 lg:py-14">
+            <span aria-hidden="true" className="pointer-events-none absolute left-4 top-4 size-5 border-l-2 border-t-2 border-[#2345C8]/35" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 size-5 border-b-2 border-r-2 border-[#0F766E]/35" />
+            <div className="pointer-events-none absolute -bottom-28 -right-20 size-72 rounded-full bg-[#0F766E]/10 blur-3xl" />
             <div className="relative grid gap-10 lg:grid-cols-[.92fr_1.08fr] lg:items-start">
               <div className="flex flex-col justify-between space-y-6">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-indigo-600">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.19em] text-[#2345C8]">
                     See SchoolDB with your workflow
                   </p>
                   <h2 className="mt-3 max-w-xl text-3xl font-bold tracking-[-0.035em] text-slate-950 sm:text-4xl">
@@ -610,8 +560,8 @@ export default function MarketingPage() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-indigo-100/90 bg-indigo-50/45 p-5">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-700">
+                <div className="rounded-2xl border border-[#2345C8]/15 bg-[#EEF2FF]/60 p-5">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                     What happens in your 20-minute walkthrough
                   </p>
                   <ol className="mt-3.5 space-y-3 text-sm text-slate-700">
@@ -621,7 +571,7 @@ export default function MarketingPage() {
                       ["03", "Receive a written INR quotation and realistic rollout timeline"],
                     ].map(([step, text]) => (
                       <li key={step} className="flex items-start gap-3">
-                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#4338ca] text-[10px] font-black text-white">
+                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#2345C8] text-[10px] font-black text-white">
                           {step}
                         </span>
                         <span className="leading-5">{text}</span>
@@ -633,23 +583,23 @@ export default function MarketingPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <a
                     href={demoMailto}
-                    className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-indigo-200 hover:bg-white"
+                    className="rounded-2xl border border-slate-200/80 bg-[#F7F9FC] p-4 transition hover:border-[#2345C8]/30 hover:bg-white"
                   >
                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                       Email SchoolDB
                     </p>
-                    <p className="mt-1 truncate text-sm font-bold text-indigo-700">
+                    <p className="mt-1 truncate text-sm font-bold text-[#2345C8]">
                       {publicBusiness.email}
                     </p>
                   </a>
                   <a
                     href={`tel:${publicBusiness.phoneHref}`}
-                    className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-indigo-200 hover:bg-white"
+                    className="rounded-2xl border border-slate-200/80 bg-[#F7F9FC] p-4 transition hover:border-[#2345C8]/30 hover:bg-white"
                   >
                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                       Call directly
                     </p>
-                    <p className="mt-1 text-sm font-bold text-indigo-700">
+                    <p className="mt-1 text-sm font-bold text-[#2345C8]">
                       {publicBusiness.phone}
                     </p>
                   </a>
@@ -686,7 +636,7 @@ function Brand() {
         <span className="block text-[17px] font-black tracking-tight">
           SchoolDB
         </span>
-        <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 sm:block">
+        <span className="hidden font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#2345C8] sm:block">
           School Operations
         </span>
       </span>
@@ -708,10 +658,10 @@ function SectionHeading({
   return (
     <div className="max-w-2xl">
       <div className="mb-3 flex items-center gap-2">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+        <div className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
           {icon}
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F766E]">
           {eyebrow}
         </span>
       </div>
@@ -754,7 +704,7 @@ function Footer() {
             <Link
               key={href}
               href={href}
-              className="transition hover:text-indigo-600"
+              className="transition hover:text-[#2345C8]"
             >
               {label}
             </Link>
@@ -764,19 +714,19 @@ function Footer() {
           <p className="font-bold text-slate-700">Talk to SchoolDB</p>
           <a
             href={`mailto:${publicBusiness.email}`}
-            className="mt-2 block hover:text-indigo-600"
+            className="mt-2 block hover:text-[#2345C8]"
           >
             {publicBusiness.email}
           </a>
           <a
             href={`tel:${publicBusiness.phoneHref}`}
-            className="mt-1 block hover:text-indigo-600"
+            className="mt-1 block hover:text-[#2345C8]"
           >
             {publicBusiness.phone}
           </a>
           <Link
             href="/login"
-            className="mt-4 inline-flex items-center gap-1 font-bold text-indigo-600"
+            className="mt-4 inline-flex items-center gap-1 font-bold text-[#2345C8]"
           >
             School login <ArrowRight className="size-3.5" />
           </Link>

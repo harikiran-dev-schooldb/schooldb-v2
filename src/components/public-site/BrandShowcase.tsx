@@ -112,7 +112,7 @@ export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
             <span className="block text-[17px] font-black tracking-tight">
               SchoolDB
             </span>
-            <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 sm:block">
+            <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-[#2345C8] sm:block">
               School Operations
             </span>
           </span>
@@ -140,7 +140,7 @@ export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
           })}
           <Link
             href="/security"
-            className="rounded-xl px-3.5 py-2 transition-all duration-200 hover:bg-slate-50 hover:text-indigo-600"
+            className="rounded-xl px-3.5 py-2 transition-all duration-200 hover:bg-slate-50 hover:text-[#2345C8]"
           >
             Security
           </Link>
@@ -150,7 +150,7 @@ export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
           <MarketingMobileMenu whatsappDemo={whatsappDemo} />
           <Link
             href="/login"
-            className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-indigo-600"
+            className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#2345C8]"
           >
             Login
           </Link>
@@ -401,7 +401,7 @@ export function InteractiveHeroPreview() {
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-[1.65rem] border border-slate-200/90 bg-[#f8f9fd] shadow-[0_30px_90px_rgba(15,23,42,0.14)] transition-shadow duration-300 hover:shadow-[0_36px_100px_rgba(79,70,229,0.16)]">
+      <div className="relative overflow-hidden rounded-[1.65rem] border border-slate-200/90 bg-[#f8f9fd] shadow-[0_30px_90px_rgba(15,23,42,0.14)] transition-shadow duration-300 hover:shadow-[0_36px_100px_rgba(35,69,200,0.16)]">
         <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 bg-white px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <div
@@ -443,7 +443,7 @@ export function InteractiveHeroPreview() {
         <div key={role} className="schooldb-page-enter p-4 sm:p-5">
           <div
             style={{ background: theme.panelBg, borderColor: theme.border }}
-            className="rounded-2xl border p-4 shadow-[0_12px_32px_rgba(79,70,229,0.07)] transition-all duration-300 sm:p-5"
+            className="rounded-2xl border p-4 shadow-[0_12px_32px_rgba(35,69,200,0.07)] transition-all duration-300 sm:p-5"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -730,7 +730,7 @@ function SpotlightCard({
     <article
       onMouseMove={handleMove}
       onMouseLeave={() => setCoords((prev) => ({ ...prev, active: false }))}
-      className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-[0_18px_42px_rgba(79,70,229,0.10)]"
+      className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-1 hover:border-[#2345C8]/25 hover:shadow-[0_18px_42px_rgba(35,69,200,0.10)]"
     >
       <div
         aria-hidden="true"
@@ -741,11 +741,11 @@ function SpotlightCard({
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
       />
       <div className="relative flex items-start justify-between gap-2">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 transition duration-200 group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white group-hover:ring-indigo-600">
+        <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15 transition duration-200 group-hover:scale-105 group-hover:bg-[#2345C8] group-hover:text-white group-hover:ring-[#2345C8]">
           <Icon className="size-5" />
         </div>
         {badge && (
-          <span className="rounded-full border border-indigo-100 bg-indigo-50/70 px-2.5 py-1 text-[10px] font-bold text-indigo-700">
+          <span className="rounded-full border border-[#2345C8]/15 bg-[#EEF2FF]/70 px-2.5 py-1 text-[10px] font-bold text-[#2345C8]">
             {badge}
           </span>
         )}
@@ -780,8 +780,8 @@ export function FilterablePlatformGrid() {
               onClick={() => setCategory(tab.key)}
               className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 sm:text-sm ${
                 active
-                  ? "bg-[#4338ca] text-white shadow-[0_8px_20px_rgba(79,70,229,0.22)]"
-                  : "border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+                  ? "bg-[#2345C8] text-white shadow-[0_8px_20px_rgba(35,69,200,0.22)]"
+                  : "border border-slate-200 bg-white text-slate-600 hover:border-[#2345C8]/25 hover:text-[#2345C8]"
               }`}
             >
               {tab.label}
@@ -853,7 +853,7 @@ export function InteractiveMobileShowcase({
           <span
             aria-hidden="true"
             style={{ transform: `translateX(${mode === "student" ? "0%" : "100%"})` }}
-            className="pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-12px)/2)] rounded-xl bg-[#4338ca] shadow-[0_8px_20px_rgba(79,70,229,0.22)] transition-transform duration-300 ease-out"
+            className="pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-12px)/2)] rounded-xl bg-[#2345C8] shadow-[0_8px_20px_rgba(35,69,200,0.22)] transition-transform duration-300 ease-out"
           />
           <button
             type="button"
@@ -894,7 +894,7 @@ export function InteractiveMobileShowcase({
       <div className="mt-6 grid gap-8 rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-[0_22px_60px_rgba(15,23,42,0.08)] sm:p-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
         <div className="space-y-3">
           <div className="mb-4 flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+            <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
               {mode === "student" ? (
                 <GraduationCap className="size-5" />
               ) : (
@@ -902,7 +902,7 @@ export function InteractiveMobileShowcase({
               )}
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                 {mode === "student"
                   ? "Unified SchoolDB Android · Student Portal"
                   : "Unified SchoolDB Android · Admin & Support"}
@@ -924,21 +924,21 @@ export function InteractiveMobileShowcase({
                 onClick={() => setSelectedIndex(index)}
                 className={`group flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition-all duration-200 ${
                   isSelected
-                    ? "border-indigo-200 bg-indigo-50/55 shadow-[0_10px_28px_rgba(79,70,229,0.08)]"
-                    : "border-slate-200/70 bg-slate-50/40 hover:border-indigo-100 hover:bg-white"
+                    ? "border-[#2345C8]/25 bg-[#EEF2FF]/70 shadow-[0_10px_28px_rgba(35,69,200,0.08)]"
+                    : "border-slate-200/70 bg-slate-50/40 hover:border-[#2345C8]/15 hover:bg-white"
                 }`}
               >
                 <span
                   className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-black transition-colors duration-200 ${
                     isSelected
-                      ? "bg-[#4338ca] text-white shadow-sm"
-                      : "bg-white text-slate-500 ring-1 ring-slate-200/80 group-hover:text-indigo-600"
+                      ? "bg-[#2345C8] text-white shadow-sm"
+                      : "bg-white text-slate-500 ring-1 ring-slate-200/80 group-hover:text-[#2345C8]"
                   }`}
                 >
                   0{index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2345C8]">
                     {screen.eyebrow}
                   </p>
                   <p className="mt-0.5 text-sm font-bold text-slate-950 sm:text-base">
@@ -951,8 +951,8 @@ export function InteractiveMobileShowcase({
                 <ArrowRight
                   className={`mt-1 size-4 shrink-0 transition-transform duration-200 ${
                     isSelected
-                      ? "translate-x-0.5 text-indigo-600"
-                      : "text-slate-300 group-hover:translate-x-0.5 group-hover:text-indigo-500"
+                      ? "translate-x-0.5 text-[#2345C8]"
+                      : "text-slate-300 group-hover:translate-x-0.5 group-hover:text-[#2345C8]"
                   }`}
                 />
               </button>
@@ -976,7 +976,7 @@ export function InteractiveMobileShowcase({
           onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
           className="relative flex flex-col items-center justify-center rounded-[1.75rem] border border-slate-200 bg-slate-50/90 p-6 sm:p-8"
         >
-          <div className="pointer-events-none absolute inset-6 rounded-full bg-indigo-200/30 blur-3xl" />
+          <div className="pointer-events-none absolute inset-6 rounded-full bg-[#2345C8]/20/30 blur-3xl" />
           <div
             key={activeScreen.id}
             style={{
@@ -1007,7 +1007,7 @@ export function InteractiveMobileShowcase({
                 setSelectedIndex((selectedIndex - 1 + screens.length) % screens.length)
               }
               aria-label="Previous screen"
-              className="flex size-8 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700 shadow-xs transition hover:bg-indigo-50"
+              className="flex size-8 items-center justify-center rounded-full border border-[#2345C8]/25 bg-white text-[#2345C8] shadow-xs transition hover:bg-[#EEF2FF]"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -1020,8 +1020,8 @@ export function InteractiveMobileShowcase({
                   aria-label={`Show ${screen.title}`}
                   className={`h-2 rounded-full transition-all duration-300 ${
                     index === selectedIndex
-                      ? "w-8 bg-[#4338ca]"
-                      : "w-2 bg-indigo-200 hover:bg-indigo-300"
+                      ? "w-8 bg-[#2345C8]"
+                      : "w-2 bg-[#2345C8]/20 hover:bg-indigo-300"
                   }`}
                 />
               ))}
@@ -1030,7 +1030,7 @@ export function InteractiveMobileShowcase({
               type="button"
               onClick={() => setSelectedIndex((selectedIndex + 1) % screens.length)}
               aria-label="Next screen"
-              className="flex size-8 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700 shadow-xs transition hover:bg-indigo-50"
+              className="flex size-8 items-center justify-center rounded-full border border-[#2345C8]/25 bg-white text-[#2345C8] shadow-xs transition hover:bg-[#EEF2FF]"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -1082,7 +1082,7 @@ export function AnimatedOnboardingTimeline({
       {/* Track & Animated Indigo Fill Line */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-10 left-[37px] top-10 w-[2px] overflow-hidden rounded-full bg-indigo-100 sm:left-[41px]"
+        className="pointer-events-none absolute bottom-10 left-[37px] top-10 w-[2px] overflow-hidden rounded-full bg-[#EEF2FF] sm:left-[41px]"
       >
         <div
           style={{ transform: `scaleY(${fillRatio})` }}
@@ -1101,8 +1101,8 @@ export function AnimatedOnboardingTimeline({
             <div
               className={`relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl text-[10px] font-black shadow-sm transition-all duration-300 ${
                 reached
-                  ? "scale-105 bg-[#4338ca] text-white shadow-[0_8px_20px_rgba(79,70,229,0.28)]"
-                  : "bg-white text-indigo-600 ring-1 ring-indigo-200"
+                  ? "scale-105 bg-[#2345C8] text-white shadow-[0_8px_20px_rgba(35,69,200,0.28)]"
+                  : "bg-white text-[#2345C8] ring-1 ring-[#2345C8]/25"
               }`}
             >
               {reached && index < steps.length - 1 && fillRatio > threshold + 0.22 ? (
@@ -1114,7 +1114,7 @@ export function AnimatedOnboardingTimeline({
             <div
               className={`flex-1 rounded-xl border px-4 py-3.5 shadow-sm transition-all duration-300 ${
                 reached
-                  ? "border-indigo-200/90 bg-white shadow-[0_10px_28px_rgba(79,70,229,0.08)]"
+                  ? "border-[#2345C8]/25 bg-white shadow-[0_10px_28px_rgba(35,69,200,0.08)]"
                   : "border-slate-200/70 bg-white/75"
               }`}
             >

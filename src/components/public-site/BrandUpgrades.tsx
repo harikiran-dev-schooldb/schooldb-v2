@@ -116,14 +116,14 @@ export function InteractiveScopeConfigurator({
   };
 
   return (
-    <div className="rounded-[1.75rem] border border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50/55 p-6 shadow-[0_18px_50px_rgba(79,70,229,0.09)] sm:p-8">
+    <div className="rounded-[1.75rem] border border-[#2345C8]/15 bg-gradient-to-br from-white via-white to-[#EEF2FF]/55 p-6 shadow-[0_18px_50px_rgba(35,69,200,0.09)] sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
             <SlidersHorizontal className="size-4" />
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
               Interactive scope builder
             </p>
             <h3 className="text-lg font-bold tracking-tight text-slate-950">
@@ -131,7 +131,7 @@ export function InteractiveScopeConfigurator({
             </h3>
           </div>
         </div>
-        <span className="rounded-full border border-indigo-200/80 bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+        <span className="rounded-full border border-[#2345C8]/20 bg-[#EEF2FF] px-3 py-1 text-xs font-bold text-[#2345C8]">
           {schoolTier}
         </span>
       </div>
@@ -141,7 +141,7 @@ export function InteractiveScopeConfigurator({
           <label htmlFor="schooldb-student-range" className="text-xs font-bold text-slate-700">
             Approximate student strength
           </label>
-          <span className="text-sm font-black text-indigo-700">{studentLabel}</span>
+          <span className="text-sm font-black text-[#2345C8]">{studentLabel}</span>
         </div>
         <input
           id="schooldb-student-range"
@@ -151,7 +151,7 @@ export function InteractiveScopeConfigurator({
           step={50}
           value={students}
           onChange={(e) => setStudents(Number(e.target.value))}
-          className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-lg bg-indigo-100 accent-[#4338ca]"
+          className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-lg bg-[#EEF2FF] accent-[#2345C8]"
         />
         <div className="mt-3 flex flex-wrap gap-1.5">
           {studentPresets.map((preset) => (
@@ -161,8 +161,8 @@ export function InteractiveScopeConfigurator({
               onClick={() => setStudents(preset)}
               className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                 students === preset
-                  ? "bg-[#4338ca] text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                  ? "bg-[#2345C8] text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-[#EEF2FF] hover:text-[#2345C8]"
               }`}
             >
               {preset.toLocaleString("en-IN")}
@@ -187,13 +187,13 @@ export function InteractiveScopeConfigurator({
                 onClick={() => toggleModule(mod.id)}
                 className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-all duration-200 ${
                   active
-                    ? "border-indigo-300 bg-indigo-50/70 shadow-xs"
-                    : "border-slate-200/80 bg-white hover:border-indigo-200"
+                    ? "border-indigo-300 bg-[#EEF2FF]/70 shadow-xs"
+                    : "border-slate-200/80 bg-white hover:border-[#2345C8]/25"
                 }`}
               >
                 <div
                   className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                    active ? "bg-[#4338ca] text-white" : "bg-slate-100 text-slate-500"
+                    active ? "bg-[#2345C8] text-white" : "bg-slate-100 text-slate-500"
                   }`}
                 >
                   <Icon className="size-4" />
@@ -205,7 +205,7 @@ export function InteractiveScopeConfigurator({
                 <span
                   className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
                     active
-                      ? "border-[#4338ca] bg-[#4338ca] text-white"
+                      ? "border-[#2345C8] bg-[#2345C8] text-white"
                       : "border-slate-300 bg-white"
                   }`}
                 >
@@ -223,7 +223,7 @@ export function InteractiveScopeConfigurator({
           onClick={() => setOnboardingMode("guided")}
           className={`rounded-lg px-3 py-2 text-xs font-bold transition ${
             onboardingMode === "guided"
-              ? "bg-white text-indigo-700 shadow-xs"
+              ? "bg-white text-[#2345C8] shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
@@ -234,7 +234,7 @@ export function InteractiveScopeConfigurator({
           onClick={() => setOnboardingMode("assisted")}
           className={`rounded-lg px-3 py-2 text-xs font-bold transition ${
             onboardingMode === "assisted"
-              ? "bg-white text-indigo-700 shadow-xs"
+              ? "bg-white text-[#2345C8] shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
@@ -242,7 +242,7 @@ export function InteractiveScopeConfigurator({
         </button>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-indigo-100 bg-white p-4">
+      <div className="mt-5 rounded-2xl border border-[#2345C8]/15 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-slate-500">
             Estimated rollout: <strong className="text-slate-900">{rolloutEstimate}</strong>
@@ -250,7 +250,7 @@ export function InteractiveScopeConfigurator({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-[#2345C8] transition hover:bg-[#EEF2FF]"
           >
             {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
             {copied ? "Scope copied" : "Copy scope"}
@@ -261,14 +261,14 @@ export function InteractiveScopeConfigurator({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-4 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+            className="group inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2345C8] px-4 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(35,69,200,0.22)] transition hover:bg-[#1B37A6]"
           >
             <MessageCircle className="size-4" />
             Send scope on WhatsApp
           </a>
           <a
             href={mailtoUrl}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100/70"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#2345C8]/25 bg-[#EEF2FF]/60 px-4 py-3 text-sm font-bold text-[#2345C8] transition hover:bg-[#EEF2FF]/70"
           >
             Email for INR quote
             <ArrowRight className="size-4" />
