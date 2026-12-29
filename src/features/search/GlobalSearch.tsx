@@ -9,6 +9,8 @@ import {
   GraduationCap,
   LoaderCircle,
   MessageSquare,
+  Mic,
+  MicOff,
   ReceiptIndianRupee,
   Search,
   Star,
@@ -39,6 +41,25 @@ import {
   type WorkspacePreferences,
 } from "@/lib/workspace-preferences";
 import { cn } from "@/lib/utils";
+import { JarvisArcReactor } from "./JarvisArcMic";
+
+type BrowserSpeechRecognition = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  continuous: boolean;
+  onresult: ((event: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => BrowserSpeechRecognition;
+  webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+};
 
 type SearchResult = {
   id: string;
@@ -78,7 +99,11 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const router = useRouter();
   const { school, membership, teacherAccess } = useSchool();
   const inputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const [open, setOpen] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState("");
+  const [voiceError, setVoiceError] = useState("");
   const listId = useId();
   const [activeIndex, setActiveIndex] = useState(-1);
   const [query, setQuery] = useState("");
@@ -252,15 +277,100 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setError("");
   }
 
+  function stopVoiceSearch() {
+    const active = recognitionRef.current;
+    recognitionRef.current = null;
+    if (active) {
+      try {
+        active.stop();
+      } catch {
+        /* Recognition may already have ended. */
+      }
+    }
+    setListening(false);
+  }
+
+  function toggleVoiceSearch() {
+    if (listening) {
+      stopVoiceSearch();
+      return;
+    }
+    setVoiceError("");
+    setVoiceNote("");
+    const speechWindow = window as SpeechWindow;
+    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      setVoiceError("Voice search is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+    try {
+      const recognition = new Recognition();
+      recognition.lang = "en-IN";
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+      recognition.onresult = (event) => {
+        if (recognitionRef.current !== recognition) return;
+        let transcript = "";
+        for (let i = 0; i < event.results.length; i += 1) {
+          transcript += event.results[i][0].transcript;
+        }
+        const cleaned = transcript.trim();
+        setVoiceNote(cleaned);
+        if (cleaned) updateQuery(cleaned);
+      };
+      recognition.onerror = (event) => {
+        if (recognitionRef.current !== recognition) return;
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          setVoiceError("Microphone permission denied. Allow mic access in your browser.");
+        } else if (event.error !== "aborted" && event.error !== "no-speech") {
+          setVoiceError("Could not capture voice. Please try again.");
+        }
+        recognitionRef.current = null;
+        setListening(false);
+      };
+      recognition.onend = () => {
+        if (recognitionRef.current !== recognition) return;
+        recognitionRef.current = null;
+        setListening(false);
+        inputRef.current?.focus();
+      };
+      recognitionRef.current = recognition;
+      setListening(true);
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setVoiceError("Could not start microphone.");
+      setListening(false);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      const active = recognitionRef.current;
+      recognitionRef.current = null;
+      if (active) {
+        try {
+          active.abort();
+        } catch {
+          /* Ignore abort errors during unmount. */
+        }
+      }
+    };
+  }, []);
+
   function updateOpen(nextOpen: boolean) {
     setOpen(nextOpen);
     if (!nextOpen) {
+      stopVoiceSearch();
       setActiveIndex(-1);
       setQuery("");
       setKind("All");
       setResults([]);
       setLoading(false);
       setError("");
+      setVoiceNote("");
+      setVoiceError("");
     }
   }
 
@@ -300,7 +410,9 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
           {/* Integrated command input */}
           <div className="flex items-center gap-2.5 border-b border-border/75 px-4 py-3.5">
-            {loading ? (
+            {listening ? (
+              <JarvisArcReactor listening size="sm" />
+            ) : loading ? (
               <LoaderCircle className="size-4.5 shrink-0 animate-spin text-primary" />
             ) : (
               <Search className="size-4.5 shrink-0 text-muted-foreground" />
@@ -321,7 +433,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   openResult(matches[activeIndex] ?? matches[0]);
                 }
               }}
-              placeholder="Jump to a page, action, student, receipt or ticket…"
+              placeholder={listening ? "Listening… speak a name, page, or action" : "Jump to a page, action, student, receipt or ticket…"}
               aria-label="Search SchoolDB records"
               className="h-8 min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground"
             />
@@ -330,6 +442,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 type="button"
                 onClick={() => {
                   updateQuery("");
+                  setVoiceNote("");
                   inputRef.current?.focus();
                 }}
                 className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -338,7 +451,60 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 <X className="size-4" />
               </button>
             ) : null}
+            <button
+              type="button"
+              onClick={toggleVoiceSearch}
+              aria-pressed={listening}
+              aria-label={listening ? "Stop voice search" : "Search by voice"}
+              title={listening ? "Stop listening" : "Voice search (Jarvis)"}
+              className={cn(
+                "mr-6 inline-flex size-8 shrink-0 items-center justify-center rounded-full border transition-all",
+                listening
+                  ? "border-cyan-400/70 bg-cyan-500/15 text-cyan-500 shadow-[0_0_16px_rgba(34,211,238,0.45)]"
+                  : "border-border/80 bg-muted/40 text-muted-foreground hover:border-cyan-400/50 hover:bg-cyan-500/10 hover:text-cyan-600 dark:hover:text-cyan-400",
+              )}
+            >
+              {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+            </button>
           </div>
+
+          {/* Jarvis Arc Reactor Voice Overlay (circular only — no outer square) */}
+          {listening || voiceError ? (
+            <div className="flex flex-col items-center justify-center gap-2.5 border-b border-cyan-500/20 bg-gradient-to-b from-[#031420] via-[#041d2e] to-[#02101a] px-4 py-5 text-center text-cyan-50">
+              {listening ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={stopVoiceSearch}
+                    aria-label="Stop listening"
+                    className="group relative flex items-center justify-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  >
+                    <JarvisArcReactor listening size="lg" />
+                  </button>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-cyan-300">
+                    Jarvis Listening · Tap to stop
+                  </p>
+                  <p className="max-w-md text-xs text-cyan-100/80">
+                    {voiceNote
+                      ? `“${voiceNote}”`
+                      : "Say “Mark attendance”, “Collect fees”, or a student name…"}
+                  </p>
+                </>
+              ) : (
+                <div className="flex items-center gap-2 text-xs text-amber-200">
+                  <MicOff className="size-4 shrink-0" />
+                  <span>{voiceError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setVoiceError("")}
+                    className="ml-1 underline hover:text-white"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : null}
 
           {/* Category pills */}
           <div

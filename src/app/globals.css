@@ -1048,6 +1048,44 @@ select:not([multiple]):not([size])::-ms-expand {
   animation: schooldb-anime-ribbon-slide 950ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
 }
 
+/* Jarvis Arc Reactor circular mic animation */
+.schooldb-jarvis-spin {
+  animation: schooldb-jarvis-rotate 10s linear infinite;
+}
+
+.schooldb-jarvis-spin-fast {
+  animation: schooldb-jarvis-rotate 3.6s linear infinite;
+}
+
+.schooldb-jarvis-tri {
+  animation: schooldb-jarvis-blink 2.8s ease-in-out infinite;
+}
+
+.schooldb-jarvis-tri-fast {
+  animation: schooldb-jarvis-blink 1.15s ease-in-out infinite;
+}
+
+@keyframes schooldb-jarvis-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes schooldb-jarvis-blink {
+  0%,
+  100% {
+    opacity: 0.72;
+    filter: brightness(0.95) drop-shadow(0 0 2px rgba(34, 211, 238, 0.45));
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.45) drop-shadow(0 0 9px rgba(125, 211, 252, 0.95));
+  }
+}
+
 @keyframes schooldb-anime-speedlines-spin {
   from {
     transform: translate(-50%, -50%) rotate(0deg) scale(1);
@@ -1718,6 +1756,10 @@ select:not([multiple]):not([size])::-ms-expand {
   .schooldb-anime-spark,
   .schooldb-anime-logo-pop,
   .schooldb-anime-ribbon,
+  .schooldb-jarvis-spin,
+  .schooldb-jarvis-spin-fast,
+  .schooldb-jarvis-tri,
+  .schooldb-jarvis-tri-fast,
   .schooldb-choose-intro,
   .schooldb-card-sheen,
   .schooldb-primary-action::before,
