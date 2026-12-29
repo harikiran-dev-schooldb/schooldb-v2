@@ -34,7 +34,7 @@ import {
   InteractiveMobileShowcase,
   ScrollSpyHeader,
 } from "@/components/public-site/BrandShowcase";
-import { SchoolDbScrollStage } from "@/components/public-site/SchoolDbScrollStage";
+import { SchoolDbHero } from "@/components/public-site/SchoolDbHero";
 import { InteractiveScopeConfigurator } from "@/components/public-site/BrandUpgrades";
 import { FeeSavingsCalculator } from "@/components/public-site/FeeSavingsCalculator";
 import { DemoEnquiry } from "./MarketingActions";
@@ -221,12 +221,12 @@ const solutions = [
 
 export default function MarketingPage() {
   return (
-    <main className="min-h-screen bg-[#E5EAF2] text-slate-950">
+    <main className="min-h-screen bg-[#F7F9FC] text-slate-950">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-[#2345C8]">Skip to content</a>
 
-      <SchoolDbScrollStage />
-
       <ScrollSpyHeader whatsappDemo={whatsappDemo} />
+
+      <SchoolDbHero />
 
       <section className="px-4 py-7 sm:px-6 lg:px-8">
         <Reveal>

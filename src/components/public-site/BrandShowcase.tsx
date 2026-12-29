@@ -48,12 +48,17 @@ const navItems = [
 export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [activeId, setActiveId] = useState<string>("solutions");
+  const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 16);
+      const currentSection = [...navItems].reverse().find((item) => {
+        const section = document.getElementById(item.id);
+        return section && section.getBoundingClientRect().top <= window.innerHeight * 0.35;
+      });
+      setActiveId(currentSection?.id ?? "");
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
       setProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0);
@@ -62,27 +67,11 @@ export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
 
-    const sectionEls = navItems
-      .map((item) => document.getElementById(item.id))
-      .filter((el): el is HTMLElement => Boolean(el));
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.25, 0.5] },
-    );
-
-    sectionEls.forEach((el) => observer.observe(el));
+    window.addEventListener("resize", onScroll, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      observer.disconnect();
+      window.removeEventListener("resize", onScroll);
     };
   }, []);
 
@@ -511,7 +500,7 @@ export function InteractiveHeroPreview() {
                   className="size-4 transition-colors duration-300"
                 />
               </div>
-              <AnimatedBarChart key={role} heights={current.heights} />
+              <AnimatedBarChart key={role} heights={current.heights} color={theme.text} />
             </div>
 
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">

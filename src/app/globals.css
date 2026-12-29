@@ -949,8 +949,8 @@ select:not([multiple]):not([size])::-ms-expand {
   will-change: transform, opacity, filter;
 }
 
-.schooldb-school-transition.is-active .schooldb-shared-logo,
-.schooldb-workspace-launch .schooldb-shared-logo {
+.schooldb-school-transition.is-active .schooldb-shared-logo:not(.schooldb-anime-logo-pop),
+.schooldb-workspace-launch .schooldb-shared-logo:not(.schooldb-anime-logo-pop) {
   animation: schooldb-shared-logo-in 390ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -1278,7 +1278,7 @@ select:not([multiple]):not([size])::-ms-expand {
 }
 
 .schooldb-logo-glow,
-.schooldb-core {
+.schooldb-core:not(.schooldb-anime-logo-pop) {
   animation: schooldb-soft-pulse 5s ease-in-out infinite;
 }
 

@@ -69,7 +69,7 @@ export function AccountSwitchTransition() {
             Switching
           </span>
         </div>
-        <span className="schooldb-anime-ribbon mt-8 inline-block bg-primary px-4 py-1 text-[10px] font-black uppercase tracking-[0.24em] text-white shadow-md">
+        <span className="schooldb-anime-ribbon mt-8 inline-block bg-primary px-4 py-1 text-[10px] font-black uppercase tracking-[0.24em] text-primary-foreground shadow-md">
           <span className="inline-block skew-x-12">Role switch</span>
         </span>
         <h2 className="mt-3 text-2xl font-black tracking-[-0.035em] text-slate-950 sm:text-3xl">

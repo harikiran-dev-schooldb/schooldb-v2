@@ -33,7 +33,7 @@ export function SchoolSignInTransition({ schoolName, schoolLogo, verified = fals
               </span>}
             </div>
 
-            <span className={`schooldb-anime-ribbon mt-7 inline-block px-4 py-1 text-[10px] font-black uppercase tracking-[0.24em] text-white shadow-md ${verified ? "bg-emerald-600" : "bg-primary"}`}>
+            <span className={`schooldb-anime-ribbon mt-7 inline-block px-4 py-1 text-[10px] font-black uppercase tracking-[0.24em] shadow-md ${verified ? "bg-emerald-600 text-white" : "bg-primary text-primary-foreground"}`}>
               <span className="inline-block skew-x-12">
                 {verified ? "Access granted" : "Powering up"}
               </span>

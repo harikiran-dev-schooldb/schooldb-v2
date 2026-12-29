@@ -53,7 +53,7 @@ export function Reveal({
   );
 }
 
-export function AnimatedBarChart({ heights }: { heights: readonly number[] }) {
+export function AnimatedBarChart({ heights, color = "#2345C8" }: { heights: readonly number[]; color?: string }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -68,9 +68,10 @@ export function AnimatedBarChart({ heights }: { heights: readonly number[] }) {
           key={index}
           style={{
             height: mounted ? `${height}%` : "12%",
+            backgroundColor: color,
             transitionDelay: `${index * 45}ms`,
           }}
-          className="flex-1 rounded-t bg-[#2345C8] transition-[height] duration-700 ease-out motion-reduce:transition-none"
+          className="flex-1 rounded-t transition-[height,background-color] duration-700 ease-out motion-reduce:transition-none"
         />
       ))}
     </div>
