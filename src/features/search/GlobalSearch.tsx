@@ -59,6 +59,7 @@ import {
   type JarvisAnswerResult,
   type JarvisAnswerTopic,
   type JarvisLang,
+  type JarvisVoicePersona,
 } from "./jarvis-engine";
 
 type BrowserSpeechRecognition = {
@@ -180,6 +181,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const [jarvisState, setJarvisState] = useState<JarvisReactorState>("idle");
   const [audioLevel, setAudioLevel] = useState(0);
   const [voiceLang, setVoiceLang] = useState<JarvisLang>("en-IN");
+  const [voicePersona, setVoicePersona] = useState<JarvisVoicePersona>("jarvis");
   const [speakEnabled, setSpeakEnabled] = useState(true);
   const [voiceNote, setVoiceNote] = useState("");
   const [voiceError, setVoiceError] = useState("");
@@ -235,6 +237,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   function loadPreferences() {
     try {
       setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed));
+      const savedPersona = window.localStorage.getItem("schooldb:jarvis-voice-persona");
+      if (savedPersona === "jarvis" || savedPersona === "siri") setVoicePersona(savedPersona);
     } catch {
       setPreferences(EMPTY_WORKSPACE_PREFERENCES);
     }
@@ -472,7 +476,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       setJarvisAnswer(answer);
       setJarvisState("ready");
       if (shouldSpeak && speakEnabled) {
-        speakJarvisReply(answer.spokenText, voiceLang);
+        speakJarvisReply(answer.spokenText, voiceLang, voicePersona);
       }
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -507,6 +511,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
             ? `Ready to open ${intent.title}. Tap confirm to proceed.`
             : `Opening ${intent.title}.`,
           voiceLang,
+          voicePersona,
         );
       }
       if (!intent.requiresConfirm) {
@@ -734,6 +739,24 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setWakeEnabled(true);
     if (!open && !listening) {
       startWakeListener();
+    }
+  }
+
+  function selectVoicePersona(next: JarvisVoicePersona) {
+    setVoicePersona(next);
+    try {
+      window.localStorage.setItem("schooldb:jarvis-voice-persona", next);
+    } catch {
+      /* Ignore storage errors. */
+    }
+    if (speakEnabled) {
+      speakJarvisReply(
+        next === "jarvis"
+          ? "Jarvis voice online, sir."
+          : "Hi, I'm ready to help.",
+        voiceLang,
+        next,
+      );
     }
   }
 
@@ -1040,7 +1063,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   <div className="flex items-start gap-3">
                     <button
                       type="button"
-                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang)}
+                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona)}
                       title="Replay spoken answer"
                       className="shrink-0 rounded-full transition-transform hover:scale-105"
                     >
@@ -1072,7 +1095,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang)}
+                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 hover:bg-white/15"
                     >
                       <Volume2 className="size-3.5" /> Speak again
@@ -1364,24 +1387,53 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               />
 
               {/* Top minimal chrome bar */}
-              <div className="relative z-10 flex items-center justify-between gap-3 border-b border-cyan-400/15 px-4 py-3 sm:px-7">
-                <div className="inline-flex items-center rounded-full border border-cyan-400/20 bg-black/35 p-0.5 backdrop-blur-md">
-                  {JARVIS_LANG_OPTIONS.map((option) => (
-                    <button
-                      key={option.code}
-                      type="button"
-                      onClick={() => setVoiceLang(option.code)}
-                      title={`Voice language: ${option.name}`}
-                      className={cn(
-                        "rounded-full px-2.5 py-1 font-mono text-[10px] font-bold transition-colors",
-                        voiceLang === option.code
-                          ? "bg-cyan-400/25 text-cyan-100"
-                          : "text-cyan-200/50 hover:text-cyan-100",
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/15 px-4 py-3 sm:px-7">
+                <div className="flex items-center gap-1.5">
+                  <div className="inline-flex items-center rounded-full border border-cyan-400/20 bg-black/35 p-0.5 backdrop-blur-md">
+                    {JARVIS_LANG_OPTIONS.map((option) => (
+                      <button
+                        key={option.code}
+                        type="button"
+                        onClick={() => setVoiceLang(option.code)}
+                        title={`Voice language: ${option.name}`}
+                        className={cn(
+                          "rounded-full px-2 py-1 font-mono text-[10px] font-bold transition-colors",
+                          voiceLang === option.code
+                            ? "bg-cyan-400/25 text-cyan-100"
+                            : "text-cyan-200/50 hover:text-cyan-100",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div
+                    className="inline-flex items-center rounded-full border border-cyan-400/20 bg-black/35 p-0.5 backdrop-blur-md"
+                    role="group"
+                    aria-label="Voice persona"
+                  >
+                    {(["jarvis", "siri"] as const).map((persona) => (
+                      <button
+                        key={persona}
+                        type="button"
+                        aria-pressed={voicePersona === persona}
+                        onClick={() => selectVoicePersona(persona)}
+                        title={
+                          persona === "jarvis"
+                            ? "Jarvis voice (calm British male)"
+                            : "Siri voice (crisp natural female)"
+                        }
+                        className={cn(
+                          "rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors",
+                          voicePersona === persona
+                            ? "bg-cyan-400/25 text-cyan-100"
+                            : "text-cyan-200/50 hover:text-cyan-100",
+                        )}
+                      >
+                        {persona === "jarvis" ? "Jarvis" : "Siri"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="text-center">
@@ -1439,7 +1491,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                     if (listening) {
                       stopVoiceSearch();
                     } else if (jarvisAnswer) {
-                      speakJarvisReply(jarvisAnswer.spokenText, voiceLang);
+                      speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona);
                     } else {
                       toggleVoiceSearch();
                     }
@@ -1475,7 +1527,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       </p>
                       <button
                         type="button"
-                        onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang)}
+                        onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona)}
                         className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-white/5 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-100 hover:bg-emerald-400/15"
                       >
                         <Volume2 className="size-3" /> Speak again

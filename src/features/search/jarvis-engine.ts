@@ -552,6 +552,82 @@ export async function runJarvisAnswer(
   };
 }
 
+export type JarvisVoicePersona = "jarvis" | "siri";
+
+const JARVIS_MALE_HINTS = [
+  "daniel",
+  "arthur",
+  "oliver",
+  "george",
+  "google uk english male",
+  "microsoft ryan",
+  "microsoft george",
+  "rishi",
+  "alex",
+  "lee",
+  "gordon",
+  "male",
+];
+
+const SIRI_FEMALE_HINTS = [
+  "samantha",
+  "moira",
+  "karen",
+  "tessa",
+  "serena",
+  "veena",
+  "google uk english female",
+  "google us english",
+  "microsoft libby",
+  "microsoft zira",
+  "microsoft neera",
+  "ava",
+  "allison",
+  "female",
+];
+
+function pickBestVoice(
+  voices: SpeechSynthesisVoice[],
+  lang: JarvisLang,
+  persona: JarvisVoicePersona,
+): SpeechSynthesisVoice | null {
+  if (!voices.length) return null;
+  const langPrefix = lang.split("-")[0].toLowerCase();
+
+  // For Hindi / Telugu, prioritize native matching voices first.
+  if (langPrefix !== "en") {
+    const exact = voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase());
+    if (exact) return exact;
+    const prefix = voices.find((v) => v.lang.toLowerCase().startsWith(`${langPrefix}-`) || v.lang.toLowerCase() === langPrefix);
+    if (prefix) return prefix;
+  }
+
+  const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+  const pool = englishVoices.length ? englishVoices : voices;
+  const hints = persona === "jarvis" ? JARVIS_MALE_HINTS : SIRI_FEMALE_HINTS;
+
+  for (const hint of hints) {
+    const found = pool.find((v) => v.name.toLowerCase().includes(hint));
+    if (found) return found;
+  }
+
+  if (persona === "jarvis") {
+    return (
+      pool.find((v) => v.lang.toLowerCase() === "en-gb") ??
+      pool.find((v) => v.lang.toLowerCase() === "en-in") ??
+      pool[0] ??
+      null
+    );
+  }
+  return (
+    pool.find((v) => v.lang.toLowerCase() === "en-in") ??
+    pool.find((v) => v.lang.toLowerCase() === "en-gb") ??
+    pool.find((v) => v.lang.toLowerCase() === "en-us") ??
+    pool[0] ??
+    null
+  );
+}
+
 export function stopJarvisSpeech(): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
@@ -561,17 +637,31 @@ export function stopJarvisSpeech(): void {
   }
 }
 
-export function speakJarvisReply(text: string, lang: JarvisLang = "en-IN"): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return;
+export function speakJarvisReply(
+  text: string,
+  lang: JarvisLang = "en-IN",
+  persona: JarvisVoicePersona = "jarvis",
+): string | null {
+  if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return null;
   try {
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
-    utterance.rate = 1.02;
-    utterance.pitch = 1.0;
-    window.speechSynthesis.speak(utterance);
+    const chosen = pickBestVoice(synth.getVoices(), lang, persona);
+    if (chosen) {
+      utterance.voice = chosen;
+      utterance.lang = chosen.lang;
+    } else {
+      utterance.lang = lang;
+    }
+    // Jarvis: calm, slightly deeper British butler cadence. Siri: crisp natural cadence.
+    utterance.rate = persona === "jarvis" ? 0.96 : 1.01;
+    utterance.pitch = persona === "jarvis" ? 0.9 : 1.04;
+    synth.speak(utterance);
+    return chosen?.name ?? null;
   } catch {
     /* Ignore synthesis errors on restricted browsers. */
+    return null;
   }
 }
 
