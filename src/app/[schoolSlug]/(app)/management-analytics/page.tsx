@@ -21,6 +21,7 @@ import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { SchoolAssistantPanel } from "@/features/school-assistant/SchoolAssistantPanel";
+import { VoiceAssistantPanel } from "@/features/voice-assistant/VoiceAssistantPanel";
 import type { Topic } from "@/features/school-assistant/core";
 import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
 import { AnalyticsSettingsPanel } from "@/features/reports/AnalyticsSettingsPanel";
@@ -91,6 +92,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
   const canReadBrief = ["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role) && canRead("management-analytics","REPORTS");
   const assistantAiAvailable = process.env.SCHOOL_ASSISTANT_AI_ENABLED === "true" &&
     Boolean(process.env.OPENAI_API_KEY && process.env.SCHOOL_ASSISTANT_AI_MODEL);
+  const voiceAssistantConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
   const reportId = randomUUID();
   const generatedBy = [membership.user.firstName, membership.user.lastName]
     .filter(Boolean)
@@ -684,6 +686,12 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         }
         assistant={
           <>
+            {canUseAssistant && (
+              <VoiceAssistantPanel
+                schoolSlug={schoolSlug}
+                voiceConfigured={voiceAssistantConfigured}
+              />
+            )}
             {canUseAssistant && (
               <SchoolAssistantPanel
                 schoolSlug={schoolSlug}
