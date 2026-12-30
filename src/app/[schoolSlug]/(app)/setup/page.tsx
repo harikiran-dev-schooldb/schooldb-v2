@@ -140,6 +140,7 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
   const completed = checks.filter((check) => check.ready).length;
 
   return (
+    <div className="schooldb-print-sheet">
     <PageContainer>
       <PageHeader
         eyebrow="Administration"
@@ -300,5 +301,6 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
         </section>
       )}
     </PageContainer>
+    </div>
   );
 }

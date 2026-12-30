@@ -7,7 +7,7 @@ function source(path: string) {
 }
 
 test("web logout disables push before ending the Clerk session", () => {
-  const logout = source("src/app/[schoolSlug]/logout/page.tsx");
+  const logout = source("src/app/[schoolSlug]/logout/LogoutClient.tsx");
   const push = source("src/lib/browser-push.ts");
 
   assert.ok(logout.indexOf("await disableBrowserPush(schoolSlug)") < logout.indexOf("await signOut"));

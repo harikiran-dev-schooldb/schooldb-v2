@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BellRing,
   Check,
@@ -112,31 +112,45 @@ export function StaffAttendanceCards({ data }: { data: OperationsData }) {
   const [rows, setRows] = useState<Row[]>(data.attendance ?? []);
   const [statuses, setStatuses] = useState<Map<string, StaffStatus>>(() => statusMap(data.attendance ?? []));
   const [loadingDate, setLoadingDate] = useState(false);
+  const [dateLoadFailed, setDateLoadFailed] = useState(false);
+  const dateRequest = useRef<AbortController | null>(null);
+  const todayRows = useRef<Row[]>(data.attendance ?? []);
+  useEffect(() => () => dateRequest.current?.abort(), []);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("ALL");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
 
   async function changeDate(nextDate: string) {
+    dateRequest.current?.abort();
+    const controller = new AbortController();
+    dateRequest.current = controller;
     setDate(nextDate);
+    setDateLoadFailed(false);
+    setRows([]);
+    setStatuses(new Map());
     if (nextDate === today) {
-      const nextRows = data.attendance ?? [];
+      const nextRows = todayRows.current;
       setRows(nextRows);
       setStatuses(statusMap(nextRows));
+      setLoadingDate(false);
       return;
     }
 
     setLoadingDate(true);
     try {
-      const response = await fetch(`/api/v1/operations?kind=staff-attendance&date=${encodeURIComponent(nextDate)}`);
+      const response = await fetch(`/api/v1/operations?kind=staff-attendance&date=${encodeURIComponent(nextDate)}`, { signal: controller.signal });
       const result = await response.json();
+      if (controller.signal.aborted) return;
       if (!response.ok || !result.success) throw new Error(result.message || "Unable to load attendance.");
       const nextRows = (result.data as { attendance: Row[] }).attendance ?? [];
       setRows(nextRows);
       setStatuses(statusMap(nextRows));
     } catch (error) {
+      if (controller.signal.aborted) return;
+      setDateLoadFailed(true);
       toast.error(error instanceof Error ? error.message : "Unable to load attendance.");
     } finally {
-      setLoadingDate(false);
+      if (!controller.signal.aborted) setLoadingDate(false);
     }
   }
 
@@ -186,6 +200,10 @@ export function StaffAttendanceCards({ data }: { data: OperationsData }) {
   }
 
   function save() {
+    if (loadingDate || dateLoadFailed) {
+      toast.error("Reload this date successfully before saving attendance.");
+      return;
+    }
     if (!allMarked) {
       toast.error("Mark every staff member before saving. Start with ‘Mark everyone present’.");
       return;
@@ -195,7 +213,11 @@ export function StaffAttendanceCards({ data }: { data: OperationsData }) {
       { date, records: teachers.map((teacher) => ({ teacherId: teacher.id, status: statuses.get(teacher.id) })) },
       {
         success: "Staff attendance saved.",
-        after: () => setRows(teachers.map((teacher) => ({ teacherId: teacher.id, status: statuses.get(teacher.id), date }))),
+        after: () => {
+          const saved = teachers.map((teacher) => ({ teacherId: teacher.id, status: statuses.get(teacher.id), date }));
+          if (date === today) todayRows.current = saved;
+          setRows(saved);
+        },
       },
     );
   }
@@ -233,11 +255,19 @@ export function StaffAttendanceCards({ data }: { data: OperationsData }) {
               className="mt-1.5 h-9"
               type="date"
               value={date}
+              disabled={pending}
+              max={today}
               onChange={(event) => void changeDate(event.target.value)}
             />
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {dateLoadFailed && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">
+              <p>Attendance for this date could not be loaded. Retry before marking or saving.</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => void changeDate(date)}>Retry</Button>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <Summary label="Staff" value={teachers.length} icon={<Users className="size-4" />} />
             <Summary label="Present" value={summary.present} tone="emerald" icon={<UserCheck className="size-4" />} />
@@ -277,7 +307,7 @@ export function StaffAttendanceCards({ data }: { data: OperationsData }) {
               >
                 <UserCheck className="size-4" /> Mark everyone present
               </Button>
-              <Button type="button" size="sm" onClick={save} disabled={loadingDate || pending || !allMarked || !hasChanges}>
+              <Button type="button" size="sm" onClick={save} disabled={loadingDate || dateLoadFailed || pending || !allMarked || !hasChanges}>
                 {pending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
                 Save attendance
               </Button>

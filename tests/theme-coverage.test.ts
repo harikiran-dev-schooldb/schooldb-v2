@@ -23,7 +23,8 @@ test("every web page inherits the application theme scope", () => {
   assert.match(rootLayout, /ThemeProvider/);
   assert.match(rootLayout, /defaultTheme="light"/);
   assert.match(rootLayout, /enableSystem/);
-  assert.match(read("src/components/theme/ThemeToggle.tsx"), /theme = "light"/);
+  assert.match(read("src/components/theme/ThemeToggle.tsx"), /THEME_ORDER = \["light", "dark", "system"\]/);
+  assert.match(read("src/components/theme/ThemeToggle.tsx"), /onClick=\{\(\) => setTheme\(next\)\}/);
   assert.match(read("src/components/ui/sonner.tsx"), /theme = "light"/);
   assert.match(rootLayout, /prefers-color-scheme: dark/);
 });
@@ -43,7 +44,7 @@ test("legacy light utilities receive semantic dark-mode colors", () => {
     assert.ok(css.includes(selector), `missing dark-mode bridge for ${selector}`);
   }
 
-  assert.match(read("src/components/theme/ThemeToggle.tsx"), /Change color theme/);
+  assert.match(read("src/components/theme/ThemeToggle.tsx"), /aria-label=\{title\}/);
   assert.match(read("src/components/layout/AppHeader.tsx"), /ThemeToggle/);
   assert.match(read("src/components/self-service/SelfServiceHeader.tsx"), /ThemeToggle/);
   assert.match(read("src/components/ui/sonner.tsx"), /useTheme/);

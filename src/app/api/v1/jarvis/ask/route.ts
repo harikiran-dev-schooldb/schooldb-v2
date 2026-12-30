@@ -9,12 +9,12 @@ import { canManageSchoolPrivacy } from "@/features/privacy/privacy-policy";
 import { getAnalyticsSettings } from "@/features/reports/analytics-settings";
 import { getBirthdaySummary } from "@/features/students/services/birthday-summary.service";
 import { requireMembership } from "@/lib/auth";
+import { copilotSnapshotAccess } from "@/features/search/copilot-access";
 import { ApiError } from "@/lib/errors";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { isRouteAllowed } from "@/lib/route-access";
-import { hasModuleAccess } from "@/lib/staff-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -125,6 +125,10 @@ export async function POST(request: Request) {
 
     const headerSlug = request.headers.get("x-school-slug") ?? undefined;
     const actor = await requireMembership(schoolSlug ?? headerSlug);
+    const { operational, canOpen, canStudents, canAttendance, canFees, canStaff } = copilotSnapshotAccess(actor);
+    if (!operational) {
+      throw new ApiError(403, "School operations access is required for the copilot.");
+    }
     const isAdmin = ADMIN_ROLES.includes(actor.role);
     const schoolId = actor.schoolId;
 
@@ -160,18 +164,7 @@ export async function POST(request: Request) {
     const todayUtc = new Date(`${indiaDate}T00:00:00.000Z`);
     const { monthStart } = indiaDateRange(now);
 
-    const canAttendance =
-      hasModuleAccess(actor, "ATTENDANCE", "VIEW") &&
-      (isRouteAllowed(actor.school, "attendance") || isRouteAllowed(actor.school, "attendance/dashboard"));
-    const canFees =
-      hasModuleAccess(actor, "FEES", "VIEW") &&
-      (isRouteAllowed(actor.school, "fees/dashboard") ||
-        isRouteAllowed(actor.school, "fees/collection") ||
-        isRouteAllowed(actor.school, "fees/outstanding"));
-    const canStaff =
-      hasModuleAccess(actor, "STAFF", "VIEW") &&
-      (isRouteAllowed(actor.school, "teachers") || isRouteAllowed(actor.school, "staff-operations"));
-    const canPrivacy = canManageSchoolPrivacy(actor);
+    const canPrivacy = canManageSchoolPrivacy(actor) && canOpen("privacy-security");
 
     const [academicYear, analyticsSettings] = await Promise.all([
       prisma.academicYear.findFirst({
@@ -202,11 +195,11 @@ export async function POST(request: Request) {
       privacyRevealPending,
       privacyChangePending,
     ] = await Promise.all([
-      isAdmin || hasModuleAccess(actor, "STUDENTS", "VIEW")
+      canStudents
         ? prisma.student.count({ where: { schoolId, status: "ACTIVE" } })
         : Promise.resolve(null),
       canStaff ? prisma.teacher.count({ where: { schoolId, active: true } }) : Promise.resolve(null),
-      prisma.class.count({ where: { schoolId, active: true } }),
+      canOpen("classes") ? prisma.class.count({ where: { schoolId, active: true } }) : Promise.resolve(null),
       canAttendance
         ? attendanceService
             .dashboard(schoolId, {

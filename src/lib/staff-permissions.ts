@@ -365,6 +365,9 @@ const SELF_SERVICE_API_PREFIXES = [
 ] as const;
 
 const ROLE_ONLY_API_PREFIXES = [
+  "/api/v1/jarvis/ask",
+  "/api/v1/jarvis/speak",
+  "/api/v1/privacy/pending-count",
   // Mixed Principal/staff actions enforce their own session, scope and role checks.
   "/api/v1/contact-access",
   "/api/v1/contact-changes",

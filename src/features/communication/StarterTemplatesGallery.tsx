@@ -100,11 +100,9 @@ export const STARTER_TEMPLATES: StarterTemplatePreset[] = [
 ];
 
 export function StarterTemplatesGallery({
-  language,
   onLoadPreset,
   onInstalled,
 }: {
-  language: "en" | "te" | "hi";
   onLoadPreset: (preset: StarterTemplatePreset) => void;
   onInstalled: () => Promise<void>;
 }) {
@@ -123,7 +121,7 @@ export function StarterTemplatesGallery({
           name: preset.name,
           category: preset.category,
           channel,
-          language,
+          language: "en",
           subject: preset.subject,
           bodyText: preset.bodyText,
           changeSummary: `Installed from starter gallery (${channel})`,
@@ -159,7 +157,7 @@ export function StarterTemplatesGallery({
             </p>
           </div>
           <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-wider">
-            6 presets · {language.toUpperCase()}
+            6 presets · English
           </Badge>
         </div>
       </CardHeader>

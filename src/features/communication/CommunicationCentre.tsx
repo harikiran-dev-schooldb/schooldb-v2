@@ -984,8 +984,8 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
       {activeTab === "templates" ? (
         <div className="space-y-4">
           <StarterTemplatesGallery
-            language={tplLang}
             onLoadPreset={(preset) => {
+              setTplLang("en");
               setTplCode(preset.code);
               setTplName(preset.name);
               setTplSubject(preset.subject);
