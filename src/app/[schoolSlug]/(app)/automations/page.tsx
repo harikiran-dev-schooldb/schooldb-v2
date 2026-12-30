@@ -9,6 +9,7 @@ export default async function AutomationsPage({ params }: { params: Promise<{ sc
     await getAutomationCenterPageData(actor.schoolId);
   return (
     <AutomationCenter
+      schoolSlug={schoolSlug}
       initialRules={initialRules}
       initialRuns={initialRuns}
       initialPendingApproval={initialPendingApproval}

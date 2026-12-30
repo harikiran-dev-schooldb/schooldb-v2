@@ -1,6 +1,7 @@
 "use client";
 
-import { Activity, BellRing, CheckCircle2, Clock3, Play, Plus, ShieldCheck, Trash2, Workflow } from "lucide-react";
+import Link from "next/link";
+import { Activity, AlertTriangle, BellRing, CheckCircle2, Clock3, MessageSquareText, Play, Plus, RefreshCw, ShieldCheck, Trash2, Workflow } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -22,7 +23,7 @@ const triggerDefaults: Record<string, { name: string; title: string; body: strin
   EXAM_RESULTS_PUBLISHED: { name: "Published results alert", title: "Results published", body: "New exam results are available in SchoolDB." },
 };
 
-export function AutomationCenter({ initialRules, initialRuns, initialPendingApproval, initialPaused, initialPendingByRule }: { initialRules: Rule[]; initialRuns: Run[]; initialPendingApproval: number; initialPaused:boolean; initialPendingByRule:Record<string,number> }) {
+export function AutomationCenter({ schoolSlug, initialRules, initialRuns, initialPendingApproval, initialPaused, initialPendingByRule }: { schoolSlug: string; initialRules: Rule[]; initialRuns: Run[]; initialPendingApproval: number; initialPaused:boolean; initialPendingByRule:Record<string,number> }) {
   const [rules, setRules] = useState(initialRules);
   const [runs, setRuns] = useState(initialRuns);
   const [pendingApproval, setPendingApproval] = useState(initialPendingApproval);
@@ -145,8 +146,92 @@ export function AutomationCenter({ initialRules, initialRuns, initialPendingAppr
   }
 
   const defaults = triggerDefaults[trigger];
+  const enabledCount = rules.filter((rule) => rule.enabled).length;
+  const failedRuns = runs.reduce((sum, run) => sum + run.failedCount, 0);
+  const healthChecks = [
+    {
+      label: "Automation engine",
+      ok: !paused,
+      detail: paused ? "Paused (no new claims)" : "Active & ready",
+    },
+    {
+      label: "Enabled rules",
+      ok: enabledCount > 0,
+      detail: enabledCount > 0 ? `${enabledCount} of ${rules.length} enabled` : "Enable at least 1 rule",
+    },
+    {
+      label: "Pending approvals",
+      ok: pendingApproval === 0,
+      detail: pendingApproval === 0 ? "Queue is clear" : `${pendingApproval} waiting for review`,
+    },
+    {
+      label: "Recent failures",
+      ok: failedRuns === 0,
+      detail: failedRuns === 0 ? "0 failed deliveries" : `${failedRuns} retryable error(s)`,
+    },
+  ];
+  const allHealthy = healthChecks.every((check) => check.ok);
+
   return <PageContainer><PageHeader title="Automation & Alerts" description="Connect attendance, fees, admissions, leave and results to reliable, preference-aware communication." />
-    <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric icon={Workflow} label="Rules" value={String(rules.length)} detail={`${rules.filter((rule) => rule.enabled).length} enabled`} /><Metric icon={ShieldCheck} label="Awaiting approval" value={String(pendingApproval)} detail="Human-reviewed actions" warning={pendingApproval > 0} /><Metric icon={CheckCircle2} label="Delivered" value={String(runs.reduce((sum, run) => sum + run.deliveredCount, 0))} detail="Across recent runs" /><Metric icon={Activity} label="Failures" value={String(runs.reduce((sum, run) => sum + run.failedCount, 0))} detail="Retryable delivery errors" warning={runs.some((run) => run.failedCount > 0)} /></section>
+    <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric icon={Workflow} label="Rules" value={String(rules.length)} detail={`${enabledCount} enabled`} /><Metric icon={ShieldCheck} label="Awaiting approval" value={String(pendingApproval)} detail="Human-reviewed actions" warning={pendingApproval > 0} /><Metric icon={CheckCircle2} label="Delivered" value={String(runs.reduce((sum, run) => sum + run.deliveredCount, 0))} detail="Across recent runs" /><Metric icon={Activity} label="Failures" value={String(failedRuns)} detail="Retryable delivery errors" warning={failedRuns > 0} /></section>
+    <Card className="mb-5 rounded-2xl border-border/75">
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border/60">
+          <div className="flex items-center gap-2.5">
+            <div className={`grid size-9 place-items-center rounded-xl ${allHealthy ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"}`}>
+              {allHealthy ? <CheckCircle2 className="size-4.5" /> : <AlertTriangle className="size-4.5" />}
+            </div>
+            <div>
+              <p className="text-sm font-bold text-foreground">Automations Health Check</p>
+              <p className="text-xs text-muted-foreground">
+                {allHealthy ? "All automation checks look healthy." : "Review highlighted items below before enabling daily runs."}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant="outline" className="h-8 rounded-lg text-xs">
+              <Link href={`/${schoolSlug}/communications`}>
+                <MessageSquareText className="size-3.5" /> Starter Templates
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 rounded-lg text-xs"
+              disabled={busy !== null}
+              onClick={async () => {
+                setBusy("health");
+                try {
+                  await refresh();
+                  toast.success("Health check refreshed.");
+                } catch {
+                  toast.error("Could not refresh health status.");
+                } finally {
+                  setBusy(null);
+                }
+              }}
+            >
+              <RefreshCw className={`size-3.5 ${busy === "health" ? "animate-spin" : ""}`} /> Check now
+            </Button>
+          </div>
+        </div>
+        <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+          {healthChecks.map((check) => (
+            <div
+              key={check.label}
+              className={`rounded-xl border px-3 py-2.5 ${check.ok ? "border-emerald-500/25 bg-emerald-500/[0.04]" : "border-amber-500/35 bg-amber-500/[0.06]"}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">{check.label}</span>
+                <span className={`size-2 rounded-full ${check.ok ? "bg-emerald-500" : "bg-amber-500"}`} />
+              </div>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{check.detail}</p>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-card p-4 shadow-xs"><div><p className="font-semibold text-foreground">{paused?"School automation paused":"School automation active"}</p><p className="text-xs text-muted-foreground">Pause blocks new claims; already dispatched messages cannot be recalled. New rules are disabled and require approval.</p></div><Button variant="outline" disabled={busy!==null} onClick={()=>void changePause(!paused)}>{paused?"Resume automation":"Emergency pause"}</Button></div>
     {pendingApproval > 0 ? <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-100"><div><p className="font-semibold">{pendingApproval} action(s) require approval</p><p className="text-sm">Review rule context below, then release the queued messages.</p></div><p className="text-sm font-medium">Review and approve each rule below.</p></div> : null}
     <div className="grid items-start gap-5 xl:grid-cols-[0.9fr_1.1fr]"><Card><CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-5 text-primary" /> New automation</CardTitle><CardDescription>Daily worker around 08:15 IST. New rules start disabled and require approval. Preview is read-only.</CardDescription></CardHeader><CardContent><form action={(form) => void createRule(form)} className="space-y-4"><label className="grid gap-1.5 text-sm font-medium">Trigger<select value={trigger} onChange={(event) => setTrigger(event.target.value)} className="h-11 rounded-xl border border-input bg-card px-3 text-sm text-foreground shadow-[0_1px_2px_rgb(11_18_32/0.05)] outline-none transition hover:border-primary/45 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15">{Object.keys(triggerDefaults).map((value) => <option key={value} value={value}>{value.replaceAll("_", " ").toLowerCase()}</option>)}</select></label><label className="grid gap-1.5 text-sm font-medium">Rule name<input name="name" defaultValue={defaults.name} key={`${trigger}:name`} className="h-11 rounded-xl border border-input bg-card px-3 text-sm shadow-[0_1px_2px_rgb(11_18_32/0.05)]" /></label><div className="grid grid-cols-2 gap-3"><NumberField name="scheduleHour" label="Earliest IST hour (daily worker at 08:15)" value={8} min={0} max={8} /><NumberField name="minimumCandidates" label="Minimum candidate rows" value={1} min={1} max={1000} />{trigger==="FEE_OVERDUE"&&<NumberField name="minimumOverdueDays" label="Minimum overdue days" value={1} min={1} max={365} />}<NumberField name="maxRetries" label="Max retries" value={3} min={1} max={5} /><NumberField name="quietHoursStart" label="Quiet hours start" value={20} min={0} max={23} /><NumberField name="quietHoursEnd" label="Quiet hours end" value={7} min={0} max={23} /></div><fieldset><legend className="text-sm font-medium">Channels</legend><div className="mt-2 flex flex-wrap gap-2">{["IN_APP", "PUSH", "EMAIL", "WHATSAPP"].map((channel) => <button key={channel} type="button" onClick={() => setChannels((current) => current.includes(channel) ? current.filter((item) => item !== channel) : [...current, channel])} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${channels.includes(channel) ? "border-primary bg-primary text-primary-foreground shadow-xs" : "border-border bg-card text-foreground hover:border-primary/40"}`}>{channel.replace("_", " ")}</button>)}</div></fieldset><label className="grid gap-1.5 text-sm font-medium">Title<input name="templateTitle" key={`${trigger}:title`} defaultValue={defaults.title} className="h-11 rounded-xl border border-input bg-card px-3 text-sm shadow-[0_1px_2px_rgb(11_18_32/0.05)]" /></label><label className="grid gap-1.5 text-sm font-medium">Message<textarea name="templateBody" key={`${trigger}:body`} defaultValue={defaults.body} rows={4} className="rounded-xl border border-input bg-card p-3 text-sm shadow-[0_1px_2px_rgb(11_18_32/0.05)]" /></label><label className="flex items-start gap-3 rounded-xl border p-3 text-sm"><input type="checkbox" name="requiresApproval" className="mt-1" checked disabled readOnly /><span><strong>Require administrator approval</strong><span className="mt-0.5 block text-xs text-muted-foreground">Actions pause before delivery until released.</span></span></label><Button disabled={busy !== null || channels.length === 0}>{busy === "create" ? "Creating…" : "Create rule"}</Button></form></CardContent></Card>

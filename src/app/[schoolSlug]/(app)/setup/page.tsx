@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { BoardStarterTemplatesCard } from "@/features/school-setup/components/BoardStarterTemplatesCard";
+import { SetupPrintButton } from "@/features/school-setup/components/SetupPrintButton";
 import {
   buildSetupReadiness,
   readSetupParam,
@@ -144,13 +145,18 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
         eyebrow="Administration"
         title="Guided school setup"
         description="Review setup coverage for an academic year and open the tools you need to fill the gaps."
-        action={canOpen("bulk-operations/academic-year-rollover") ? (
-          <Button asChild variant="outline">
-            <Link href={linkTo("bulk-operations/academic-year-rollover")}>
-              <RotateCw className="size-4" /> Academic-year rollover
-            </Link>
-          </Button>
-        ) : undefined}
+        action={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <SetupPrintButton />
+            {canOpen("bulk-operations/academic-year-rollover") && (
+              <Button asChild variant="outline">
+                <Link href={linkTo("bulk-operations/academic-year-rollover")}>
+                  <RotateCw className="size-4" /> Academic-year rollover
+                </Link>
+              </Button>
+            )}
+          </div>
+        }
       />
 
       <Card className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95">
