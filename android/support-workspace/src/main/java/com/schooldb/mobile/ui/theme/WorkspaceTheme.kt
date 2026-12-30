@@ -10,24 +10,24 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Apple iOS Clean workspace palette — fixed signature iOS Blue & Graphite system across all roles. */
+/** Apple iOS Clean layout with the exact default SchoolDB web UI indigo palette (src/app/globals.css). */
 @Composable
 fun WorkspaceTheme(content: @Composable () -> Unit) {
     val base = MaterialTheme.colorScheme
     val isDark = base.background.luminance() < .5f
     val colors = if (isDark) base.copy(
-        primary = Color(0xFF0A84FF),
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFF0A84FF).copy(alpha = 0.20f),
-        onPrimaryContainer = Color(0xFF64B5FF),
-        secondary = Color(0xFF5E5CE6),
-        onSecondary = Color.White,
-        secondaryContainer = Color(0xFF5E5CE6).copy(alpha = 0.22f),
-        onSecondaryContainer = Color(0xFFB4B3FF),
-        tertiary = Color(0xFF5E5CE6),
-        onTertiary = Color.White,
-        tertiaryContainer = Color(0xFF5E5CE6).copy(alpha = 0.22f),
-        onTertiaryContainer = Color(0xFFB4B3FF),
+        primary = Color(0xFF7FA2FF),
+        onPrimary = Color(0xFF0B1542),
+        primaryContainer = Color(0xFF7FA2FF).copy(alpha = 0.20f),
+        onPrimaryContainer = Color(0xFFDCE6FF),
+        secondary = Color(0xFF5EEAD4),
+        onSecondary = Color(0xFF09282A),
+        secondaryContainer = Color(0xFF13383B),
+        onSecondaryContainer = Color(0xFF5EEAD4),
+        tertiary = Color(0xFF5EEAD4),
+        onTertiary = Color(0xFF09282A),
+        tertiaryContainer = Color(0xFF13383B),
+        onTertiaryContainer = Color(0xFF5EEAD4),
         background = Color(0xFF000000),
         onBackground = Color.White,
         surface = Color(0xFF1C1C1E),
@@ -43,18 +43,18 @@ fun WorkspaceTheme(content: @Composable () -> Unit) {
         error = Color(0xFFFF453A),
         onError = Color.White,
     ) else base.copy(
-        primary = Color(0xFF007AFF),
+        primary = Color(0xFF2345C8),
         onPrimary = Color.White,
-        primaryContainer = Color(0xFFE8F2FF),
-        onPrimaryContainer = Color(0xFF0055B3),
-        secondary = Color(0xFF5856D6),
+        primaryContainer = Color(0xFFE9EEFC),
+        onPrimaryContainer = Color(0xFF172B7A),
+        secondary = Color(0xFF0F766E),
         onSecondary = Color.White,
-        secondaryContainer = Color(0xFFEEEEFC),
-        onSecondaryContainer = Color(0xFF3634A3),
-        tertiary = Color(0xFF5856D6),
+        secondaryContainer = Color(0xFFCCFBF1),
+        onSecondaryContainer = Color(0xFF0F766E),
+        tertiary = Color(0xFF0F766E),
         onTertiary = Color.White,
-        tertiaryContainer = Color(0xFFEEEEFC),
-        onTertiaryContainer = Color(0xFF3634A3),
+        tertiaryContainer = Color(0xFFCCFBF1),
+        onTertiaryContainer = Color(0xFF0F766E),
         background = Color(0xFFF2F2F7),
         onBackground = Color(0xFF000000),
         surface = Color.White,
