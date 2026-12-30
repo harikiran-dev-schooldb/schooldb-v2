@@ -275,28 +275,50 @@ internal fun SupportProfileScreen(
 
 @Composable
 private fun ProfileHero(profile: SupportAccountProfile, schoolIdentity: SchoolIdentity?) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = Navy,
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
         shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
-        Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Navy, Navy))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = Color.White.copy(alpha = .16f)) {
-                Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
-                    Text(profile.userName.initials(), color = Color.White, style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold)
+        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = colors.primaryContainer) {
+                Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        profile.userName.initials(),
+                        color = colors.primary,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
-            Spacer(Modifier.width(15.dp))
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(profile.userName, color = Color.White, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(3.dp))
-                Text(displayAccountRole(profile.role, profile.designation), color = Color.White.copy(alpha = .78f),
-                    style = MaterialTheme.typography.bodyMedium)
-                Text(schoolIdentity?.name ?: profile.schoolName, color = Color.White.copy(alpha = .72f),
-                    style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    profile.userName,
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    displayAccountRole(profile.role, profile.designation),
+                    color = colors.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    schoolIdentity?.name ?: profile.schoolName,
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

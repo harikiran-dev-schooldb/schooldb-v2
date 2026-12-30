@@ -36,7 +36,7 @@ fun WorkspaceStatusBadge(
         shape = RoundedCornerShape(8.dp),
         color = tone.container,
         contentColor = tone.onContainer,
-        border = BorderStroke(1.dp, tone.border),
+        border = BorderStroke(0.5.dp, tone.border),
     ) {
         Text(
             text = label,

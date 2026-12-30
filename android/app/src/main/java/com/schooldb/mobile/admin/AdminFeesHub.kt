@@ -823,9 +823,11 @@ private fun AgeingBucketTile(
     val displayAccent = if (!isLight && accent.luminance() < 0.35f) lerp(accent, Color.White, 0.42f) else accent
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        color = if (hasAmount) lerp(colors.surface, displayAccent, if (isLight) 0.09f else 0.18f) else colors.surfaceVariant.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, if (hasAmount) lerp(colors.surface, displayAccent, 0.28f) else colors.outlineVariant.copy(alpha = 0.5f)),
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
         Column(
             Modifier.padding(horizontal = 6.dp, vertical = 8.dp),

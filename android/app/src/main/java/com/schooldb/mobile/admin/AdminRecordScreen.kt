@@ -1075,37 +1075,22 @@ private fun ExamPill(text: String, accent: Color, isLight: Boolean) {
 
 @Composable
 private fun RecordFields(title: String, fields: List<Pair<String, String>>, hero: Boolean = false) {
-    val content: @Composable () -> Unit = {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .then(
-                    if (hero) Modifier.background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)))
-                    else Modifier
-                )
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             fields.filter { it.second.isNotBlank() }.forEach { (label, value) ->
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 }
             }
         }
-    }
-    if (hero) {
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 2.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) { content() }
-    } else {
-        AdminCard(Modifier.fillMaxWidth()) { content() }
     }
 }
 

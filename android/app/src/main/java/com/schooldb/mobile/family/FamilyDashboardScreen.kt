@@ -2543,11 +2543,12 @@ private fun TimetableTab(
 
 @Composable
 private fun StudentTimetableSummary(day: String, count: Int, isToday: Boolean) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        color = FamilyIndigo.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = 0.22f)),
+        color = colors.surface,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -2556,21 +2557,21 @@ private fun StudentTimetableSummary(day: String, count: Int, isToday: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(shape = RoundedCornerShape(12.dp), color = FamilyIndigo.copy(alpha = 0.14f)) {
+            Surface(shape = RoundedCornerShape(11.dp), color = colors.primaryContainer) {
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(day, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("$count ${if (count == 1) "class" else "classes"} scheduled", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(day, color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("$count ${if (count == 1) "class" else "classes"} scheduled", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             if (isToday) {
-                Surface(shape = CircleShape, color = FamilyIndigo) {
+                Surface(shape = CircleShape, color = colors.primary) {
                     Text(
                         "TODAY",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        color = Color.White,
+                        color = colors.onPrimary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp,
@@ -3093,24 +3094,25 @@ private fun TransportTab(
 
 @Composable
 private fun TransportHero(transport: FamilyTransportAssignment) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        color = FamilyIndigo.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = 0.22f)),
+        color = colors.surface,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = RoundedCornerShape(9.dp), color = FamilyIndigo.copy(alpha = 0.14f)) {
+                Surface(shape = RoundedCornerShape(9.dp), color = colors.primaryContainer) {
                     Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.Route, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Outlined.Route, contentDescription = null, tint = colors.primary, modifier = Modifier.size(17.dp))
                     }
                 }
-                Text("YOUR DAILY JOURNEY", color = FamilyIndigo, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+                Text("YOUR DAILY JOURNEY", color = colors.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
             }
-            Text(transport.routeName, Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(transport.routeName, Modifier.padding(top = 12.dp), color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
                 listOf(
                     transport.routeCode,
@@ -3122,26 +3124,25 @@ private fun TransportHero(transport: FamilyTransportAssignment) {
                     },
                 ).filter(String::isNotBlank).joinToString(" · "),
                 Modifier.padding(top = 3.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = colors.surfaceContainerLow,
                 shadowElevation = 0.dp,
                 tonalElevation = 0.dp,
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(shape = RoundedCornerShape(9.dp), color = FamilyIndigo.copy(alpha = 0.10f)) {
+                    Surface(shape = RoundedCornerShape(9.dp), color = colors.primaryContainer) {
                         Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text("Boarding stop", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                        Text(transport.stop.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("Boarding stop", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        Text(transport.stop.name, color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
                 }
             }

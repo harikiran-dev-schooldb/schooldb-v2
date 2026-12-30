@@ -132,25 +132,17 @@ fun PremiumNotificationCard(
     val colors = MaterialTheme.colorScheme
     val urgent = item.priority == "URGENT"
     val accent = if (dark) style.dark else style.light
-    val container = when {
-        urgent && !item.read -> colors.error.copy(alpha = if (dark) .13f else .06f)
-        !item.read -> androidx.compose.ui.graphics.lerp(colors.surface, colors.primary, if (dark) .10f else .045f)
-        else -> colors.surface
-    }
 
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = container,
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
         border = BorderStroke(
-            1.dp,
-            when {
-                urgent && !item.read -> colors.error.copy(alpha = .28f)
-                !item.read -> colors.primary.copy(alpha = .24f)
-                else -> colors.outlineVariant.copy(alpha = .78f)
-            },
+            0.5.dp,
+            if (urgent && !item.read) colors.error.copy(alpha = .35f) else colors.outlineVariant,
         ),
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Box {
@@ -235,9 +227,11 @@ internal fun StudentInboxRow(
         modifier = modifier.fillMaxWidth().semantics {
             stateDescription = if (item.read) "Read" else "Unread"
         },
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(16.dp),
         color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
         Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Surface(

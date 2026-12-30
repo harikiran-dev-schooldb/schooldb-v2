@@ -1185,20 +1185,15 @@ private fun ReportsTab(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Box(
-                    Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)),
-                    ),
-                ) {
-                    AdminHeading(
-                        report.academicYear,
-                        "${report.from} to ${report.to} · All classes",
-                        Modifier.fillMaxWidth().padding(16.dp),
-                    )
-                }
+                AdminHeading(
+                    report.academicYear,
+                    "${report.from} to ${report.to} · All classes",
+                    Modifier.fillMaxWidth().padding(16.dp),
+                )
             }
         }
         if (report.academicYears.isNotEmpty()) item {
@@ -2018,37 +2013,40 @@ private fun PremiumSectionTitle(title: String, subtitle: String) =
 private fun FeaturedAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
     val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(25.dp)
+    val shape = RoundedCornerShape(16.dp)
     Surface(
         onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSection(tool.destination) },
         shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, colors.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-            .shadow(10.dp, shape, ambientColor = colors.onSurface.copy(alpha = .06f)),
+        color = colors.surface,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Box(
-            Modifier.fillMaxWidth().background(
-                Brush.linearGradient(listOf(colors.surface, colors.primaryContainer.copy(alpha = .28f))),
-            ).padding(20.dp),
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier.size(120.dp).align(Alignment.TopEnd).offset(x = 42.dp, y = (-45).dp)
-                    .background(colors.primary.copy(alpha = .09f), CircleShape),
-            )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(19.dp), color = colors.primary, shadowElevation = 5.dp) {
-                    Icon(tool.icon, null, tint = colors.onPrimary, modifier = Modifier.padding(15.dp).size(30.dp))
-                }
-                Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                    Text(tool.eyebrow, color = colors.primary, fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                    Text(tool.label, color = colors.onSurface, fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold)
-                    Text(tool.description, color = colors.onSurfaceVariant, fontSize = 11.sp)
-                }
-                Icon(Lucide.ArrowRight, null, tint = colors.primary, modifier = Modifier.size(22.dp))
+            Surface(shape = RoundedCornerShape(14.dp), color = colors.primaryContainer) {
+                Icon(tool.icon, null, tint = colors.primary, modifier = Modifier.padding(12.dp).size(26.dp))
             }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(
+                    tool.eyebrow,
+                    color = colors.primary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp,
+                )
+                Text(
+                    tool.label,
+                    color = colors.onSurface,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(tool.description, color = colors.onSurfaceVariant, fontSize = 12.sp)
+            }
+            Icon(Lucide.ArrowRight, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -2056,41 +2054,52 @@ private fun FeaturedAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
 @Composable
 private fun PremiumAdminTool(tool: AdminTool, modifier: Modifier = Modifier, onSection: (String) -> Unit) {
     val haptic = LocalHapticFeedback.current
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shape = RoundedCornerShape(24.dp)
-    Surface(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSection(tool.destination) },
-        modifier = modifier.height(174.dp).shadow(10.dp, shape, ambientColor = tool.colors.last().copy(alpha = .09f)),
-        shape = shape, color = Color.Transparent,
-        border = BorderStroke(1.dp, if (darkTheme) Color.White.copy(alpha = .10f)
-            else Color(0xFFD7DFEC))) {
-        Box(Modifier.fillMaxSize().background(
-            Brush.linearGradient(if (darkTheme) listOf(Color(0xFF172133), Color(0xFF0D1420))
-            else listOf(Color.White, Color(0xFFF0F4FA))),
-        )) {
-            Box(Modifier.fillMaxWidth().height(48.dp).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(
-                    Color.White.copy(alpha = if (darkTheme) .08f else .92f), Color.Transparent,
-                ))))
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    GlossyLucideIcon(tool.icon, tool.colors, 48.dp)
-                    Spacer(Modifier.weight(1f))
-                    Icon(Lucide.ArrowRight, null,
-                        tint = if (darkTheme) Color(0xFF7E8AA2) else Color(0xFF8793A8),
-                        modifier = Modifier.size(18.dp))
-                }
-                Column {
-                    Text(tool.eyebrow, color = if (darkTheme) tool.colors.first() else tool.colors.last(),
-                        fontSize = 8.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = .9.sp)
-                    Text(tool.label, Modifier.padding(top = 3.dp),
-                        color = if (darkTheme) Color.White else Color(0xFF172033),
-                        fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(tool.description, Modifier.padding(top = 3.dp), maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (darkTheme) Color(0xFF9AA6BB) else Color(0xFF667085), fontSize = 10.sp,
-                        lineHeight = 14.sp)
-                }
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSection(tool.destination) },
+        modifier = modifier.height(164.dp),
+        shape = shape,
+        color = colors.surface,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+    ) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                GlossyLucideIcon(tool.icon, tool.colors, 42.dp)
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    Lucide.ArrowRight,
+                    null,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column {
+                Text(
+                    tool.eyebrow,
+                    color = colors.primary,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp,
+                )
+                Text(
+                    tool.label,
+                    Modifier.padding(top = 2.dp),
+                    color = colors.onSurface,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    tool.description,
+                    Modifier.padding(top = 2.dp),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                )
             }
         }
     }
@@ -2109,29 +2118,22 @@ private fun GlossyLucideIcon(
     colors: List<Color>,
     size: androidx.compose.ui.unit.Dp,
 ) {
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shape = RoundedCornerShape(size * 0.34f)
+    val accent = MaterialTheme.colorScheme.primary
+    val container = MaterialTheme.colorScheme.primaryContainer
     Surface(
-        modifier = Modifier.size(size).shadow(7.dp, shape,
-            ambientColor = colors.last().copy(alpha = if (darkTheme) .22f else .12f),
-            spotColor = colors.last().copy(alpha = if (darkTheme) .26f else .14f)),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, if (darkTheme) colors.first().copy(alpha = .42f)
-            else colors.first().copy(alpha = .28f)),
+        modifier = Modifier.size(size),
+        shape = RoundedCornerShape(size * 0.28f),
+        color = container,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.linearGradient(if (darkTheme)
-                    listOf(colors.first().copy(alpha = .46f), colors.last().copy(alpha = .25f))
-                else listOf(Color.White, colors.first().copy(alpha = .16f))),
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.fillMaxWidth().height(size * .42f).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .38f), Color.Transparent))))
-            Icon(imageVector = icon, contentDescription = null,
-                tint = if (darkTheme) Color.White else colors.last(), modifier = Modifier.size(size * .44f))
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(size * 0.48f),
+            )
         }
     }
 }

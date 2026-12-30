@@ -182,12 +182,12 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                val accent = MaterialTheme.colorScheme.primary
+                val colors = MaterialTheme.colorScheme
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = accent.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+                    color = colors.surface,
+                    border = BorderStroke(0.5.dp, colors.outlineVariant),
                     shadowElevation = 0.dp,
                     tonalElevation = 0.dp,
                 ) {
@@ -199,16 +199,16 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                         Surface(
                             modifier = Modifier.size(38.dp),
                             shape = RoundedCornerShape(10.dp),
-                            color = accent.copy(alpha = 0.14f),
+                            color = colors.primaryContainer,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Lucide.TrendingUp, null, Modifier.size(19.dp), tint = accent)
+                                Icon(Lucide.TrendingUp, null, Modifier.size(19.dp), tint = colors.primary)
                             }
                         }
                         Text(
                             "Review targets and reassessment marks. Contact parents only through approved school channels.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colors.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -474,16 +474,17 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
 
 @Composable
 private fun LearningMetric(label: String, count: Int, accent: Color, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = accent.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Text(
                 count.toString(),
                 style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),

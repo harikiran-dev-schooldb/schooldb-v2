@@ -112,10 +112,10 @@ fun SchoolDbPremiumDialog(
         label = "dialog-scale",
     )
 
-    val headerFill = lerp(containerColor, accent, if (isLight) 0.045f else 0.10f)
-    val footerFill = lerp(containerColor, colors.onSurface, if (isLight) 0.025f else 0.055f)
-    val iconBg = lerp(containerColor, accent, if (isLight) 0.12f else 0.24f)
-    val iconBorder = lerp(containerColor, accent, if (isLight) 0.24f else 0.38f)
+    val headerFill = containerColor
+    val footerFill = containerColor
+    val iconBg = lerp(containerColor, accent, if (isLight) 0.12f else 0.22f)
+    val iconBorder = Color.Transparent
 
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         Surface(
@@ -131,16 +131,10 @@ fun SchoolDbPremiumDialog(
             shape = shape,
             color = containerColor,
             tonalElevation = 0.dp,
-            shadowElevation = if (isLight) 20.dp else 10.dp,
-            border = BorderStroke(1.dp, colors.outlineVariant),
+            shadowElevation = if (isLight) 8.dp else 0.dp,
+            border = BorderStroke(0.5.dp, colors.outlineVariant),
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.8f), accent, accent.copy(alpha = 0.8f)))),
-                )
                 if (icon != null || title != null || !eyebrow.isNullOrBlank()) {
                     Row(
                         modifier = Modifier

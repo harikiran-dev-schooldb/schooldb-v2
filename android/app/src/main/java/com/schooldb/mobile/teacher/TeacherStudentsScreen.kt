@@ -229,11 +229,12 @@ fun TeacherStudentsScreen(
                 }
 
                 selected?.let { group ->
+                    val colors = MaterialTheme.colorScheme
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = StudentsIndigo.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, StudentsIndigo.copy(alpha = 0.22f)),
+                        color = colors.surface,
+                        border = BorderStroke(0.5.dp, colors.outlineVariant),
                         shadowElevation = 0.dp,
                         tonalElevation = 0.dp,
                     ) {
@@ -244,10 +245,10 @@ fun TeacherStudentsScreen(
                             Surface(
                                 modifier = Modifier.size(40.dp),
                                 shape = RoundedCornerShape(11.dp),
-                                color = StudentsIndigo.copy(alpha = 0.14f),
+                                color = colors.primaryContainer,
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(Lucide.Users, contentDescription = null, tint = StudentsIndigo, modifier = Modifier.size(19.dp))
+                                    Icon(Lucide.Users, contentDescription = null, tint = colors.primary, modifier = Modifier.size(19.dp))
                                 }
                             }
                             Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {

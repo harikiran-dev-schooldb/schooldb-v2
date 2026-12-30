@@ -781,11 +781,12 @@ private fun TeacherTimetableScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
+                val colors = MaterialTheme.colorScheme
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = indigo.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, indigo.copy(alpha = 0.22f)),
+                    color = colors.surface,
+                    border = BorderStroke(0.5.dp, colors.outlineVariant),
                     shadowElevation = 0.dp,
                     tonalElevation = 0.dp,
                 ) {
@@ -796,11 +797,11 @@ private fun TeacherTimetableScreen(
                     ) {
                         Surface(
                             modifier = Modifier.size(40.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = indigo.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(11.dp),
+                            color = colors.primaryContainer,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Lucide.Clock, contentDescription = null, tint = indigo, modifier = Modifier.size(20.dp))
+                                Icon(Lucide.Clock, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
                             }
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -808,24 +809,24 @@ private fun TeacherTimetableScreen(
                                 text = "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = SchoolDbSlate900,
+                                color = colors.onSurface,
                             )
                             Text(
                                 text = "${dashboard.periods.size} ${if (dashboard.periods.size == 1) "class" else "classes"} scheduled",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = SchoolDbSlate500,
+                                color = colors.onSurfaceVariant,
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = indigo.copy(alpha = 0.14f),
+                            shape = CircleShape,
+                            color = colors.primary,
                         ) {
                             Text(
                                 text = "TODAY",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = indigo,
+                                color = colors.onPrimary,
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -1549,33 +1550,23 @@ private fun RoleHome(
 
         item {
             val colors = MaterialTheme.colorScheme
-            val isLight = colors.surface.luminance() > 0.5f
-            val heroGradient = Brush.linearGradient(
-                if (isLight) {
-                    listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
-                } else {
-                    listOf(
-                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                    )
-                },
-            )
-            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+            val heroFg = colors.onSurface
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                shadowElevation = if (isLight) 4.dp else 0.dp,
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(heroGradient)
-                        .padding(22.dp),
+                        .padding(20.dp),
                 ) {
                     Text(
                         text = "Welcome back,",
-                        color = heroFg.copy(alpha = 0.8f),
+                        color = colors.onSurfaceVariant,
                     )
 
                     Text(
@@ -1591,7 +1582,7 @@ private fun RoleHome(
 
                     Surface(
                         shape = CircleShape,
-                        color = heroFg.copy(alpha = 0.16f),
+                        color = colors.primaryContainer,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),

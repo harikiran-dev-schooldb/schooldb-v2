@@ -269,43 +269,83 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
         }
         if (selectedTab == "Overview") {
             item {
-                Surface(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(24.dp), color = Navy) {
-                    Box(Modifier.background(Brush.linearGradient(listOf(Navy, Navy)))) {
-                        Box(Modifier.matchParentSize()) {
-                            Box(Modifier.size(150.dp).align(Alignment.TopEnd).background(Color.White.copy(alpha = .045f), CircleShape))
-                        }
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(if (admin) "SCHOOL WORKSPACE" else "PERSONAL WORKSPACE",
-                                style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .85f))
-                            val unresolved = if (ticketsLoaded) summary[0] + summary[1] else null
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(if (unresolved == null) "Loading requests…" else if (unresolved == 0) "All clear" else "$unresolved unresolved",
-                                        color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                                    Text(if (unresolved == 0) "No unresolved tickets in your queue." else "Review your visible support requests.",
-                                        color = Color(0xFFDCE5FF), style = MaterialTheme.typography.bodySmall)
-                                }
-                                Surface(color = Color.White.copy(alpha = .12f), shape = RoundedCornerShape(16.dp)) {
-                                    Icon(if (unresolved == 0) Icons.Outlined.CheckCircle else Icons.Outlined.ConfirmationNumber,
-                                        contentDescription = null, tint = Color.White, modifier = Modifier.padding(12.dp).size(26.dp))
-                                }
+                val colors = MaterialTheme.colorScheme
+                val unresolved = if (ticketsLoaded) summary[0] + summary[1] else null
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surface,
+                    border = BorderStroke(0.5.dp, colors.outlineVariant),
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            if (admin) "SCHOOL WORKSPACE" else "PERSONAL WORKSPACE",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.primary,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    if (unresolved == null) "Loading requests…" else if (unresolved == 0) "All clear" else "$unresolved unresolved",
+                                    color = colors.onSurface,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    if (unresolved == 0) "No unresolved tickets in your queue." else "Review your visible support requests.",
+                                    color = colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
-                            Spacer(Modifier.height(2.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = onCreate, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
-                                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("New ticket")
-                                }
-                                OutlinedButton(onClick = { onOpenQueue("UNRESOLVED") }, enabled = !busy,
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = .4f)),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
-                                    Text("Open inbox")
+                            Surface(
+                                color = colors.primaryContainer,
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    if (unresolved == 0) Icons.Outlined.CheckCircle else Icons.Outlined.ConfirmationNumber,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.padding(11.dp).size(24.dp),
+                                )
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onCreate,
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.primary,
+                                    contentColor = colors.onPrimary,
+                                    disabledContainerColor = colors.surfaceContainerHigh,
+                                    disabledContentColor = colors.onSurfaceVariant,
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("New ticket", fontWeight = FontWeight.SemiBold)
+                            }
+                            Surface(
+                                onClick = { onOpenQueue("UNRESOLVED") },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = colors.surfaceContainerLow,
+                                contentColor = colors.onSurface,
+                                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                ) {
+                                    Text("Open inbox", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
                                     Icon(Icons.Outlined.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp))
                                 }
                             }

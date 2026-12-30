@@ -149,17 +149,15 @@ fun AccountSwitchScreen(
                         },
                         enabled = !account.current && state.switchingId == null,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(
-                            width = if (account.current) 1.5.dp else 1.dp,
-                            color = if (account.current) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            width = if (account.current) 1.dp else 0.5.dp,
+                            color = if (account.current) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
                             else MaterialTheme.colorScheme.outlineVariant,
                         ),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            else MaterialTheme.colorScheme.surface,
-                            disabledContainerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            else MaterialTheme.colorScheme.surface,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            disabledContainerColor = MaterialTheme.colorScheme.surface,
                             disabledContentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                     ) {

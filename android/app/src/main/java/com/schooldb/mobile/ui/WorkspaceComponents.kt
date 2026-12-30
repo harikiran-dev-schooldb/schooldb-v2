@@ -63,7 +63,7 @@ internal fun WorkspaceBadge(label: String, modifier: Modifier = Modifier, isErro
         shape = CircleShape,
         color = if (isError) colors.errorContainer else colors.primaryContainer,
         contentColor = if (isError) colors.onErrorContainer else colors.primary,
-        border = BorderStroke(1.dp, (if (isError) colors.error else colors.primary).copy(alpha = if (isLight) 0.16f else 0.30f)),
+        border = BorderStroke(0.5.dp, (if (isError) colors.error else colors.primary).copy(alpha = if (isLight) 0.16f else 0.30f)),
     ) {
         Text(
             label,
@@ -224,7 +224,7 @@ internal fun WorkspaceMetricSkeletonRow(modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f),
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

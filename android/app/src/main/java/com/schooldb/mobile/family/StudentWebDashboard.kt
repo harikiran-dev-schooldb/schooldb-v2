@@ -341,19 +341,15 @@ internal fun StudentWebDashboard(
                                 Surface(
                                     onClick = { onOpen(StudentHomeDestination.TIMETABLE) },
                                     modifier = Modifier.width(168.dp),
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = if (isLive) Color.Transparent else colors.surface,
-                                    border = if (isLive) null else BorderStroke(0.75.dp, colors.outlineVariant.copy(alpha = 0.85f)),
-                                    shadowElevation = if (isLive && isLight) 4.dp else 0.dp,
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (isLive) primary else colors.surface,
+                                    border = if (isLive) null else BorderStroke(0.5.dp, colors.outlineVariant),
+                                    shadowElevation = 0.dp,
+                                    tonalElevation = 0.dp,
                                 ) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .then(
-                                                if (isLive) Modifier.background(
-                                                    Brush.linearGradient(listOf(primary, lerp(primary, colors.tertiary, 0.45f))),
-                                                ) else Modifier,
-                                            )
                                             .padding(14.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {

@@ -256,11 +256,7 @@ fun SchoolDbApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.background),
-                    ),
-                )
+                .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
                 .imePadding(),
         ) {
@@ -801,36 +797,8 @@ private fun AuthPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        colors.primary.copy(alpha = 0.08f),
-                        colors.background,
-                        colors.background,
-                    ),
-                ),
-            ),
+            .background(colors.background),
     ) {
-        Box(
-            modifier = Modifier
-                .size(280.dp)
-                .align(Alignment.TopStart)
-                .offset(x = (-90).dp, y = (-70).dp)
-                .background(
-                    Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.12f), Color.Transparent)),
-                    CircleShape,
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .size(260.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 80.dp, y = 70.dp)
-                .background(
-                    Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.08f), Color.Transparent)),
-                    CircleShape,
-                ),
-        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -844,25 +812,13 @@ private fun AuthPage(
         ) {
             Surface(
                 modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = colors.surface,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.85f)),
-                shadowElevation = 10.dp,
+                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                shadowElevation = 0.dp,
                 tonalElevation = 0.dp,
             ) {
                 Box(Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 32.dp)
-                            .height(2.dp)
-                            .align(Alignment.TopCenter)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color.Transparent, androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.78f), Color.Transparent),
-                                ),
-                            ),
-                    )
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -878,10 +834,10 @@ private fun AuthPage(
                                 }
                             }
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = colors.surface,
-                                border = BorderStroke(1.dp, colors.outlineVariant),
-                                shadowElevation = 2.dp,
+                                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                                shadowElevation = 0.dp,
                             ) {
                                 Image(
                                     painter = painterResource(R.drawable.schooldb_logo_light),
