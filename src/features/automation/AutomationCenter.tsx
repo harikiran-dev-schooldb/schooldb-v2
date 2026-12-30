@@ -23,7 +23,7 @@ const triggerDefaults: Record<string, { name: string; title: string; body: strin
   EXAM_RESULTS_PUBLISHED: { name: "Published results alert", title: "Results published", body: "New exam results are available in SchoolDB." },
 };
 
-export function AutomationCenter({ schoolSlug, initialRules, initialRuns, initialPendingApproval, initialPaused, initialPendingByRule }: { schoolSlug: string; initialRules: Rule[]; initialRuns: Run[]; initialPendingApproval: number; initialPaused:boolean; initialPendingByRule:Record<string,number> }) {
+export function AutomationCenter({ schoolSlug, canOpenCommunications = true, initialRules, initialRuns, initialPendingApproval, initialPaused, initialPendingByRule }: { schoolSlug: string; canOpenCommunications?: boolean; initialRules: Rule[]; initialRuns: Run[]; initialPendingApproval: number; initialPaused:boolean; initialPendingByRule:Record<string,number> }) {
   const [rules, setRules] = useState(initialRules);
   const [runs, setRuns] = useState(initialRuns);
   const [pendingApproval, setPendingApproval] = useState(initialPendingApproval);
@@ -189,11 +189,13 @@ export function AutomationCenter({ schoolSlug, initialRules, initialRuns, initia
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline" className="h-8 rounded-lg text-xs">
-              <Link href={`/${schoolSlug}/communications`}>
-                <MessageSquareText className="size-3.5" /> Starter Templates
-              </Link>
-            </Button>
+            {canOpenCommunications && (
+              <Button asChild size="sm" variant="outline" className="h-8 rounded-lg text-xs">
+                <Link href={`/${schoolSlug}/communications`}>
+                  <MessageSquareText className="size-3.5" /> Starter Templates
+                </Link>
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"

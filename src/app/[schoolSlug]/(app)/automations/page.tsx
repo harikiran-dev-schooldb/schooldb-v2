@@ -1,6 +1,7 @@
 import { AutomationCenter } from "@/features/automation/AutomationCenter";
 import { requireAutomationAccess } from "@/features/automation/access";
 import { getAutomationCenterPageData } from "@/features/automation/dashboard.service";
+import { isRouteAllowed } from "@/lib/route-access";
 
 export default async function AutomationsPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
@@ -10,6 +11,7 @@ export default async function AutomationsPage({ params }: { params: Promise<{ sc
   return (
     <AutomationCenter
       schoolSlug={schoolSlug}
+      canOpenCommunications={isRouteAllowed(actor.school, "communications")}
       initialRules={initialRules}
       initialRuns={initialRuns}
       initialPendingApproval={initialPendingApproval}
