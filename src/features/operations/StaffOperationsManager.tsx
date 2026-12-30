@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   Banknote,
@@ -557,7 +558,11 @@ function SalaryGroup({
 }) {
   return (
     <section
-      className={`rounded-2xl border p-4 ${tone === "emerald" ? "border-emerald-200 bg-emerald-50/40" : "border-rose-200 bg-rose-50/40"}`}
+      className={`rounded-2xl border p-4 ${
+        tone === "emerald"
+          ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-500/10"
+          : "border-rose-200 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-500/10"
+      }`}
     >
       <h3 className="font-semibold">{title}</h3>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -635,22 +640,22 @@ function LeaveTable({
                 </thead>
                 <tbody>
                   {paginatedRows.map((row) => (
-                    <tr key={String(row.id)} className="border-b last:border-0">
-                      <td className="px-5 py-4 font-semibold">
+                    <tr key={String(row.id)} className="border-b transition-colors last:border-0 hover:bg-muted/35">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-semibold">
                         {nested(row, "teacher", "fullName")}
                       </td>
-                      <td className="px-5 py-4">{titleCase(row.leaveType)}</td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5">{titleCase(row.leaveType)}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">
                         {formatDate(row.startDate)} – {formatDate(row.endDate)}
                       </td>
-                      <td className="px-5 py-4">{String(row.days)}</td>
-                      <td className="max-w-64 truncate px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">{String(row.days)}</td>
+                      <td className="max-w-64 truncate px-5 py-3.5">
                         {String(row.reason)}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5">
                         <StatusBadge value={row.status} />
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5">
                         {row.status === "PENDING" ? (
                           <div className="flex gap-2">
                             <Button
@@ -757,24 +762,24 @@ function SalaryTable({ rows }: { rows: Row[] }) {
                     return (
                       <tr
                         key={String(row.id)}
-                        className="border-b last:border-0"
+                        className="border-b transition-colors last:border-0 hover:bg-muted/35"
                       >
-                        <td className="px-5 py-4 font-semibold">
+                        <td className="whitespace-nowrap px-5 py-3.5 font-semibold">
                           {nested(row, "teacher", "fullName")}
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="whitespace-nowrap px-5 py-3.5">
                           {formatDate(row.effectiveFrom)}
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">
                           {formatCurrency(row.basicSalary)}
                         </td>
-                        <td className="px-5 py-4 text-emerald-700">
+                        <td className="whitespace-nowrap px-5 py-3.5 tabular-nums text-emerald-700 dark:text-emerald-400">
                           +{formatCurrency(allowance)}
                         </td>
-                        <td className="px-5 py-4 text-rose-700">
+                        <td className="whitespace-nowrap px-5 py-3.5 tabular-nums text-rose-700 dark:text-rose-400">
                           −{formatCurrency(deduction)}
                         </td>
-                        <td className="px-5 py-4 font-bold">
+                        <td className="whitespace-nowrap px-5 py-3.5 font-bold tabular-nums">
                           {formatCurrency(
                             Number(row.basicSalary) + allowance - deduction,
                           )}
@@ -905,12 +910,12 @@ function PayrollTable({
                 </thead>
                 <tbody>
                   {paginatedRows.map((row) => (
-                    <tr key={String(row.id)} className="border-b last:border-0">
-                      <td className="px-5 py-4">
+                    <tr key={String(row.id)} className="border-b transition-colors last:border-0 hover:bg-muted/35">
+                      <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">
                         {nested(row, "payrollRun", "month")}/
                         {nested(row, "payrollRun", "year")}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5">
                         <p className="font-semibold">
                           {nested(row, "teacher", "fullName")}
                         </p>
@@ -918,29 +923,29 @@ function PayrollTable({
                           {nested(row, "teacher", "employeeId")}
                         </p>
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">
                         {formatCurrency(row.basicSalary)}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">
                         {formatCurrency(row.allowanceTotal)}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5 tabular-nums">
                         {formatCurrency(row.deductionTotal)}
                       </td>
-                      <td className="px-5 py-4 font-bold">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-bold tabular-nums">
                         {formatCurrency(row.netSalary)}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5">
                         <StatusBadge value={row.paymentStatus} />
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-3.5">
                         <div className="flex gap-2">
                           <Button asChild size="sm" variant="outline">
-                            <a
+                            <Link
                               href={`/${schoolSlug}/staff-operations/payslips/${String(row.id)}`}
                             >
                               Payslip
-                            </a>
+                            </Link>
                           </Button>
                           {row.paymentStatus !== "PAID" ? (
                             <Button size="sm" onClick={() => onPayment(row)}>

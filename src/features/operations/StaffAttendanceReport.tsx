@@ -179,18 +179,41 @@ export function StaffAttendanceReport() {
           ) : (
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {paginatedStaff.map((item) => (
-                  <div key={item.id} className="rounded-2xl border p-4">
-                    <p className="font-semibold">{item.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{item.employeeId}{item.designation !== "—" ? ` · ${item.designation}` : ""}</p>
-                    <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-                      <ReportCount label="Present" value={item.present} tone="emerald" />
-                      <ReportCount label="Absent" value={item.absent} tone="rose" />
-                      <ReportCount label="Half" value={item.halfDay} tone="amber" />
-                      <ReportCount label="Leave" value={item.onLeave} tone="indigo" />
+                {paginatedStaff.map((item) => {
+                  const total = item.present + item.absent + item.halfDay + item.onLeave;
+                  const pct = total > 0 ? Math.round(((item.present + item.halfDay * 0.5) / total) * 100) : 0;
+                  const parts = item.name.trim().split(/\s+/).filter(Boolean);
+                  const avatar = parts.length > 1 ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase() : (parts[0] ?? "ST").slice(0, 2).toUpperCase();
+                  return (
+                    <div key={item.id} className="rounded-2xl border border-border/80 bg-card p-4 transition-colors hover:border-primary/30">
+                      <div className="flex items-center gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                          {avatar}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{item.name}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {item.employeeId}
+                            {item.designation !== "—" ? ` · ${item.designation}` : ""}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-sm font-bold tabular-nums text-foreground">{pct}%</span>
+                      </div>
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className={`h-full rounded-full ${pct >= 85 ? "bg-emerald-500" : pct >= 70 ? "bg-amber-500" : "bg-rose-500"}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                        <ReportCount label="Present" value={item.present} tone="emerald" />
+                        <ReportCount label="Absent" value={item.absent} tone="rose" />
+                        <ReportCount label="Half" value={item.halfDay} tone="amber" />
+                        <ReportCount label="Leave" value={item.onLeave} tone="indigo" />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               <PaginationBar
                 page={safeStaffPage}
@@ -239,6 +262,11 @@ export function StaffAttendanceReport() {
 }
 
 function ReportCount({ label, value, tone }: { label: string; value: number; tone: "emerald" | "rose" | "amber" | "indigo" }) {
-  const styles = { emerald: "bg-emerald-50 text-emerald-700", rose: "bg-rose-50 text-rose-700", amber: "bg-amber-50 text-amber-700", indigo: "bg-info/5 text-info" };
-  return <div className={`rounded-lg px-1 py-2 ${styles[tone]}`}><p className="font-bold">{value}</p><p className="text-[10px]">{label}</p></div>;
+  const styles = {
+    emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+    rose: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
+    amber: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+    indigo: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
+  };
+  return <div className={`rounded-lg px-1 py-2 ${styles[tone]}`}><p className="font-bold tabular-nums">{value}</p><p className="text-[10px]">{label}</p></div>;
 }
