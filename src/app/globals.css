@@ -174,64 +174,64 @@
 
 .dark {
   color-scheme: dark;
-  --background: #02080B;
-  --background-soft: #041015;
-  --foreground: #E6FAFC;
+  --background: #070B14;
+  --background-soft: #0B1220;
+  --foreground: #EBF0F9;
 
-  --card: #06151B;
-  --card-foreground: #E6FAFC;
+  --card: #0F1726;
+  --card-foreground: #EBF0F9;
 
-  --popover: #091E26;
-  --popover-foreground: #E6FAFC;
+  --popover: #162033;
+  --popover-foreground: #EBF0F9;
 
-  --primary: #18E2DC;
-  --primary-foreground: #021318;
+  --primary: #7FA2FF;
+  --primary-foreground: #0B1542;
 
-  --secondary: #0B2D36;
-  --secondary-foreground: #8FFAF5;
+  --secondary: #1D2D66;
+  --secondary-foreground: #DCE6FF;
 
-  --muted: #0A2129;
-  --muted-foreground: #89B4BF;
+  --muted: #162033;
+  --muted-foreground: #A6B3C9;
 
-  --accent: #0B3038;
-  --accent-foreground: #5AF5EE;
-  --brand-accent: #18E2DC;
-  --brand-accent-foreground: #021318;
+  --accent: #13383B;
+  --accent-foreground: #5EEAD4;
+  --brand-accent: #5EEAD4;
+  --brand-accent-foreground: #0B1220;
 
-  --destructive: #FB7185;
+  --destructive: #FCA5A5;
 
-  --success: #34D399;
-  --success-soft: #063126;
-  --warning: #FBBF24;
-  --warning-soft: #332107;
-  --info: #38BDF8;
-  --info-soft: #082B3D;
-  --teal: #18E2DC;
-  --teal-soft: #0B3038;
-  --violet: #67E8F9;
-  --violet-soft: #0B2B38;
+  --success: #6EE7B7;
+  --success-soft: #0F352B;
+  --warning: #FCD34D;
+  --warning-soft: #3B280D;
+  --info: #93C5FD;
+  --info-soft: #172B54;
+  --teal: #5EEAD4;
+  --teal-soft: #113537;
+  --violet: #C4B5FD;
+  --violet-soft: #2B1C54;
 
-  --border: #133640;
-  --input: #1F4E5C;
-  --ring: #18E2DC;
+  --border: #2B3952;
+  --input: #4A5A75;
+  --ring: #7FA2FF;
 
-  --chart-1: #18E2DC;
-  --chart-2: #38BDF8;
-  --chart-3: #34D399;
+  --chart-1: #7FA2FF;
+  --chart-2: #2DD4BF;
+  --chart-3: #A78BFA;
   --chart-4: #FBBF24;
-  --chart-5: #A78BFA;
+  --chart-5: #34D399;
 
-  --sidebar: #040E13;
-  --sidebar-foreground: #E6FAFC;
+  --sidebar: #0D1422;
+  --sidebar-foreground: #EBF0F9;
 
-  --sidebar-primary: #18E2DC;
-  --sidebar-primary-foreground: #021318;
+  --sidebar-primary: #7FA2FF;
+  --sidebar-primary-foreground: #0B1542;
 
-  --sidebar-accent: #18E2DC;
-  --sidebar-accent-foreground: #021318;
+  --sidebar-accent: #7FA2FF;
+  --sidebar-accent-foreground: #0B1542;
 
-  --sidebar-border: #12333D;
-  --sidebar-ring: #18E2DC;
+  --sidebar-border: #2B3952;
+  --sidebar-ring: #7FA2FF;
 }
 
 /* School identity is inherited by portals as well as the page itself. */
@@ -263,23 +263,11 @@
 
   :root.dark[data-school-brand],
   :root.dark:has(style[data-school-theme]) {
-    --primary: #18E2DC;
-    --primary-foreground: #021318;
-    --brand-accent: #38BDF8;
-    --brand-accent-foreground: #021318;
-    --secondary: #0B2D36;
-    --secondary-foreground: #8FFAF5;
-    --accent: #0B3038;
-    --accent-foreground: #5AF5EE;
-    --ring: #18E2DC;
-    --chart-1: #18E2DC;
-    --chart-2: #38BDF8;
-    --chart-3: #34D399;
-    --sidebar-primary: #18E2DC;
-    --sidebar-primary-foreground: #021318;
-    --sidebar-accent: #18E2DC;
-    --sidebar-accent-foreground: #021318;
-    --sidebar-ring: #18E2DC;
+    --primary: var(--school-brand-dark);
+    --primary-foreground: #0B1220;
+    --brand-accent: var(--school-accent-dark);
+    --secondary: color-mix(in srgb, var(--primary) 18%, #0B1220);
+    --secondary-foreground: var(--primary);
   }
 }
 
