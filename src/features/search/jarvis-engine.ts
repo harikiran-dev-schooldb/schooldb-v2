@@ -628,7 +628,31 @@ function pickBestVoice(
   );
 }
 
+let activeAudio: HTMLAudioElement | null = null;
+let activeAudioUrl: string | null = null;
+let activeTtsAbort: AbortController | null = null;
+let geminiTtsDisabledUntil = 0;
+
 export function stopJarvisSpeech(): void {
+  activeTtsAbort?.abort();
+  activeTtsAbort = null;
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.src = "";
+    } catch {
+      /* Ignore audio pause errors. */
+    }
+    activeAudio = null;
+  }
+  if (activeAudioUrl) {
+    try {
+      URL.revokeObjectURL(activeAudioUrl);
+    } catch {
+      /* Ignore revoke errors. */
+    }
+    activeAudioUrl = null;
+  }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -637,10 +661,10 @@ export function stopJarvisSpeech(): void {
   }
 }
 
-export function speakJarvisReply(
+function speakWithBrowserFallback(
   text: string,
-  lang: JarvisLang = "en-IN",
-  persona: JarvisVoicePersona = "jarvis",
+  lang: JarvisLang,
+  persona: JarvisVoicePersona,
 ): string | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return null;
   try {
@@ -663,6 +687,71 @@ export function speakJarvisReply(
     /* Ignore synthesis errors on restricted browsers. */
     return null;
   }
+}
+
+export function speakJarvisReply(
+  text: string,
+  lang: JarvisLang = "en-IN",
+  persona: JarvisVoicePersona = "jarvis",
+  schoolSlug?: string,
+): string | null {
+  if (typeof window === "undefined" || !text.trim()) return null;
+  stopJarvisSpeech();
+
+  // Try Gemini Neural TTS first (if not recently known unconfigured), fallback smoothly to browser TTS.
+  if (schoolSlug && Date.now() > geminiTtsDisabledUntil) {
+    const controller = new AbortController();
+    activeTtsAbort = controller;
+    void (async () => {
+      try {
+        const res = await fetch("/api/v1/jarvis/speak", {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-school-slug": schoolSlug,
+            "x-school-pathname": "/api/v1/jarvis/speak",
+            "x-school-method": "POST",
+          },
+          body: JSON.stringify({ text: text.slice(0, 600), persona, lang }),
+        });
+        if (controller.signal.aborted) return;
+        if (res.status === 503) {
+          // Key not configured on server yet — skip remote calls for 5 minutes.
+          geminiTtsDisabledUntil = Date.now() + 5 * 60_000;
+          speakWithBrowserFallback(text, lang, persona);
+          return;
+        }
+        if (!res.ok) {
+          speakWithBrowserFallback(text, lang, persona);
+          return;
+        }
+        const blob = await res.blob();
+        if (controller.signal.aborted) return;
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        activeAudio = audio;
+        activeAudioUrl = url;
+        audio.onended = () => {
+          if (activeAudioUrl === url) {
+            URL.revokeObjectURL(url);
+            activeAudioUrl = null;
+          }
+          if (activeAudio === audio) activeAudio = null;
+        };
+        await audio.play();
+      } catch {
+        if (!controller.signal.aborted) {
+          speakWithBrowserFallback(text, lang, persona);
+        }
+      } finally {
+        if (activeTtsAbort === controller) activeTtsAbort = null;
+      }
+    })();
+    return persona === "jarvis" ? "Gemini Puck" : "Gemini Kore";
+  }
+
+  return speakWithBrowserFallback(text, lang, persona);
 }
 
 /** Detects spoken wake phrases: "Hey SchoolDB" (and variants) or "Hey Jarvis". */

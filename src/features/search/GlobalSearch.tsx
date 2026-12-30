@@ -478,7 +478,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       setJarvisAnswer(answer);
       setJarvisState("ready");
       if (shouldSpeak && speakEnabled) {
-        speakJarvisReply(answer.spokenText, voiceLang, voicePersona);
+        speakJarvisReply(answer.spokenText, voiceLang, voicePersona, schoolSlug);
       }
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -514,6 +514,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
             : `Opening ${intent.title}.`,
           voiceLang,
           voicePersona,
+          schoolSlug,
         );
       }
       if (!intent.requiresConfirm) {
@@ -758,6 +759,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           : "Hi, I'm SchoolDB. Ready to help.",
         voiceLang,
         next,
+        schoolSlug,
       );
     }
   }
@@ -1065,7 +1067,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   <div className="flex items-start gap-3">
                     <button
                       type="button"
-                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona)}
+                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona, schoolSlug)}
                       title="Replay spoken answer"
                       className="shrink-0 rounded-full transition-transform hover:scale-105"
                     >
@@ -1097,7 +1099,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona)}
+                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona, schoolSlug)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 hover:bg-white/15"
                     >
                       <Volume2 className="size-3.5" /> Speak again
@@ -1389,7 +1391,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       if (listening) {
                         stopVoiceSearch();
                       } else if (jarvisAnswer) {
-                        speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona);
+                        speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona, schoolSlug);
                       } else {
                         toggleVoiceSearch();
                       }
@@ -1403,8 +1405,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                     }
                     className="pointer-events-auto group relative flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
                     style={{
-                      width: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(76vw, 420px)",
-                      height: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(76vw, 420px)",
+                      width: jarvisAnswer || pendingCommand ? "min(56vw, 280px)" : "min(76vw, 420px)",
+                      height: jarvisAnswer || pendingCommand ? "min(56vw, 280px)" : "min(76vw, 420px)",
                       transition: "width 280ms ease, height 280ms ease",
                     }}
                   >
@@ -1412,21 +1414,21 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       state={jarvisState}
                       floating
                       audioLevel={audioLevel}
-                      size={jarvisAnswer || pendingCommand ? 310 : 420}
+                      size={jarvisAnswer || pendingCommand ? 280 : 420}
                       className="size-full"
                     />
                   </button>
 
                   {/* Live transcript / Answer / Confirm / Error HUD */}
                   {jarvisAnswer ? (
-                    <div className="pointer-events-auto w-full max-w-lg rounded-2xl border border-emerald-400/30 bg-[#021a14]/82 p-4 text-left shadow-[0_0_40px_rgba(16,185,129,0.14)] backdrop-blur-xl">
+                    <div className="pointer-events-auto max-h-[42dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-emerald-400/30 bg-[#021a14]/88 p-3.5 text-left shadow-[0_0_40px_rgba(16,185,129,0.14)] backdrop-blur-xl sm:p-4">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
                           {jarvisAnswer.title}
                         </p>
                         <button
                           type="button"
-                          onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona)}
+                          onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona, schoolSlug)}
                           className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-white/5 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-100 hover:bg-emerald-400/15"
                         >
                           <Volume2 className="size-3" /> Speak again
@@ -1530,9 +1532,9 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   )}
                 </div>
 
-                {/* Single clean centered floating dock */}
-                <div className="relative z-10 flex w-full flex-col items-center gap-2">
-                  <div className="pointer-events-auto inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-cyan-400/28 bg-[#021216]/85 px-3 py-1.5 shadow-2xl backdrop-blur-xl">
+                {/* Single clean centered floating dock (mobile-friendly rounded-3xl when wrapped) */}
+                <div className="relative z-10 flex w-full flex-col items-center gap-2 pb-[env(safe-area-inset-bottom)]">
+                  <div className="pointer-events-auto inline-flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-3xl border border-cyan-400/28 bg-[#021216]/88 px-3 py-1.5 shadow-2xl backdrop-blur-xl sm:rounded-full">
                     {jarvisSuggestions.map((item) => (
                       <button
                         key={item.id}
@@ -1573,7 +1575,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   </div>
 
                   {/* Secondary compact control pill: Language · Voice · Mute · Menu · Close */}
-                  <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-cyan-400/22 bg-[#021216]/82 px-2 py-1 shadow-xl backdrop-blur-xl">
+                  <div className="pointer-events-auto inline-flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1 rounded-3xl border border-cyan-400/22 bg-[#021216]/85 px-2.5 py-1 shadow-xl backdrop-blur-xl sm:gap-1.5 sm:rounded-full sm:px-2">
                     <div className="inline-flex items-center gap-0.5 pr-1">
                       {JARVIS_LANG_OPTIONS.map((option) => (
                         <button
