@@ -8,6 +8,18 @@ export async function findSetupAcademicYears(schoolId: string) {
   });
 }
 
+export async function findSetupGoLiveCounts(schoolId: string) {
+  return Promise.all([
+    prisma.student.count({ where: { schoolId, status: "ACTIVE" } }).catch(() => 0),
+    prisma.communicationTemplate
+      .count({ where: { OR: [{ schoolId }, { schoolId: null }] } })
+      .catch(() => 0),
+    prisma.schoolPrivacyPolicy
+      .findUnique({ where: { schoolId }, select: { schoolId: true } })
+      .catch(() => null),
+  ]);
+}
+
 export async function findSetupCoverageCounts(params: {
   schoolId: string;
   yearId?: string;

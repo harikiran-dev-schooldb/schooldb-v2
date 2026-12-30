@@ -36,6 +36,7 @@ import {
   COMMUNICATION_LANGUAGES,
   TEMPLATE_VARIABLES,
 } from "./constants";
+import { StarterTemplatesGallery } from "./StarterTemplatesGallery";
 
 type OverviewPayload = {
   permissions: string[];
@@ -881,7 +882,19 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
 
       {/* TEMPLATES */}
       {activeTab === "templates" ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          <StarterTemplatesGallery
+            language={tplLang}
+            onLoadPreset={(preset) => {
+              setTplCode(preset.code);
+              setTplName(preset.name);
+              setTplSubject(preset.subject);
+              setTplBody(preset.bodyText);
+              toast.success(`Loaded “${preset.name}” into the builder.`);
+            }}
+            onInstalled={loadOverview}
+          />
+          <div className="grid gap-4 lg:grid-cols-2">
           <Card className="premium-card rounded-2xl">
             <CardHeader className="border-b border-border/70 px-5 py-3.5">
               <CardTitle className="text-base font-bold">
@@ -985,6 +998,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
               </div>
             </CardContent>
           </Card>
+          </div>
         </div>
       ) : null}
 

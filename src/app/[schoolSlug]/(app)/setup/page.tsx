@@ -43,8 +43,20 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
   const canBuildTimetable = canOpen("timetable");
   const classCoverageVisible = canManageSections || canMapSubjects || canAllocateTeachers || canBuildTimetable;
 
-  const { years, activeYear, year, syllabi, subjects, periods, teachers, plans, classes } =
-    await getSchoolSetupPageData({
+  const {
+    years,
+    activeYear,
+    year,
+    syllabi,
+    subjects,
+    periods,
+    teachers,
+    plans,
+    classes,
+    students,
+    templates,
+    privacyConfigured,
+  } = await getSchoolSetupPageData({
       schoolId,
       requestedYearId,
       canOpenStructure: canOpen("setup/academic-structure"),
@@ -107,6 +119,22 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
       label: "Fee plans", route: "fees/plans", ready: plans > 0,
       detail: year ? `${plans} active ${plans === 1 ? "plan" : "plans"} in ${year.name}` : "Choose an academic year",
     },
+    {
+      label: "School branding & logo", route: "settings", ready: Boolean(member.school.logo),
+      detail: member.school.logo ? "School logo uploaded" : "Upload your school logo and colors",
+    },
+    {
+      label: "Students enrolled", route: "students", ready: students > 0,
+      detail: `${students} active ${students === 1 ? "student" : "students"}`,
+    },
+    {
+      label: "Communication templates", route: "communications", ready: templates > 0,
+      detail: templates > 0 ? `${templates} saved ${templates === 1 ? "template" : "templates"}` : "Install WhatsApp/Email starter templates",
+    },
+    {
+      label: "Privacy & encryption policy", route: "privacy-security", ready: privacyConfigured,
+      detail: privacyConfigured ? "Privacy policy configured" : "Review contact privacy & staff access rules",
+    },
   ].filter((check) => canOpen(check.route));
   const completed = checks.filter((check) => check.ready).length;
 
@@ -164,7 +192,7 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
 
       {canOpen("bulk-operations")&&<Card className="premium-card overflow-hidden rounded-3xl border-border/70"><CardContent className="p-0"><div className="flex items-start gap-3 border-b border-border/60 bg-card p-5 sm:p-6"><div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><UploadCloud className="size-5"/></div><div><h2 className="font-bold">Bring an existing school into SchoolDB</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Work in dependency order. Download templates, validate a small batch, compare counts and confirm before importing more records. Never upload a real school file to a demo workspace.</p></div></div><div className="grid gap-2.5 p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-3">{[["bulk-operations/classes","1 · Classes and sections"],["bulk-operations/subjects","2 · Subjects"],["bulk-operations/teachers","3 · Teachers"],["bulk-operations/students","4 · Student records"],["bulk-operations/fee-plans","5 · Fee plans"],["bulk-operations/fee-assignments","6 · Fee assignments"],["bulk-operations/admin/parent-links","7 · Verified parent links"]].filter(([route])=>canOpen(route)).map(([route,label])=><Link key={route} href={linkTo(route)} className="group flex items-center justify-between rounded-xl border border-border/80 bg-card p-3.5 text-sm font-semibold shadow-xs transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"><span>{label}</span><ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary"/></Link>)}</div></CardContent></Card>}
       {checks.length > 0 && (
-        <section aria-labelledby="setup-checks-heading"><div className="mb-3 flex items-center gap-3"><div className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><ListChecks className="size-4"/></div><div><h2 id="setup-checks-heading" className="font-bold">Setup checklist</h2><p className="text-xs text-muted-foreground">Open any item to complete or review its configuration.</p></div></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <section aria-labelledby="setup-checks-heading"><div className="mb-3 flex items-center gap-3"><div className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><ListChecks className="size-4"/></div><div><h2 id="setup-checks-heading" className="font-bold">Go-live checklist</h2><p className="text-xs text-muted-foreground">Complete academic setup, branding, students, templates, and privacy rules before going live.</p></div></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {checks.map((check) => (
             <Link
               key={check.route}

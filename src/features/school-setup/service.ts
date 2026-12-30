@@ -1,4 +1,8 @@
-import { findSetupAcademicYears, findSetupCoverageCounts } from "./repository";
+import {
+  findSetupAcademicYears,
+  findSetupCoverageCounts,
+  findSetupGoLiveCounts,
+} from "./repository";
 
 export async function getSchoolSetupPageData(params: {
   schoolId: string;
@@ -17,20 +21,36 @@ export async function getSchoolSetupPageData(params: {
   const activeYear = years.find((year) => year.active);
   const year = years.find((item) => item.id === params.requestedYearId) ?? activeYear;
 
-  const [syllabi, subjects, periods, teachers, plans, classes] =
-    await findSetupCoverageCounts({
-      schoolId: params.schoolId,
-      yearId: year?.id,
-      canOpenStructure: params.canOpenStructure,
-      canOpenSubjects: params.canOpenSubjects,
-      canOpenPeriods: params.canOpenPeriods,
-      canOpenTeachers: params.canOpenTeachers,
-      canOpenFeePlans: params.canOpenFeePlans,
-      canLoadClasses: params.canLoadClasses,
-      canMapSubjects: params.canMapSubjects,
-      canAllocateTeachers: params.canAllocateTeachers,
-      canBuildTimetable: params.canBuildTimetable,
-    });
+  const [[syllabi, subjects, periods, teachers, plans, classes], [students, templates, privacyPolicy]] =
+    await Promise.all([
+      findSetupCoverageCounts({
+        schoolId: params.schoolId,
+        yearId: year?.id,
+        canOpenStructure: params.canOpenStructure,
+        canOpenSubjects: params.canOpenSubjects,
+        canOpenPeriods: params.canOpenPeriods,
+        canOpenTeachers: params.canOpenTeachers,
+        canOpenFeePlans: params.canOpenFeePlans,
+        canLoadClasses: params.canLoadClasses,
+        canMapSubjects: params.canMapSubjects,
+        canAllocateTeachers: params.canAllocateTeachers,
+        canBuildTimetable: params.canBuildTimetable,
+      }),
+      findSetupGoLiveCounts(params.schoolId),
+    ]);
 
-  return { years, activeYear, year, syllabi, subjects, periods, teachers, plans, classes };
+  return {
+    years,
+    activeYear,
+    year,
+    syllabi,
+    subjects,
+    periods,
+    teachers,
+    plans,
+    classes,
+    students,
+    templates,
+    privacyConfigured: Boolean(privacyPolicy),
+  };
 }
