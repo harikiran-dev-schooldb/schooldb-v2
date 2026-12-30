@@ -54,6 +54,7 @@ import {
   parseJarvisIntent,
   playJarvisWakeChime,
   runJarvisAnswer,
+  runJarvisCopilotAsk,
   speakJarvisReply,
   stopJarvisSpeech,
   type JarvisAnswerResult,
@@ -473,7 +474,17 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setJarvisState("thinking");
 
     try {
-      const answer = await runJarvisAnswer(topic, schoolSlug, allowed, controller.signal);
+      const answer =
+        topic === "morning_briefing" || topic === "copilot"
+          ? await runJarvisCopilotAsk({
+              question: promptText,
+              mode: topic === "morning_briefing" ? "briefing" : "ask",
+              schoolSlug,
+              lang: voiceLang,
+              persona: voicePersona,
+              signal: controller.signal,
+            })
+          : await runJarvisAnswer(topic, schoolSlug, allowed, controller.signal);
       if (controller.signal.aborted) return;
       setJarvisAnswer(answer);
       setJarvisState("ready");

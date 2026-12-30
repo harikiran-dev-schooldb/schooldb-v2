@@ -7,6 +7,8 @@ export const JARVIS_LANG_OPTIONS: Array<{ code: JarvisLang; label: string; name:
 ];
 
 export type JarvisAnswerTopic =
+  | "morning_briefing"
+  | "copilot"
   | "attendance_today"
   | "fees_summary"
   | "privacy_pending"
@@ -172,6 +174,13 @@ export function parseJarvisIntent(
   const q = cleanText(rawQuery);
   if (!q) return { kind: "search", searchText: "", query: rawQuery };
 
+  // 0. Morning Briefing (routes to Gemini Copilot briefing mode)
+  if (
+    /\b(morning briefing|daily briefing|executive briefing|brief me|today'?s briefing|school briefing|give me (?:a |my )?brief)\b/.test(q)
+  ) {
+    return { kind: "answer", topic: "morning_briefing", query: rawQuery };
+  }
+
   // 1. Live answer intents (checked before generic navigation so questions get answered first)
   if (
     (/\bprivacy\b/.test(q) || /\bcontact\b/.test(q) || /\baccess\b/.test(q) || /\breveal\b/.test(q)) &&
@@ -259,11 +268,22 @@ export function parseJarvisIntent(
     return { kind: "search", searchText: searchMatch[1].trim(), query: rawQuery };
   }
 
+  // 5. Open-ended natural questions go to Gemini AI Copilot
+  const looksLikeQuestion =
+    rawQuery.trim().endsWith("?") ||
+    /^(?:which|what|whats|why|how|when|where|compare|summarize|summarise|explain|tell me|give me|list|analyze|analyse|focus)\b/.test(q);
+  if (looksLikeQuestion && q.split(" ").length >= 3) {
+    return { kind: "answer", topic: "copilot", query: rawQuery };
+  }
+
   return { kind: "search", searchText: rawQuery.trim(), query: rawQuery };
 }
 
 export function getJarvisSuggestions(allowedRoutes: Set<string>): JarvisSuggestion[] {
   const list: JarvisSuggestion[] = [];
+  if (allowedRoutes.has("dashboard")) {
+    list.push({ id: "brief", label: "Morning Briefing", prompt: "Give me my morning briefing", topic: "morning_briefing" });
+  }
   if (allowedRoutes.has("attendance") || allowedRoutes.has("attendance/dashboard")) {
     list.push({ id: "att", label: "Attendance today", prompt: "How is attendance today?", topic: "attendance_today" });
   }
@@ -287,6 +307,56 @@ export function getJarvisSuggestions(allowedRoutes: Set<string>): JarvisSuggesti
     list.push({ id: "ov", label: "School overview", prompt: "How many students total?", topic: "school_overview" });
   }
   return list.slice(0, 4);
+}
+
+export async function runJarvisCopilotAsk(params: {
+  question: string;
+  mode: "ask" | "briefing";
+  schoolSlug: string;
+  lang: JarvisLang;
+  persona: JarvisVoicePersona;
+  signal?: AbortSignal;
+}): Promise<JarvisAnswerResult> {
+  const response = await fetch("/api/v1/jarvis/ask", {
+    method: "POST",
+    signal: params.signal,
+    headers: {
+      "Content-Type": "application/json",
+      "x-school-slug": params.schoolSlug,
+      "x-school-pathname": "/api/v1/jarvis/ask",
+      "x-school-method": "POST",
+    },
+    body: JSON.stringify({
+      question: params.question.slice(0, 400),
+      mode: params.mode,
+      lang: params.lang,
+      persona: params.persona,
+      schoolSlug: params.schoolSlug,
+    }),
+  });
+  const payload = (await response.json().catch(() => ({}))) as {
+    title?: string;
+    headline?: string;
+    subtitle?: string;
+    spokenText?: string;
+    metrics?: JarvisMetric[];
+    href?: string;
+    ctaLabel?: string;
+    error?: string;
+  };
+  if (!response.ok || !payload.headline || !payload.spokenText) {
+    throw new Error(payload.error || "Could not get an answer from SchoolDB Copilot.");
+  }
+  return {
+    topic: params.mode === "briefing" ? "morning_briefing" : "copilot",
+    title: payload.title || (params.mode === "briefing" ? "Morning Briefing" : "SchoolDB Copilot"),
+    headline: payload.headline,
+    subtitle: payload.subtitle || "",
+    spokenText: payload.spokenText,
+    metrics: Array.isArray(payload.metrics) ? payload.metrics.slice(0, 4) : [],
+    href: payload.href,
+    ctaLabel: payload.ctaLabel,
+  };
 }
 
 type DashboardPayload = {
