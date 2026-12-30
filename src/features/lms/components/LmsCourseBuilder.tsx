@@ -1440,7 +1440,7 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                       e.target.value as "ARTICLE" | "VIDEO" | "RESOURCE",
                     )
                   }
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="VIDEO">Video lesson</option>
                   <option value="ARTICLE">Study notes / Article</option>
@@ -1777,7 +1777,7 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                       e.target.value as "SINGLE_CHOICE" | "TRUE_FALSE",
                     )
                   }
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="SINGLE_CHOICE">Multiple choice (MCQ)</option>
                   <option value="TRUE_FALSE">True / False</option>
@@ -2132,7 +2132,7 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                               },
                             }))
                           }
-                          className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
+                          className="h-9 w-full appearance-none rounded-md border border-input bg-card px-2.5 pr-8 text-sm text-foreground"
                         >
                           <option value="GRADED">Graded</option>
                           <option value="RETURNED">Returned</option>
@@ -2236,7 +2236,7 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                   id="ai-mcq-lesson"
                   value={aiLessonId}
                   onChange={(e) => setAiLessonId(e.target.value)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="">None</option>
                   {(course?.modules ?? []).flatMap((mod) =>
@@ -2298,7 +2298,7 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                   id="ai-mcq-difficulty"
                   value={aiDifficulty}
                   onChange={(e) => setAiDifficulty(e.target.value as "EASY" | "MEDIUM" | "HARD")}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="EASY">Easy</option>
                   <option value="MEDIUM">Medium</option>
@@ -2313,7 +2313,7 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                   onChange={(e) =>
                     setAiQuestionType(e.target.value as "SINGLE_CHOICE" | "TRUE_FALSE" | "MIXED")
                   }
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="SINGLE_CHOICE">Single Choice</option>
                   <option value="TRUE_FALSE">True / False</option>

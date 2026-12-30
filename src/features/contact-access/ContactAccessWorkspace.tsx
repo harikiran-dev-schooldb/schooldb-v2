@@ -17,7 +17,7 @@ type Grant = Selection & { id: string; name: string; role: string; state: string
 type Event = { id: string; actorName: string; actorRole: string; studentId: string | null; classId: string | null; sectionId: string | null; field: string | null; reason: string | null; action: string; decisionCode: string; createdAt: string; sessionFingerprint: string | null; deviceFingerprint: string | null };
 type StaffAccess = { id: string; name: string; role: string; enabled: boolean; canRequest: boolean };
 type Workspace = { staffPage?: { page: number; search: string; hasMore: boolean }; requestsEnabled: boolean; staff: StaffAccess[]; enabled: true; isPrincipal: boolean; role: string; schoolId: string; requests: RequestRow[]; grants: Grant[]; classes: ClassRow[]; events: Event[]; alerts: { actor: string; type: string; count: number }[]; refreshedAt: string };
-const control = "min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm";
+const control = "min-h-10 w-full appearance-none rounded-lg border border-input bg-card px-3 pr-9 py-2 text-sm text-foreground";
 const formatTime = (value: string) => new Date(value).toLocaleString();
 const expiryLabel = (value: string | null) => value === null ? "Never expires" : "Expires " + formatTime(value);
 const scopeText = (scope: Scope) => scope === "ASSIGNED_CLASSES" ? "Current assigned classes" : scope === "SCHOOL_WIDE" ? "School-wide" : "Selected classes / sections";

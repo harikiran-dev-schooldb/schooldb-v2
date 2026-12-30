@@ -269,7 +269,7 @@ export function SchoolRouteAccessManager({ targetSchoolId, schoolSlug, embedded 
                     });
                   }
                 }}
-                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+                className="h-11 w-full appearance-none rounded-xl border border-input bg-card px-3 pr-9 text-sm text-foreground outline-none focus:border-primary"
               >
                 {schools.map((school) => (
                   <option key={school.id} value={school.id}>

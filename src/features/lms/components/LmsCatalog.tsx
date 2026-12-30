@@ -465,7 +465,7 @@ export function LmsCatalog() {
                   value={sectionId}
                   onChange={(e) => setSectionId(e.target.value)}
                   disabled={!classId}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground disabled:opacity-50"
                 >
                   <option value="">All sections</option>
                   {selectedClassSections.map((sec) => (
@@ -484,7 +484,7 @@ export function LmsCatalog() {
                   id="lms-course-subject"
                   value={subjectId}
                   onChange={(e) => setSubjectId(e.target.value)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="">General / Unassigned</option>
                   {(options?.subjects ?? []).map((sub) => (
@@ -501,7 +501,7 @@ export function LmsCatalog() {
                   id="lms-course-teacher"
                   value={teacherId}
                   onChange={(e) => setTeacherId(e.target.value)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="">Assign automatically / none</option>
                   {(options?.teachers ?? []).map((t) => (
@@ -520,7 +520,7 @@ export function LmsCatalog() {
                   id="lms-course-year"
                   value={academicYearId}
                   onChange={(e) => setAcademicYearId(e.target.value)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   {(options?.academicYears ?? []).map((y) => (
                     <option key={y.id} value={y.id}>
@@ -539,7 +539,7 @@ export function LmsCatalog() {
                   onChange={(e) =>
                     setStatus(e.target.value as "DRAFT" | "PUBLISHED")
                   }
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 text-sm text-foreground"
                 >
                   <option value="DRAFT">Draft (hidden from students)</option>
                   <option value="PUBLISHED">Published (visible to students)</option>
