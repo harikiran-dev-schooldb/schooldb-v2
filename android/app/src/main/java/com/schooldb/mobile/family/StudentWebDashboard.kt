@@ -172,7 +172,7 @@ internal fun StudentWebDashboard(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // 1. Flagship Executive Student Hero with Live Animated Attendance Ring
+            // 1. Flagship Executive Student Hero with Ambient Sheen & Concentric Goal Rings
             item("student-hero") {
                 StudentWelcomeCard(
                     student = student,
@@ -184,6 +184,19 @@ internal fun StudentWebDashboard(
                         onOpen(dest)
                     },
                 )
+            }
+
+            // 1b. Real Weekly Attendance Dots Strip (M–S) when records are loaded
+            val weekRecords = details?.attendance?.records.orEmpty()
+            if (weekRecords.isNotEmpty()) {
+                item("student-week-strip") {
+                    StudentWeeklyAttendanceStrip(
+                        records = weekRecords,
+                        today = today,
+                        isLight = isLight,
+                        onOpen = { onOpen(StudentHomeDestination.ATTENDANCE) },
+                    )
+                }
             }
 
             // Refresh indicator bar
@@ -612,184 +625,313 @@ private fun StudentWelcomeCard(
     )
     val heroFg = if (isLight) colors.onPrimary else colors.onSurface
     val heroSubtle = heroFg.copy(alpha = 0.78f)
-    val rawPct = ((student.attendancePercentage ?: 0.0).coerceIn(0.0, 100.0) / 100.0).toFloat()
+    val attendPct = ((student.attendancePercentage ?: 0.0).coerceIn(0.0, 100.0) / 100.0).toFloat()
+    val scorePct = ((latestResultPct ?: 0.0).coerceIn(0.0, 100.0) / 100.0).toFloat()
+    // Homework completion proxy: 0 due = 100%, scales smoothly down as due items rise
+    val hwPct = (1f - (student.pendingHomeworkCount.coerceIn(0, 10) / 12f)).coerceIn(0.18f, 1f)
     var animateIn by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { animateIn = true }
-    val ringProgress by animateFloatAsState(
-        targetValue = if (animateIn) rawPct else 0f,
+    val ring1 by animateFloatAsState(
+        targetValue = if (animateIn) attendPct else 0f,
         animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-        label = "studentAttendanceRing",
+        label = "ringAttend",
+    )
+    val ring2 by animateFloatAsState(
+        targetValue = if (animateIn) hwPct else 0f,
+        animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+        label = "ringHomework",
+    )
+    val ring3 by animateFloatAsState(
+        targetValue = if (animateIn) scorePct else 0f,
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+        label = "ringScore",
     )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
         color = Color.Transparent,
-        shadowElevation = if (isLight) 5.dp else 0.dp,
+        border = BorderStroke(1.dp, heroFg.copy(alpha = if (isLight) 0.22f else 0.14f)),
+        shadowElevation = if (isLight) 6.dp else 0.dp,
     ) {
-        Column(
-            Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(heroGradient),
         ) {
-            // Greeting + Avatar + Animated Attendance Ring
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // Subtle ambient radial sheen for premium depth
+            Canvas(Modifier.matchParentSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = if (isLight) 0.18f else 0.09f), Color.Transparent),
+                        center = Offset(size.width * 0.90f, size.height * 0.12f),
+                        radius = size.width * 0.58f,
+                    ),
+                    radius = size.width * 0.58f,
+                    center = Offset(size.width * 0.90f, size.height * 0.12f),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF5EEAD4).copy(alpha = if (isLight) 0.14f else 0.07f), Color.Transparent),
+                        center = Offset(size.width * 0.10f, size.height * 0.92f),
+                        radius = size.width * 0.48f,
+                    ),
+                    radius = size.width * 0.48f,
+                    center = Offset(size.width * 0.10f, size.height * 0.92f),
+                )
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(15.dp),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = heroFg.copy(alpha = 0.16f),
-                    border = BorderStroke(1.5.dp, heroFg.copy(alpha = 0.35f)),
+                // Greeting + Avatar + Concentric Triple Rings
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    StudentAvatar(student.fullName, student.imageUrl, size = 50.dp)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        "${studentGreeting(now.hour)} · ${now.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = heroSubtle,
-                    )
-                    Text(
-                        student.fullName,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = heroFg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    FlowRow(
-                        modifier = Modifier.padding(top = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Surface(
+                        shape = CircleShape,
+                        color = heroFg.copy(alpha = 0.16f),
+                        border = BorderStroke(1.5.dp, heroFg.copy(alpha = 0.35f)),
                     ) {
-                        val enrollment = listOfNotNull(student.className, student.sectionName)
-                            .filter(String::isNotBlank).joinToString(" · ")
-                        if (enrollment.isNotEmpty()) {
-                            Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.16f)) {
-                                Text(enrollment, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = heroFg)
+                        StudentAvatar(student.fullName, student.imageUrl, size = 48.dp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "${studentGreeting(now.hour)} · ${now.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = heroSubtle,
+                        )
+                        Text(
+                            student.fullName,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = heroFg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        FlowRow(
+                            modifier = Modifier.padding(top = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            val enrollment = listOfNotNull(student.className, student.sectionName)
+                                .filter(String::isNotBlank).joinToString(" · ")
+                            if (enrollment.isNotEmpty()) {
+                                Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.16f)) {
+                                    Text(enrollment, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = heroFg)
+                                }
                             }
-                        }
-                        student.rollNo?.let {
-                            Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.14f)) {
-                                Text("Roll $it", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = heroFg)
+                            student.rollNo?.let {
+                                Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.14f)) {
+                                    Text("Roll $it", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = heroFg)
+                                }
                             }
                         }
                     }
-                }
-                // Live Animated Attendance Ring
-                Box(
-                    modifier = Modifier.size(64.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val strokeWidth = 6.dp.toPx()
-                        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                        val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
-                        drawArc(
-                            color = heroFg.copy(alpha = 0.22f),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                        )
-                        drawArc(
-                            color = if (rawPct >= 0.75f) Color(0xFF6EE7B7) else Color(0xFFFDE68A),
-                            startAngle = -90f,
-                            sweepAngle = ringProgress * 360f,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Concentric 3-Metric Glow Rings
+                    Box(
+                        modifier = Modifier.size(74.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val outerW = 5.5.dp.toPx()
+                            val midW = 4.8.dp.toPx()
+                            val innerW = 4.2.dp.toPx()
+                            fun ring(inset: Float, strokeW: Float, pct: Float, activeColor: Color) {
+                                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                                val topLeft = Offset(inset, inset)
+                                drawArc(
+                                    color = heroFg.copy(alpha = 0.16f),
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = Stroke(width = strokeW, cap = StrokeCap.Round),
+                                )
+                                drawArc(
+                                    color = activeColor,
+                                    startAngle = -90f,
+                                    sweepAngle = pct * 360f,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = Stroke(width = strokeW, cap = StrokeCap.Round),
+                                )
+                            }
+                            ring(outerW / 2f, outerW, ring1, if (attendPct >= 0.75f) Color(0xFF6EE7B7) else Color(0xFFFDE68A))
+                            ring(outerW + midW / 2f + 3.dp.toPx(), midW, ring2, Color(0xFFA5B4FC))
+                            ring(outerW + midW + innerW / 2f + 6.dp.toPx(), innerW, ring3, Color(0xFFFCD34D))
+                        }
                         Text(
                             student.attendancePercentage?.let { "${it.toInt()}%" } ?: "—",
-                            fontSize = 13.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = heroFg,
                         )
-                        Text(
-                            "ATTEND",
-                            fontSize = 7.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.4.sp,
-                            color = heroSubtle,
-                        )
+                    }
+                }
+
+                // Frosted Ring Legend / Pulse Strip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(heroFg.copy(alpha = 0.12f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF6EE7B7)))
+                        Text(studentPercent(student.attendancePercentage), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = heroFg)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFA5B4FC)))
+                        Text("${student.pendingHomeworkCount} due", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = heroFg)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFFCD34D)))
+                        Text(studentPercent(latestResultPct), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = heroFg)
+                    }
+                }
+
+                // Dual Action Pill CTAs
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Surface(
+                        onClick = { onOpen(StudentHomeDestination.HOMEWORK) },
+                        modifier = Modifier.weight(1f),
+                        shape = CircleShape,
+                        color = heroFg,
+                    ) {
+                        Row(
+                            Modifier.padding(vertical = 11.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "Homework",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isLight) colors.primary else colors.surface,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = if (isLight) colors.primary else colors.surface,
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = { onOpen(StudentHomeDestination.TIMETABLE) },
+                        modifier = Modifier.weight(1f),
+                        shape = CircleShape,
+                        color = heroFg.copy(alpha = 0.16f),
+                    ) {
+                        Box(Modifier.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                "Timetable",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = heroFg,
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+}
 
-            // Frosted Quick Pulse Strip
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(heroFg.copy(alpha = 0.12f))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("Homework", fontSize = 10.sp, color = heroSubtle)
-                    Text("${student.pendingHomeworkCount} due", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = heroFg)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("Next exam", fontSize = 10.sp, color = heroSubtle)
-                    Text(nextExam?.let { dayLabel(it.startDate) } ?: "None", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = heroFg)
-                }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("Latest score", fontSize = 10.sp, color = heroSubtle)
-                    Text(studentPercent(latestResultPct), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = heroFg)
-                }
+@Composable
+private fun StudentWeeklyAttendanceStrip(
+    records: List<FamilyAttendanceRecord>,
+    today: LocalDate,
+    isLight: Boolean,
+    onOpen: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val weekDays = (0..5).map { monday.plusDays(it.toLong()) }
+    val statusByDay = remember(records, monday) {
+        records.mapNotNull { rec ->
+            runCatching { LocalDate.parse(rec.date.take(10)) }.getOrNull()?.let { it to rec.status.uppercase(Locale.ROOT) }
+        }.groupBy({ it.first }, { it.second })
+    }
+    val presentCount = weekDays.count { day -> statusByDay[day]?.any { it == "PRESENT" } == true }
+    val recordedCount = weekDays.count { day -> !statusByDay[day].isNullOrEmpty() }
+    val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+    val rose = if (isLight) Color(0xFFE11D48) else Color(0xFFFB7185)
+    val amber = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surface,
+        border = BorderStroke(0.75.dp, colors.outlineVariant.copy(alpha = if (isLight) 0.85f else 0.9f)),
+        shadowElevation = if (isLight) 1.dp else 0.dp,
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("This week", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    if (recordedCount > 0) "$presentCount / $recordedCount present" else "No records yet",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = if (recordedCount > 0) emerald else colors.onSurfaceVariant,
+                )
             }
-
-            // Dual Action Pill CTAs
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Surface(
-                    onClick = { onOpen(StudentHomeDestination.HOMEWORK) },
-                    modifier = Modifier.weight(1f),
-                    shape = CircleShape,
-                    color = heroFg,
-                ) {
-                    Row(
-                        Modifier.padding(vertical = 11.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                weekDays.forEach { day ->
+                    val statuses = statusByDay[day].orEmpty()
+                    val isToday = day == today
+                    val dotColor = when {
+                        "ABSENT" in statuses -> rose
+                        "LATE" in statuses || "LEAVE" in statuses -> amber
+                        "PRESENT" in statuses -> emerald
+                        else -> colors.outlineVariant
+                    }
+                    val bgColor = when {
+                        isToday -> colors.primary
+                        "ABSENT" in statuses -> rose.copy(alpha = if (isLight) 0.12f else 0.22f)
+                        "LATE" in statuses || "LEAVE" in statuses -> amber.copy(alpha = if (isLight) 0.12f else 0.22f)
+                        "PRESENT" in statuses -> emerald.copy(alpha = if (isLight) 0.12f else 0.22f)
+                        else -> colors.surfaceContainerLow
+                    }
+                    val labelColor = when {
+                        isToday -> colors.onPrimary
+                        statuses.isNotEmpty() -> dotColor
+                        else -> colors.onSurfaceVariant
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(bgColor)
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            "Homework",
-                            style = MaterialTheme.typography.labelLarge,
+                            day.dayOfWeek.name.take(1),
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (isLight) colors.primary else colors.surface,
+                            color = labelColor,
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = if (isLight) colors.primary else colors.surface,
-                        )
-                    }
-                }
-                Surface(
-                    onClick = { onOpen(StudentHomeDestination.TIMETABLE) },
-                    modifier = Modifier.weight(1f),
-                    shape = CircleShape,
-                    color = heroFg.copy(alpha = 0.16f),
-                ) {
-                    Box(Modifier.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            "Timetable",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = heroFg,
+                        Box(
+                            Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (isToday && statuses.isEmpty()) colors.onPrimary.copy(alpha = 0.7f) else if (isToday) colors.onPrimary else dotColor),
                         )
                     }
                 }

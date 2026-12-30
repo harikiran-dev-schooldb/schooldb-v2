@@ -161,15 +161,36 @@ internal fun AdminHomeTab(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 color = Color.Transparent,
-                shadowElevation = if (isLight) 4.dp else 0.dp,
+                border = BorderStroke(1.dp, heroFg.copy(alpha = if (isLight) 0.20f else 0.12f)),
+                shadowElevation = if (isLight) 5.dp else 0.dp,
             ) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(heroGradient)
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
+                Box(Modifier.fillMaxWidth().background(heroGradient)) {
+                    androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color.White.copy(alpha = if (isLight) 0.18f else 0.08f), Color.Transparent),
+                                center = androidx.compose.ui.geometry.Offset(size.width * 0.90f, size.height * 0.12f),
+                                radius = size.width * 0.56f,
+                            ),
+                            radius = size.width * 0.56f,
+                            center = androidx.compose.ui.geometry.Offset(size.width * 0.90f, size.height * 0.12f),
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xFF5EEAD4).copy(alpha = if (isLight) 0.14f else 0.07f), Color.Transparent),
+                                center = androidx.compose.ui.geometry.Offset(size.width * 0.10f, size.height * 0.92f),
+                                radius = size.width * 0.45f,
+                            ),
+                            radius = size.width * 0.45f,
+                            center = androidx.compose.ui.geometry.Offset(size.width * 0.10f, size.height * 0.92f),
+                        )
+                    }
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -335,6 +356,7 @@ internal fun AdminHomeTab(
                             style = MaterialTheme.typography.bodySmall,
                             color = heroFg,
                         )
+                    }
                     }
                 }
             }
