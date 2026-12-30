@@ -238,59 +238,42 @@ internal fun AdminReportsTab(
         if (reportSection == "Overview") {
             item {
                 val colors = MaterialTheme.colorScheme
-                val heroGradient = Brush.linearGradient(
-                    if (isLight) {
-                        listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
-                    } else {
-                        listOf(
-                            androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                            androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                        )
-                    },
-                )
-                val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-                val heroSubtle = heroFg.copy(alpha = 0.78f)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color.Transparent,
-                    shadowElevation = if (isLight) 4.dp else 0.dp,
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surface,
+                    border = BorderStroke(0.5.dp, colors.outlineVariant),
+                    shadowElevation = 0.dp,
                 ) {
                     Column(
-                        Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                        Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Performance pulse", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = heroSubtle)
-                            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = heroFg.copy(alpha = 0.16f)) {
+                            Text("Performance pulse", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
+                            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = colors.primaryContainer) {
                                 Text(
                                     report.academicYear.ifBlank { "Current year" },
-                                    Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = heroFg,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.primary,
                                 )
                             }
                         }
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(heroFg.copy(alpha = 0.12f))
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Attendance", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
-                                Text(formatPercent(report.attendancePercentage), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = heroFg)
+                                Text("Attendance", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                Text(formatPercent(report.attendancePercentage), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = colors.onSurface)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Collected", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
-                                Text(formatPercent(feeCollectionPct), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = heroFg)
+                                Text("Collected", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                Text(formatPercent(feeCollectionPct), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = colors.primary)
                             }
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Pass rate", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
-                                Text(formatPercent(report.passRate), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = heroFg)
+                                Text("Pass rate", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                Text(formatPercent(report.passRate), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = colors.onSurface)
                             }
                         }
                     }

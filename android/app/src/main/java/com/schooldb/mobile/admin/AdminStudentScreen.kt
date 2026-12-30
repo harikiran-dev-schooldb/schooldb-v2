@@ -394,30 +394,15 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            val isLight = colors.surface.luminance() > 0.5f
-            val heroGradient = Brush.linearGradient(
-                if (isLight) {
-                    listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
-                } else {
-                    listOf(
-                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                    )
-                },
-            )
-            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-            val heroSubtle = heroFg.copy(alpha = 0.78f)
             Surface(
                 Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                shadowElevation = if (isLight) 4.dp else 0.dp,
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                shadowElevation = 0.dp,
             ) {
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(heroGradient)
-                        .padding(18.dp),
+                    Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -425,42 +410,42 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                         name = student.name,
                         imageUrl = student.imageUrl,
                         size = 56.dp,
-                        backgroundColor = heroFg.copy(alpha = 0.18f),
-                        contentColor = heroFg,
+                        backgroundColor = colors.primaryContainer,
+                        contentColor = colors.primary,
                     )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(student.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = heroFg)
-                        Text(student.admissionNo, color = heroSubtle, style = MaterialTheme.typography.bodySmall)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(student.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = colors.onSurface)
+                        Text(student.admissionNo, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             if (student.status.isNotBlank()) {
-                                Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.18f)) {
+                                Surface(shape = CircleShape, color = colors.primaryContainer) {
                                     Text(
                                         student.status.replace('_', ' '),
                                         Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = heroFg,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.primary,
                                     )
                                 }
                             }
                             val enrollment = listOf(student.className, student.sectionName).filter(String::isNotBlank)
                             if (enrollment.isNotEmpty()) {
-                                Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.14f)) {
+                                Surface(shape = CircleShape, color = colors.surfaceContainerLow) {
                                     Text(
                                         enrollment.joinToString(" · "),
                                         Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = heroFg,
+                                        color = colors.onSurfaceVariant,
                                     )
                                 }
                             }
                         }
                         if (student.academicYear.isNotBlank()) {
-                            Text(student.academicYear, color = heroSubtle, style = MaterialTheme.typography.labelSmall)
+                            Text(student.academicYear, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

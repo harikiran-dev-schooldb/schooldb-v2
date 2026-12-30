@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,18 +44,17 @@ fun SchoolDbRoleHeader(
     actions: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > 0.5f
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.surface,
-        shadowElevation = if (isLight) 1.dp else 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -66,7 +66,7 @@ fun SchoolDbRoleHeader(
                         Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(19.dp))
                     }
                 } else {
-                    SchoolLogo(schoolName, schoolLogoUrl, size = 40.dp)
+                    SchoolLogo(schoolName, schoolLogoUrl, size = 38.dp)
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -74,9 +74,9 @@ fun SchoolDbRoleHeader(
                 ) {
                     Text(
                         text = schoolName.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = colors.primary,
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -84,7 +84,7 @@ fun SchoolDbRoleHeader(
                         text = title,
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -92,20 +92,7 @@ fun SchoolDbRoleHeader(
                 }
                 Box(contentAlignment = Alignment.Center, content = actions)
             }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                colors.primary.copy(alpha = if (isLight) 0.55f else 0.7f),
-                                colors.tertiary.copy(alpha = if (isLight) 0.35f else 0.45f),
-                                colors.outlineVariant.copy(alpha = 0.45f),
-                            ),
-                        ),
-                    ),
-            )
+            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
         }
     }
 }

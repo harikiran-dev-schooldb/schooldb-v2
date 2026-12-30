@@ -138,84 +138,40 @@ internal fun AdminHomeTab(
     ) {
         item("overview-header") {
             val colors = MaterialTheme.colorScheme
-            val isLight = colors.surface.luminance() > 0.5f
             val collections = dashboard.collections
             val showFeeHero = allowed("fees") && collections != null
             val attendancePct = dashboard.attendance?.percentage
-            val heroGradient = Brush.linearGradient(
-                if (isLight) {
-                    listOf(
-                        colors.primary,
-                        lerp(colors.primary, colors.tertiary, 0.42f),
-                    )
-                } else {
-                    listOf(
-                        lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                        lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                    )
-                },
-            )
-            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-            val heroSubtle = heroFg.copy(alpha = 0.78f)
+            val iosGreen = if (colors.surface.luminance() > 0.5f) Color(0xFF34C759) else Color(0xFF30D158)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                border = BorderStroke(1.dp, heroFg.copy(alpha = if (isLight) 0.20f else 0.12f)),
-                shadowElevation = if (isLight) 5.dp else 0.dp,
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                shadowElevation = 0.dp,
             ) {
-                Box(Modifier.fillMaxWidth().background(heroGradient)) {
-                    androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color.White.copy(alpha = if (isLight) 0.18f else 0.08f), Color.Transparent),
-                                center = androidx.compose.ui.geometry.Offset(size.width * 0.90f, size.height * 0.12f),
-                                radius = size.width * 0.56f,
-                            ),
-                            radius = size.width * 0.56f,
-                            center = androidx.compose.ui.geometry.Offset(size.width * 0.90f, size.height * 0.12f),
-                        )
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color(0xFF5EEAD4).copy(alpha = if (isLight) 0.14f else 0.07f), Color.Transparent),
-                                center = androidx.compose.ui.geometry.Offset(size.width * 0.10f, size.height * 0.92f),
-                                radius = size.width * 0.45f,
-                            ),
-                            radius = size.width * 0.45f,
-                            center = androidx.compose.ui.geometry.Offset(size.width * 0.10f, size.height * 0.92f),
-                        )
-                    }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = heroFg.copy(alpha = 0.14f),
-                        ) {
+                        Surface(shape = CircleShape, color = iosGreen.copy(alpha = 0.14f)) {
                             Row(
-                                Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
-                                Box(
-                                    Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isLight) Color(0xFF6EE7B7) else Color(0xFF34D399)),
-                                )
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(iosGreen))
                                 Text(
                                     dashboard.academicYear ?: "Live overview",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = heroFg,
+                                    color = iosGreen,
                                 )
                             }
                         }
@@ -224,7 +180,7 @@ internal fun AdminHomeTab(
                             Text(
                                 updated,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = heroSubtle,
+                                color = colors.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -236,9 +192,9 @@ internal fun AdminHomeTab(
                             if (showFeeHero) "Collected this month"
                             else if (attendancePct != null) "Attendance today"
                             else "Your school today",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
-                            color = heroSubtle,
+                            color = colors.onSurfaceVariant,
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -256,23 +212,20 @@ internal fun AdminHomeTab(
                                     fontFeatureSettings = "tnum",
                                     letterSpacing = (-0.8).sp,
                                 ),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = heroFg,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             if (showFeeHero) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = heroFg.copy(alpha = 0.16f),
-                                ) {
+                                Surface(shape = CircleShape, color = colors.primaryContainer) {
                                     Text(
                                         "${formatPercent(collections.efficiency)} collected",
                                         Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Bold,
-                                        color = heroFg,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.primary,
                                         maxLines = 1,
                                     )
                                 }
@@ -282,56 +235,51 @@ internal fun AdminHomeTab(
                             Spacer(Modifier.height(4.dp))
                             LinearProgressIndicator(
                                 progress = { (collections.efficiency / 100.0).toFloat().coerceIn(0f, 1f) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(CircleShape),
-                                color = heroFg,
-                                trackColor = heroFg.copy(alpha = 0.22f),
+                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                                color = colors.primary,
+                                trackColor = colors.surfaceContainer,
                                 gapSize = 0.dp,
                                 drawStopIndicator = {},
                             )
                         }
                     }
 
+                    HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(heroFg.copy(alpha = 0.10f))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         if (allowed("students")) {
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("Students", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text("Students", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 Text(
                                     dashboardNumber(dashboard.students),
                                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = heroFg,
+                                    color = colors.onSurface,
                                 )
                             }
                         }
                         if ("STAFF" in school.staffModules) {
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("Teachers", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text("Teachers", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 Text(
                                     dashboardNumber(dashboard.teachers),
                                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = heroFg,
+                                    color = colors.onSurface,
                                 )
                             }
                         }
                         if (allowed("attendance")) {
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("Attendance", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text("Attendance", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 Text(
                                     attendancePct?.let(::formatPercent) ?: "Open",
                                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = heroFg,
+                                    color = colors.onSurface,
                                 )
                             }
                         }
@@ -340,23 +288,18 @@ internal fun AdminHomeTab(
                                 horizontalAlignment = Alignment.End,
                                 verticalArrangement = Arrangement.spacedBy(1.dp),
                             ) {
-                                Text("Payments", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text("Payments", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 Text(
                                     dashboardNumber(collections.paymentCount),
                                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = heroFg,
+                                    color = colors.onSurface,
                                 )
                             }
                         }
                     }
                     state.error?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = heroFg,
-                        )
-                    }
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = colors.error)
                     }
                 }
             }

@@ -229,73 +229,57 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
 @Composable
 private fun ProfileHero(profile: TeacherProfile) {
     val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > 0.5f
-    val heroGradient = Brush.linearGradient(
-        if (isLight) {
-            listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
-        } else {
-            listOf(
-                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-            )
-        },
-    )
-    val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-    val heroSubtle = heroFg.copy(alpha = 0.78f)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.Transparent,
-        shadowElevation = if (isLight) 4.dp else 0.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(heroGradient)
-                .padding(18.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
                 modifier = Modifier.size(60.dp),
                 shape = CircleShape,
-                color = heroFg.copy(alpha = 0.16f),
-                border = BorderStroke(1.5.dp, heroFg.copy(alpha = 0.35f)),
+                color = colors.primaryContainer,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         profile.fullName.initials(),
                         fontSize = 21.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = heroFg,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary,
                     )
                 }
             }
-            Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     profile.fullName,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = heroFg,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Surface(
                     shape = CircleShape,
-                    color = heroFg.copy(alpha = 0.16f),
+                    color = colors.surfaceContainerLow,
                 ) {
                     Text(
                         profile.designation ?: "Teacher",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = heroFg,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurfaceVariant,
                     )
                 }
                 Text(
                     profile.schoolName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = heroSubtle,
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -194,29 +194,17 @@ internal fun PrincipalCommandCentre(
                 val permissions = data.optJSONObject("permissions") ?: JSONObject()
                 val unified = data.optJSONObject("unified")
 
-                // Executive Sapphire→Teal Live Overview Hero + Finance strip
                 item {
                     val colors = MaterialTheme.colorScheme
-                    val heroGradient = Brush.linearGradient(
-                        if (isLight) {
-                            listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.42f))
-                        } else {
-                            listOf(
-                                lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                                lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                            )
-                        },
-                    )
-                    val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-                    val heroSubtle = heroFg.copy(alpha = 0.78f)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color.Transparent,
-                        shadowElevation = if (isLight) 4.dp else 0.dp,
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surface,
+                        border = BorderStroke(0.5.dp, colors.outlineVariant),
+                        shadowElevation = 0.dp,
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                            Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Row(
@@ -225,63 +213,44 @@ internal fun PrincipalCommandCentre(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("Live school overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = heroFg)
+                                    Text("Live school overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onSurface)
                                     val asOf = unified?.optString("asOf").orEmpty()
                                     Text(
                                         if (asOf.isNotBlank()) "Updated ${shortDate(asOf)} · IST" else "Real-time operational snapshot",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = heroSubtle,
+                                        color = colors.onSurfaceVariant,
                                     )
                                 }
                                 unified?.optJSONObject("reviewSummary")?.let { summary ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         val urgent = summary.optInt("urgent")
                                         val attention = summary.optInt("attention")
-                                        if (urgent > 0) {
-                                            Surface(shape = CircleShape, color = Color(0xFFE11D48).copy(alpha = 0.90f)) {
-                                                Text("$urgent urgent", Modifier.padding(horizontal = 9.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White)
-                                            }
-                                        }
-                                        if (attention > 0) {
-                                            Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.18f)) {
-                                                Text("$attention review", Modifier.padding(horizontal = 9.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = heroFg)
-                                            }
-                                        }
-                                        if (urgent == 0 && attention == 0) {
-                                            Surface(shape = CircleShape, color = Color(0xFF10B981).copy(alpha = 0.90f)) {
-                                                Text("All clear", Modifier.padding(horizontal = 9.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White)
-                                            }
-                                        }
+                                        if (urgent > 0) CommandPill("$urgent urgent", Color(0xFFFF3B30), isLight)
+                                        if (attention > 0) CommandPill("$attention review", Color(0xFFFF9500), isLight)
+                                        if (urgent == 0 && attention == 0) CommandPill("All clear", Color(0xFF34C759), isLight)
                                     }
                                 }
                             }
 
                             unified?.optJSONObject("finance")?.let { finance ->
+                                androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(heroFg.copy(alpha = 0.12f))
-                                        .padding(horizontal = 13.dp, vertical = 10.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Lucide.ReceiptIndianRupee, null, modifier = Modifier.size(16.dp), tint = heroFg)
+                                        Icon(Lucide.ReceiptIndianRupee, null, modifier = Modifier.size(16.dp), tint = colors.primary)
                                         Column {
-                                            Text("Receipts today", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
-                                            Text(
-                                                "${finance.optInt("receipts")} posted",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = heroSubtle,
-                                            )
+                                            Text("Receipts today", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                            Text("${finance.optInt("receipts")} posted", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                         }
                                     }
                                     Text(
                                         formatMoney(finance.optDouble("collected")),
                                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = heroFg,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onSurface,
                                     )
                                 }
                             }

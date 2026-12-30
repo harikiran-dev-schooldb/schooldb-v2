@@ -473,20 +473,15 @@ private fun SignInScreen(
                 onClick = onUseGoogle,
                 enabled = !loading,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = Color.Transparent,
-                shadowElevation = 4.dp,
+                shape = RoundedCornerShape(14.dp),
+                color = colors.primary,
+                shadowElevation = 0.dp,
                 tonalElevation = 0.dp,
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f)),
-                            ),
-                        )
+                        .heightIn(min = 52.dp)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {

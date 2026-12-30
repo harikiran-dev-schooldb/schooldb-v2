@@ -394,28 +394,17 @@ internal fun MobileAdmissionsScreen(
                             val awaiting = (applications?.optInt("SUBMITTED") ?: 0) + (applications?.optInt("UNDER_REVIEW") ?: 0)
                             val followups = counts.optInt("pendingFollowups")
                             val colors = MaterialTheme.colorScheme
-                            val heroGradient = Brush.linearGradient(
-                                if (isLight) {
-                                    listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
-                                } else {
-                                    listOf(
-                                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                                    )
-                                },
-                            )
-                            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-                            val heroSubtle = heroFg.copy(alpha = 0.78f)
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                // Executive Admissions Hero
+                                // Clean iOS Admissions Summary Card
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(24.dp),
-                                    color = Color.Transparent,
-                                    shadowElevation = if (isLight) 4.dp else 0.dp,
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = colors.surface,
+                                    border = BorderStroke(0.5.dp, colors.outlineVariant),
+                                    shadowElevation = 0.dp,
                                 ) {
                                     Column(
-                                        Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                                        Modifier.fillMaxWidth().padding(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(14.dp),
                                     ) {
                                         Row(
@@ -423,41 +412,35 @@ internal fun MobileAdmissionsScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Text("Admissions pulse", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = heroSubtle)
-                                            Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.16f)) {
+                                            Text("Admissions pulse", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
+                                            Surface(shape = CircleShape, color = colors.primaryContainer) {
                                                 Text(
                                                     activeYear?.string("name")?.ifBlank { "Current" } ?: "Current",
-                                                    Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                                    Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = heroFg,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = colors.primary,
                                                 )
                                             }
                                         }
-                                        Row(
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(heroFg.copy(alpha = 0.12f))
-                                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                        ) {
+                                        androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text("Needs review", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                                Text("Needs review", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                                 Text(
                                                     awaiting.toString(),
                                                     style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = heroFg,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = colors.onSurface,
                                                 )
                                             }
                                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text("Follow-ups", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                                Text("Follow-ups", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                                 Text(
                                                     followups.toString(),
                                                     style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = heroFg,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = colors.onSurface,
                                                 )
                                             }
                                         }
@@ -468,27 +451,17 @@ internal fun MobileAdmissionsScreen(
                                                     applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1
                                                 },
                                                 modifier = Modifier.weight(1f),
-                                                shape = CircleShape,
-                                                color = heroFg,
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = colors.primary,
                                             ) {
                                                 Row(
                                                     Modifier.padding(vertical = 10.dp),
                                                     horizontalArrangement = Arrangement.Center,
                                                     verticalAlignment = Alignment.CenterVertically,
                                                 ) {
-                                                    Text(
-                                                        "Review",
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = if (isLight) colors.primary else colors.surface,
-                                                    )
+                                                    Text("Review", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.onPrimary)
                                                     Spacer(Modifier.width(6.dp))
-                                                    Icon(
-                                                        Lucide.ArrowRight,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(15.dp),
-                                                        tint = if (isLight) colors.primary else colors.surface,
-                                                    )
+                                                    Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(15.dp), tint = colors.onPrimary)
                                                 }
                                             }
                                             Surface(
@@ -497,16 +470,11 @@ internal fun MobileAdmissionsScreen(
                                                     view = "followups"; page = 1
                                                 },
                                                 modifier = Modifier.weight(1f),
-                                                shape = CircleShape,
-                                                color = heroFg.copy(alpha = 0.16f),
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = colors.surfaceContainerLow,
                                             ) {
                                                 Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        "Follow-ups",
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = heroFg,
-                                                    )
+                                                    Text("Follow-ups", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                                                 }
                                             }
                                         }

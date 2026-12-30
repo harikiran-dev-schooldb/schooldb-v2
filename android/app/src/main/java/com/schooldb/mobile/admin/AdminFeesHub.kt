@@ -348,30 +348,16 @@ internal fun AdminFeesHub(
             item {
                 val colors = MaterialTheme.colorScheme
                 val loadedPayload = payload
-                val heroGradient = Brush.linearGradient(
-                    if (isLight) {
-                        listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.42f))
-                    } else {
-                        listOf(
-                            lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                            lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                        )
-                    },
-                )
-                val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-                val heroSubtle = heroFg.copy(alpha = 0.78f)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color.Transparent,
-                    shadowElevation = if (isLight) 4.dp else 0.dp,
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surface,
+                    border = BorderStroke(0.5.dp, colors.outlineVariant),
+                    shadowElevation = 0.dp,
                 ) {
                     Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(heroGradient)
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -380,20 +366,17 @@ internal fun AdminFeesHub(
                         ) {
                             Text(
                                 if (loadedPayload != null) "Total collected" else "Outstanding balance",
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = heroSubtle,
+                                color = colors.onSurfaceVariant,
                             )
-                            Surface(
-                                shape = CircleShape,
-                                color = heroFg.copy(alpha = 0.16f),
-                            ) {
+                            Surface(shape = CircleShape, color = colors.primaryContainer) {
                                 Text(
                                     "${formatPercent(efficiency)} collected",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Bold,
-                                    color = heroFg,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.primary,
                                 )
                             }
                         }
@@ -410,8 +393,8 @@ internal fun AdminFeesHub(
                                         fontFeatureSettings = "tnum",
                                         letterSpacing = (-0.8).sp,
                                     ),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = heroFg,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -419,7 +402,7 @@ internal fun AdminFeesHub(
                                     "of ${formatFeeCompact(loadedPayload.totalPayable)}",
                                     modifier = Modifier.padding(bottom = 4.dp),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = heroSubtle,
+                                    color = colors.onSurfaceVariant,
                                 )
                             }
                         } else {
@@ -429,50 +412,45 @@ internal fun AdminFeesHub(
                                     fontFeatureSettings = "tnum",
                                     letterSpacing = (-0.8).sp,
                                 ),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = heroFg,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
                             )
                         }
 
                         LinearProgressIndicator(
                             progress = { (efficiency / 100.0).toFloat().coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(CircleShape),
-                            color = heroFg,
-                            trackColor = heroFg.copy(alpha = 0.22f),
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                            color = colors.primary,
+                            trackColor = colors.surfaceContainer,
                             gapSize = 0.dp,
                             drawStopIndicator = {},
                         )
 
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
                         Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(heroFg.copy(alpha = 0.10f))
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("Outstanding balance", fontSize = 11.sp, color = heroSubtle)
+                                Text("Outstanding balance", fontSize = 11.sp, color = colors.onSurfaceVariant)
                                 Text(
                                     formatFeeWhole(outstanding),
                                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = heroFg,
+                                    color = colors.onSurface,
                                 )
                             }
                             if (loadedPayload != null) {
                                 val unpaidInstallments = loadedPayload.pendingCount + loadedPayload.partialCount
                                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                    Text("Unpaid installments", fontSize = 11.sp, color = heroSubtle)
+                                    Text("Unpaid installments", fontSize = 11.sp, color = colors.onSurfaceVariant)
                                     Text(
                                         "$unpaidInstallments active",
                                         style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Bold,
-                                        color = heroFg,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.onSurface,
                                     )
                                 }
                             }

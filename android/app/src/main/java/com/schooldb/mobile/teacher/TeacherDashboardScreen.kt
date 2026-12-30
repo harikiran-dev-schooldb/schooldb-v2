@@ -1725,85 +1725,53 @@ private fun DashboardContent(
 
         item {
             val colors = MaterialTheme.colorScheme
-            val isLight = colors.surface.luminance() > 0.5f
-            val heroGradient = Brush.linearGradient(
-                if (isLight) {
-                    listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.45f))
-                } else {
-                    listOf(
-                        lerp(colors.surfaceContainerHigh, colors.primary, 0.30f),
-                        lerp(colors.surfaceContainerHigh, colors.tertiary, 0.24f),
-                    )
-                },
-            )
-            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-            val heroSubtle = heroFg.copy(alpha = 0.78f)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                border = BorderStroke(1.dp, heroFg.copy(alpha = if (isLight) 0.20f else 0.12f)),
-                shadowElevation = if (isLight) 5.dp else 0.dp,
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                shadowElevation = 0.dp,
             ) {
-                Box(Modifier.fillMaxWidth().background(heroGradient)) {
-                    androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color.White.copy(alpha = if (isLight) 0.18f else 0.08f), Color.Transparent),
-                                center = androidx.compose.ui.geometry.Offset(size.width * 0.90f, size.height * 0.15f),
-                                radius = size.width * 0.55f,
-                            ),
-                            radius = size.width * 0.55f,
-                            center = androidx.compose.ui.geometry.Offset(size.width * 0.90f, size.height * 0.15f),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    StudentAvatar(
+                        name = dashboard.teacherName,
+                        imageUrl = null,
+                        size = 50.dp,
+                        backgroundColor = colors.primaryContainer,
+                        contentColor = colors.primary,
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.onSurfaceVariant,
                         )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = heroFg.copy(alpha = 0.16f),
-                            border = BorderStroke(1.5.dp, heroFg.copy(alpha = 0.35f)),
-                        ) {
-                            StudentAvatar(
-                                name = dashboard.teacherName,
-                                imageUrl = null,
-                                size = 50.dp,
-                                backgroundColor = heroFg.copy(alpha = 0.16f),
-                                contentColor = heroFg,
-                            )
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                text = "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = heroSubtle,
-                            )
-                            Text(
-                                text = dashboard.teacherName,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = heroFg,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            dashboard.academicYearName?.takeIf { it.isNotBlank() }?.let { year ->
-                                Surface(
-                                    shape = CircleShape,
-                                    color = heroFg.copy(alpha = 0.16f),
-                                    modifier = Modifier.padding(top = 2.dp),
-                                ) {
-                                    Text(
-                                        text = year,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = heroFg,
-                                    )
-                                }
+                        Text(
+                            text = dashboard.teacherName,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        dashboard.academicYearName?.takeIf { it.isNotBlank() }?.let { year ->
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.surfaceContainerLow,
+                                modifier = Modifier.padding(top = 2.dp),
+                            ) {
+                                Text(
+                                    text = year,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurfaceVariant,
+                                )
                             }
                         }
                     }

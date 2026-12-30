@@ -20,12 +20,11 @@ internal fun WorkspacePageHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > 0.5f
     Column(modifier.fillMaxWidth()) {
-        Surface(color = colors.surface, shadowElevation = if (isLight) 1.dp else 0.dp) {
+        Surface(color = colors.surface, shadowElevation = 0.dp) {
             Column(Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 11.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -35,20 +34,7 @@ internal fun WorkspacePageHeader(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
                 }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(1.5.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    colors.primary.copy(alpha = if (isLight) 0.55f else 0.7f),
-                                    colors.tertiary.copy(alpha = if (isLight) 0.35f else 0.45f),
-                                    colors.outlineVariant.copy(alpha = 0.45f),
-                                ),
-                            ),
-                        ),
-                )
+                HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
             }
         }
         OfflineDataBanner()

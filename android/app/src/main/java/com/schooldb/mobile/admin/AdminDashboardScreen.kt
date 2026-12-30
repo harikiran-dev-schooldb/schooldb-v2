@@ -1407,40 +1407,19 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             val colors = MaterialTheme.colorScheme
-            val isLight = colors.surface.luminance() > 0.5f
-            val heroGradient = Brush.linearGradient(
-                if (isLight) {
-                    listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.42f))
-                } else {
-                    listOf(
-                        lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                        lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                    )
-                },
-            )
-            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
-            val heroSubtle = heroFg.copy(alpha = 0.78f)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                shadowElevation = if (isLight) 4.dp else 0.dp,
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                shadowElevation = 0.dp,
             ) {
                 Column(
-                    Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(
-                        "Support overview",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = heroFg,
-                    )
-                    Text(
-                        "Review school and parent requests.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = heroSubtle,
-                    )
+                    Text("Support overview", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onSurface)
+                    Text("Review school and parent requests.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
         }

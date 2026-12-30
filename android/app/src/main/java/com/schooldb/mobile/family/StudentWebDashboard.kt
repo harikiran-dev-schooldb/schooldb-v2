@@ -649,201 +649,151 @@ private fun StudentWelcomeCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, heroFg.copy(alpha = if (isLight) 0.22f else 0.14f)),
-        shadowElevation = if (isLight) 6.dp else 0.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(0.5.dp, colors.outlineVariant),
+        shadowElevation = 0.dp,
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .background(heroGradient),
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Subtle ambient radial sheen for premium depth
-            Canvas(Modifier.matchParentSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = if (isLight) 0.18f else 0.09f), Color.Transparent),
-                        center = Offset(size.width * 0.90f, size.height * 0.12f),
-                        radius = size.width * 0.58f,
-                    ),
-                    radius = size.width * 0.58f,
-                    center = Offset(size.width * 0.90f, size.height * 0.12f),
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF5EEAD4).copy(alpha = if (isLight) 0.14f else 0.07f), Color.Transparent),
-                        center = Offset(size.width * 0.10f, size.height * 0.92f),
-                        radius = size.width * 0.48f,
-                    ),
-                    radius = size.width * 0.48f,
-                    center = Offset(size.width * 0.10f, size.height * 0.92f),
-                )
-            }
-            Column(
-                Modifier.fillMaxWidth().padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(15.dp),
+            // Greeting + Avatar + Apple Health–style Concentric Rings
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Greeting + Avatar + Concentric Triple Rings
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = heroFg.copy(alpha = 0.16f),
-                        border = BorderStroke(1.5.dp, heroFg.copy(alpha = 0.35f)),
+                StudentAvatar(student.fullName, student.imageUrl, size = 48.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "${studentGreeting(now.hour)} · ${now.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        student.fullName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    FlowRow(
+                        modifier = Modifier.padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        StudentAvatar(student.fullName, student.imageUrl, size = 48.dp)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            "${studentGreeting(now.hour)} · ${now.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = heroSubtle,
-                        )
-                        Text(
-                            student.fullName,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = heroFg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        FlowRow(
-                            modifier = Modifier.padding(top = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            val enrollment = listOfNotNull(student.className, student.sectionName)
-                                .filter(String::isNotBlank).joinToString(" · ")
-                            if (enrollment.isNotEmpty()) {
-                                Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.16f)) {
-                                    Text(enrollment, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = heroFg)
-                                }
-                            }
-                            student.rollNo?.let {
-                                Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.14f)) {
-                                    Text("Roll $it", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = heroFg)
-                                }
+                        val enrollment = listOfNotNull(student.className, student.sectionName)
+                            .filter(String::isNotBlank).joinToString(" · ")
+                        if (enrollment.isNotEmpty()) {
+                            Surface(shape = CircleShape, color = colors.surfaceContainerLow) {
+                                Text(enrollment, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
                             }
                         }
-                    }
-                    // Concentric 3-Metric Glow Rings
-                    Box(
-                        modifier = Modifier.size(74.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Canvas(Modifier.fillMaxSize()) {
-                            val outerW = 5.5.dp.toPx()
-                            val midW = 4.8.dp.toPx()
-                            val innerW = 4.2.dp.toPx()
-                            fun ring(inset: Float, strokeW: Float, pct: Float, activeColor: Color) {
-                                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-                                val topLeft = Offset(inset, inset)
-                                drawArc(
-                                    color = heroFg.copy(alpha = 0.16f),
-                                    startAngle = 0f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    topLeft = topLeft,
-                                    size = arcSize,
-                                    style = Stroke(width = strokeW, cap = StrokeCap.Round),
-                                )
-                                drawArc(
-                                    color = activeColor,
-                                    startAngle = -90f,
-                                    sweepAngle = pct * 360f,
-                                    useCenter = false,
-                                    topLeft = topLeft,
-                                    size = arcSize,
-                                    style = Stroke(width = strokeW, cap = StrokeCap.Round),
-                                )
+                        student.rollNo?.let {
+                            Surface(shape = CircleShape, color = colors.surfaceContainerLow) {
+                                Text("Roll $it", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
                             }
-                            ring(outerW / 2f, outerW, ring1, if (attendPct >= 0.75f) Color(0xFF6EE7B7) else Color(0xFFFDE68A))
-                            ring(outerW + midW / 2f + 3.dp.toPx(), midW, ring2, Color(0xFFA5B4FC))
-                            ring(outerW + midW + innerW / 2f + 6.dp.toPx(), innerW, ring3, Color(0xFFFCD34D))
                         }
-                        Text(
-                            student.attendancePercentage?.let { "${it.toInt()}%" } ?: "—",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = heroFg,
-                        )
                     }
                 }
-
-                // Frosted Ring Legend / Pulse Strip
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(heroFg.copy(alpha = 0.12f))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                // Apple Health–Style Concentric 3-Metric Rings
+                Box(
+                    modifier = Modifier.size(72.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF6EE7B7)))
-                        Text(studentPercent(student.attendancePercentage), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = heroFg)
+                    Canvas(Modifier.fillMaxSize()) {
+                        val outerW = 5.5.dp.toPx()
+                        val midW = 4.8.dp.toPx()
+                        val innerW = 4.2.dp.toPx()
+                        fun ring(inset: Float, strokeW: Float, pct: Float, activeColor: Color) {
+                            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                            val topLeft = Offset(inset, inset)
+                            drawArc(
+                                color = activeColor.copy(alpha = if (isLight) 0.16f else 0.24f),
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(width = strokeW, cap = StrokeCap.Round),
+                            )
+                            drawArc(
+                                color = activeColor,
+                                startAngle = -90f,
+                                sweepAngle = pct * 360f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(width = strokeW, cap = StrokeCap.Round),
+                            )
+                        }
+                        ring(outerW / 2f, outerW, ring1, Color(0xFF34C759))
+                        ring(outerW + midW / 2f + 3.dp.toPx(), midW, ring2, Color(0xFF5856D6))
+                        ring(outerW + midW + innerW / 2f + 6.dp.toPx(), innerW, ring3, Color(0xFFFF9500))
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFA5B4FC)))
-                        Text("${student.pendingHomeworkCount} due", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = heroFg)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFFCD34D)))
-                        Text(studentPercent(latestResultPct), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = heroFg)
+                    Text(
+                        student.attendancePercentage?.let { "${it.toInt()}%" } ?: "—",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface,
+                    )
+                }
+            }
+
+            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
+            // Ring Legend Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF34C759)))
+                    Text(studentPercent(student.attendancePercentage), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = colors.onSurface)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF5856D6)))
+                    Text("${student.pendingHomeworkCount} due", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = colors.onSurface)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFFF9500)))
+                    Text(studentPercent(latestResultPct), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = colors.onSurface)
+                }
+            }
+
+            // Clean iOS Action Buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Surface(
+                    onClick = { onOpen(StudentHomeDestination.HOMEWORK) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.primary,
+                ) {
+                    Row(
+                        Modifier.padding(vertical = 11.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Homework", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.onPrimary)
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(15.dp), tint = colors.onPrimary)
                     }
                 }
-
-                // Dual Action Pill CTAs
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                Surface(
+                    onClick = { onOpen(StudentHomeDestination.TIMETABLE) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.surfaceContainerLow,
                 ) {
-                    Surface(
-                        onClick = { onOpen(StudentHomeDestination.HOMEWORK) },
-                        modifier = Modifier.weight(1f),
-                        shape = CircleShape,
-                        color = heroFg,
-                    ) {
-                        Row(
-                            Modifier.padding(vertical = 11.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "Homework",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isLight) colors.primary else colors.surface,
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                                tint = if (isLight) colors.primary else colors.surface,
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = { onOpen(StudentHomeDestination.TIMETABLE) },
-                        modifier = Modifier.weight(1f),
-                        shape = CircleShape,
-                        color = heroFg.copy(alpha = 0.16f),
-                    ) {
-                        Box(Modifier.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
-                            Text(
-                                "Timetable",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = heroFg,
-                            )
-                        }
+                    Box(Modifier.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                        Text("Timetable", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     }
                 }
             }

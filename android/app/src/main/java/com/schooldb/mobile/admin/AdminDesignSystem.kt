@@ -324,27 +324,25 @@ internal fun <T> AdminNavigation(
 ) {
     val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > 0.5f
     val primary = colors.primary
-    val inactiveColor = colors.onSurfaceVariant.copy(alpha = 0.72f)
+    val inactiveColor = colors.onSurfaceVariant
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = colors.surface,
-        shadowElevation = if (isLight) 4.dp else 0.dp,
+        color = colors.surface.copy(alpha = 0.96f),
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-            HorizontalDivider(thickness = 0.75.dp, color = colors.outlineVariant.copy(alpha = 0.75f))
+            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(66.dp)
-                    .padding(horizontal = 8.dp),
+                    .height(58.dp)
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 destinations.forEach { destination ->
                     val isSelected = selected == destination.key
-                    val pillColor = if (isSelected) primary.copy(alpha = if (isLight) 0.12f else 0.22f) else Color.Transparent
                     val contentColor = if (isSelected) primary else inactiveColor
                     Column(
                         modifier = Modifier
@@ -359,15 +357,9 @@ internal fun <T> AdminNavigation(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier = Modifier.padding(vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .background(pillColor, androidx.compose.foundation.shape.CircleShape)
-                                    .padding(horizontal = 16.dp, vertical = 5.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
+                            Box(contentAlignment = Alignment.Center) {
                                 BadgedBox(
                                     badge = {
                                         if (destination.badge > 0) {
@@ -380,7 +372,7 @@ internal fun <T> AdminNavigation(
                                     Icon(
                                         if (isSelected) SchoolDbNavIcons.filledFor(destination.label, destination.icon) else destination.icon,
                                         contentDescription = destination.label,
-                                        modifier = Modifier.size(if (isSelected) 21.dp else 20.dp),
+                                        modifier = Modifier.size(22.dp),
                                         tint = contentColor,
                                     )
                                 }
@@ -388,8 +380,8 @@ internal fun <T> AdminNavigation(
                             Text(
                                 text = destination.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) primary else inactiveColor,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = contentColor,
                                 maxLines = 1,
                             )
                         }
@@ -410,22 +402,21 @@ internal fun AdminRootHeader(
     actions: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > 0.5f
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.surface,
-        shadowElevation = if (isLight) 1.dp else 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                com.schooldb.mobile.ui.SchoolLogo(schoolName, schoolLogoUrl, size = 40.dp)
+                com.schooldb.mobile.ui.SchoolLogo(schoolName, schoolLogoUrl, size = 38.dp)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(1.dp),
@@ -438,22 +429,22 @@ internal fun AdminRootHeader(
                             text = schoolName.uppercase(),
                             modifier = Modifier.weight(1f, fill = false),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                         if (!academicYear.isNullOrBlank()) {
                             Surface(
                                 shape = androidx.compose.foundation.shape.CircleShape,
-                                color = colors.primaryContainer.copy(alpha = if (isLight) 0.72f else 0.85f),
+                                color = colors.surfaceContainerLow,
                             ) {
                                 Text(
                                     text = academicYear,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = colors.primary,
+                                    color = colors.onSurfaceVariant,
                                     maxLines = 1,
                                 )
                             }
@@ -463,7 +454,7 @@ internal fun AdminRootHeader(
                         text = title,
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = colors.onSurface,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -471,20 +462,7 @@ internal fun AdminRootHeader(
                 }
                 Box(contentAlignment = Alignment.Center, content = actions)
             }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                colors.primary.copy(alpha = if (isLight) 0.55f else 0.7f),
-                                colors.tertiary.copy(alpha = if (isLight) 0.35f else 0.45f),
-                                colors.outlineVariant.copy(alpha = 0.45f),
-                            ),
-                        ),
-                    ),
-            )
+            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
         }
     }
 }

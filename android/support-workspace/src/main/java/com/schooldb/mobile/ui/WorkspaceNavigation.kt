@@ -37,24 +37,22 @@ fun <T> WorkspaceNavigation(
 ) {
     val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > 0.5f
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = colors.surface,
-        shadowElevation = if (isLight) 4.dp else 0.dp,
+        color = colors.surface.copy(alpha = 0.96f),
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-            HorizontalDivider(thickness = 0.75.dp, color = colors.outlineVariant.copy(alpha = 0.75f))
+            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
             Row(
-                Modifier.fillMaxWidth().height(66.dp).selectableGroup().padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().height(58.dp).selectableGroup().padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 destinations.forEach { item ->
                     val active = selected == item.key
-                    val pillColor = if (active) colors.primary.copy(alpha = if (isLight) 0.12f else 0.22f) else Color.Transparent
-                    val iconTint = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.72f)
-                    val labelColor = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.72f)
+                    val iconTint = if (active) colors.primary else colors.onSurfaceVariant
+                    val labelColor = if (active) colors.primary else colors.onSurfaceVariant
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
                             .selectable(selected = active, role = Role.Tab) {
@@ -68,15 +66,9 @@ fun <T> WorkspaceNavigation(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier = Modifier.padding(vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Box(
-                                Modifier
-                                    .background(pillColor, androidx.compose.foundation.shape.CircleShape)
-                                    .padding(horizontal = 16.dp, vertical = 5.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
+                            Box(contentAlignment = Alignment.Center) {
                                 BadgedBox(badge = {
                                     if (item.badge > 0) {
                                         Badge(modifier = Modifier.offset(x = 8.dp, y = (-4).dp)) {
@@ -88,7 +80,7 @@ fun <T> WorkspaceNavigation(
                                         if (active) item.activeIcon ?: item.icon else item.icon,
                                         contentDescription = item.label,
                                         tint = iconTint,
-                                        modifier = Modifier.size(if (active) 21.dp else 20.dp),
+                                        modifier = Modifier.size(22.dp),
                                     )
                                 }
                             }
@@ -97,7 +89,7 @@ fun <T> WorkspaceNavigation(
                                 color = labelColor,
                                 style = MaterialTheme.typography.labelSmall,
                                 textAlign = TextAlign.Center,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

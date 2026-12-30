@@ -113,38 +113,22 @@ fun AccountSwitchScreen(
             ) {
                 item {
                     val colors = MaterialTheme.colorScheme
-                    val isLight = colors.surface.luminance() > 0.5f
-                    val heroGradient = androidx.compose.ui.graphics.Brush.linearGradient(
-                        if (isLight) {
-                            listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
-                        } else {
-                            listOf(
-                                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
-                                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
-                            )
-                        },
-                    )
-                    val heroFg = if (isLight) colors.onPrimary else colors.onSurface
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color.Transparent,
-                        shadowElevation = if (isLight) 4.dp else 0.dp,
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surface,
+                        border = BorderStroke(0.5.dp, colors.outlineVariant),
+                        shadowElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                            Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text(
-                                "Linked school profiles",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = heroFg,
-                            )
+                            Text("Linked school profiles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onSurface)
                             Text(
                                 "Switch instantly between your linked profiles — no new Google sign-in or OTP needed.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = heroFg.copy(alpha = 0.80f),
+                                color = colors.onSurfaceVariant,
                             )
                         }
                     }
