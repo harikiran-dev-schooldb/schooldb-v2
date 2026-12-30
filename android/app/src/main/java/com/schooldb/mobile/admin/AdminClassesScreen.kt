@@ -311,24 +311,25 @@ private fun ClassFilterPill(label: String, selected: Boolean, accent: Color, onC
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = androidx.compose.foundation.shape.CircleShape,
         color = if (selected) accent else colors.surface,
-        border = BorderStroke(1.dp, if (selected) accent else colors.outlineVariant),
+        border = BorderStroke(0.75.dp, if (selected) accent else colors.outlineVariant),
     ) {
         Text(
             label,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) {
                 if (accent.luminance() > 0.5f) Color(0xFF0B1220) else Color.White
             } else {
-                colors.onSurface
+                colors.onSurfaceVariant
             },
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClassOverviewCard(
     item: AdminClassItem,
@@ -337,18 +338,17 @@ private fun ClassOverviewCard(
 ) {
     val accent = branchAccentColor(item.branchName)
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val ratio = (item.studentCount.toFloat() / maxStrength.toFloat()).coerceIn(0f, 1f)
     val sectionWord = if (item.sectionCount == 1) "section" else "sections"
 
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 0.5.dp,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isLight) 0.85f else 0.9f)),
+        shadowElevation = if (isLight) 1.dp else 0.dp,
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -357,9 +357,8 @@ private fun ClassOverviewCard(
                 // Color-coded class badge
                 Surface(
                     modifier = Modifier.size(44.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(13.dp),
                     color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -383,12 +382,12 @@ private fun ClassOverviewCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = androidx.compose.foundation.shape.CircleShape,
                             color = accent.copy(alpha = if (isLight) 0.10f else 0.20f),
                         ) {
                             Text(
                                 item.branchName,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = accent,
@@ -421,40 +420,27 @@ private fun ClassOverviewCard(
                         com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
                         contentDescription = "Open class",
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                     )
                 }
             }
 
-            // Relative strength bar
-            Box(
-                Modifier.fillMaxWidth().height(4.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                Box(
-                    Modifier.fillMaxWidth(ratio).fillMaxHeight()
-                        .clip(RoundedCornerShape(50))
-                        .background(accent),
-                )
-            }
-
-            // Section breakdown chips (e.g. A · 24, B · 25)
             if (item.sections.isNotEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     item.sections.forEach { sec ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                         ) {
                             Row(
                                 Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
                                     "Sec ${sec.name}",

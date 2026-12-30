@@ -203,14 +203,14 @@ internal fun AdminReportsTab(
                                 reportSection = label
                             }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = androidx.compose.foundation.shape.CircleShape,
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.heightIn(min = 40.dp),
+                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        border = if (selected) null else BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.heightIn(min = 38.dp),
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -236,6 +236,66 @@ internal fun AdminReportsTab(
 
         // ==================== OVERVIEW TAB ====================
         if (reportSection == "Overview") {
+            item {
+                val colors = MaterialTheme.colorScheme
+                val heroGradient = Brush.linearGradient(
+                    if (isLight) {
+                        listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
+                    } else {
+                        listOf(
+                            androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                            androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+                        )
+                    },
+                )
+                val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+                val heroSubtle = heroFg.copy(alpha = 0.78f)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Transparent,
+                    shadowElevation = if (isLight) 4.dp else 0.dp,
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Performance pulse", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = heroSubtle)
+                            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = heroFg.copy(alpha = 0.16f)) {
+                                Text(
+                                    report.academicYear.ifBlank { "Current year" },
+                                    Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = heroFg,
+                                )
+                            }
+                        }
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(heroFg.copy(alpha = 0.12f))
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("Attendance", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text(formatPercent(report.attendancePercentage), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = heroFg)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("Collected", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text(formatPercent(feeCollectionPct), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = heroFg)
+                            }
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("Pass rate", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text(formatPercent(report.passRate), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = heroFg)
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

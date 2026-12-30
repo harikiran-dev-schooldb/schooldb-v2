@@ -17,18 +17,18 @@ fun WorkspaceFilterChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = MaterialTheme.shapes.medium,
+    shape: Shape = androidx.compose.foundation.shape.CircleShape,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = label,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 40.dp),
         enabled = enabled,
         shape = shape,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surface,
-            labelColor = MaterialTheme.colorScheme.onSurface,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
         ),
@@ -37,6 +37,7 @@ fun WorkspaceFilterChip(
             selected = selected,
             borderColor = MaterialTheme.colorScheme.outlineVariant,
             selectedBorderColor = MaterialTheme.colorScheme.primary,
+            borderWidth = 0.75.dp,
         ),
     )
 }

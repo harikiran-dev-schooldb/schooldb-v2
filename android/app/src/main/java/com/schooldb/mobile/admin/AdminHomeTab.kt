@@ -137,34 +137,205 @@ internal fun AdminHomeTab(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item("overview-header") {
+            val colors = MaterialTheme.colorScheme
+            val isLight = colors.surface.luminance() > 0.5f
+            val collections = dashboard.collections
+            val showFeeHero = allowed("fees") && collections != null
+            val attendancePct = dashboard.attendance?.percentage
+            val heroGradient = Brush.linearGradient(
+                if (isLight) {
+                    listOf(
+                        colors.primary,
+                        lerp(colors.primary, colors.tertiary, 0.42f),
+                    )
+                } else {
+                    listOf(
+                        lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                        lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+                    )
+                },
+            )
+            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+            val heroSubtle = heroFg.copy(alpha = 0.78f)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
+                shape = RoundedCornerShape(24.dp),
+                color = Color.Transparent,
+                shadowElevation = if (isLight) 4.dp else 0.dp,
             ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PremiumIconBadge(
-                            icon = Lucide.Activity,
-                            accent = MaterialTheme.colorScheme.primary,
-                            size = 40.dp,
-                            iconSize = 19.dp,
-                            cornerRadius = 11.dp,
-                        )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Your school today", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            val updated = dashboard.dataAsOf?.let(::dashboardTime)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(heroGradient)
+                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = heroFg.copy(alpha = 0.14f),
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isLight) Color(0xFF6EE7B7) else Color(0xFF34D399)),
+                                )
+                                Text(
+                                    dashboard.academicYear ?: "Live overview",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = heroFg,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        dashboard.dataAsOf?.let(::dashboardTime)?.let { updated ->
                             Text(
-                                listOfNotNull(dashboard.academicYear ?: "No active academic year", updated).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                updated,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = heroSubtle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
-                    state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            if (showFeeHero) "Collected this month"
+                            else if (attendancePct != null) "Attendance today"
+                            else "Your school today",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = heroSubtle,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                when {
+                                    showFeeHero -> formatMoney(collections.thisMonth)
+                                    attendancePct != null -> formatPercent(attendancePct)
+                                    allowed("students") -> "${dashboardNumber(dashboard.students)} students"
+                                    else -> school.schoolName
+                                },
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontFeatureSettings = "tnum",
+                                    letterSpacing = (-0.8).sp,
+                                ),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = heroFg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (showFeeHero) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = heroFg.copy(alpha = 0.16f),
+                                ) {
+                                    Text(
+                                        "${formatPercent(collections.efficiency)} collected",
+                                        Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = heroFg,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                        if (showFeeHero) {
+                            Spacer(Modifier.height(4.dp))
+                            LinearProgressIndicator(
+                                progress = { (collections.efficiency / 100.0).toFloat().coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(CircleShape),
+                                color = heroFg,
+                                trackColor = heroFg.copy(alpha = 0.22f),
+                                gapSize = 0.dp,
+                                drawStopIndicator = {},
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(heroFg.copy(alpha = 0.10f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        if (allowed("students")) {
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text("Students", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text(
+                                    dashboardNumber(dashboard.students),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = heroFg,
+                                )
+                            }
+                        }
+                        if ("STAFF" in school.staffModules) {
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text("Teachers", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text(
+                                    dashboardNumber(dashboard.teachers),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = heroFg,
+                                )
+                            }
+                        }
+                        if (allowed("attendance")) {
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text("Attendance", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text(
+                                    attendancePct?.let(::formatPercent) ?: "Open",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = heroFg,
+                                )
+                            }
+                        }
+                        if (allowed("fees") && collections != null) {
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(1.dp),
+                            ) {
+                                Text("Payments", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                Text(
+                                    dashboardNumber(collections.paymentCount),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = heroFg,
+                                )
+                            }
+                        }
+                    }
+                    state.error?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = heroFg,
+                        )
+                    }
                 }
             }
         }
@@ -215,9 +386,11 @@ internal fun AdminHomeTab(
                     if (allowed("fees")) {
                         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             DashboardValue(
-                                label = "Collected (month)",
-                                value = dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
-                                detail = dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
+                                label = "Collected today",
+                                value = dashboard.collections?.let { formatMoney(it.today) } ?: "—",
+                                detail = dashboard.collections?.let {
+                                    if (it.today > 0.0) "Received today" else "No receipts yet today"
+                                },
                                 icon = Lucide.BadgeIndianRupee,
                                 accent = emeraldAccent,
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -290,7 +463,8 @@ internal fun AdminHomeTab(
 
         if (operations.isNotEmpty()) item("operations") {
             val haptic = LocalHapticFeedback.current
-            DashboardPanel("Quick operations") {
+            val colors = MaterialTheme.colorScheme
+            DashboardPanel("Quick actions") {
                 Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     operations.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -302,8 +476,7 @@ internal fun AdminHomeTab(
                                     },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    color = colors.surfaceContainerLow,
                                 ) {
                                     Row(
                                         Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -312,10 +485,10 @@ internal fun AdminHomeTab(
                                     ) {
                                         PremiumIconBadge(
                                             icon = icon,
-                                            accent = MaterialTheme.colorScheme.primary,
-                                            size = 32.dp,
-                                            iconSize = 16.dp,
-                                            cornerRadius = 9.dp,
+                                            accent = colors.primary,
+                                            size = 34.dp,
+                                            iconSize = 17.dp,
+                                            cornerRadius = 10.dp,
                                         )
                                         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -410,69 +583,61 @@ private fun DashboardValue(
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
     val content: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp)
-                    .background(accent),
-            )
-            Column(
-                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 13.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (icon != null) {
-                        PremiumIconBadge(
-                            icon = icon,
-                            accent = accent,
-                            size = 30.dp,
-                            iconSize = 15.dp,
-                            cornerRadius = 9.dp,
-                        )
-                    }
+                if (icon != null) {
+                    PremiumIconBadge(
+                        icon = icon,
+                        accent = accent,
+                        size = 32.dp,
+                        iconSize = 16.dp,
+                        cornerRadius = 10.dp,
+                    )
+                }
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onClick != null) {
+                    Icon(SchoolDbNavIcons.ChevronRight, null, Modifier.size(15.dp), tint = colors.onSurfaceVariant.copy(alpha = 0.45f))
+                }
+            }
+            Column(
+                modifier = Modifier.padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    value,
+                    style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(
+                        fontSize = if (mutedValue) 16.sp else 21.sp,
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = if (mutedValue) 0.sp else (-0.5).sp,
+                    ),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (mutedValue) colors.onSurfaceVariant else colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                detail?.let {
                     Text(
-                        label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
-                    if (onClick != null) {
-                        Icon(SchoolDbNavIcons.ChevronRight, null, Modifier.size(15.dp), tint = accent.copy(alpha = 0.85f))
-                    }
-                }
-                Column(
-                    modifier = Modifier.padding(top = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        value,
-                        style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(
-                            fontSize = if (mutedValue) 16.sp else 20.sp,
-                            fontFeatureSettings = "tnum",
-                            letterSpacing = if (mutedValue) 0.sp else (-0.4).sp,
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (mutedValue) colors.onSurfaceVariant else colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    detail?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
         }
@@ -484,18 +649,18 @@ private fun DashboardValue(
                 onClick()
             },
             modifier = modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
+            shape = RoundedCornerShape(20.dp),
             color = colors.surface,
-            shadowElevation = if (isLight) 2.dp else 0.dp,
-            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.18f else 0.28f)),
+            shadowElevation = if (isLight) 1.dp else 0.dp,
+            border = BorderStroke(0.75.dp, colors.outlineVariant.copy(alpha = if (isLight) 0.85f else 0.9f)),
         ) { content() }
     } else {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
+            shape = RoundedCornerShape(20.dp),
             color = colors.surface,
-            shadowElevation = if (isLight) 2.dp else 0.dp,
-            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.18f else 0.28f)),
+            shadowElevation = if (isLight) 1.dp else 0.dp,
+            border = BorderStroke(0.75.dp, colors.outlineVariant.copy(alpha = if (isLight) 0.85f else 0.9f)),
         ) { content() }
     }
 }

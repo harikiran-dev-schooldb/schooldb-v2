@@ -422,82 +422,59 @@ private fun StudentSummaryTile(label: String, value: String, note: String, icon:
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(20.dp),
         color = colors.surface,
-        border = BorderStroke(1.dp, tint.copy(alpha = if (isLight) 0.22f else 0.34f)),
-        shadowElevation = 0.dp,
+        border = BorderStroke(0.75.dp, colors.outlineVariant.copy(alpha = if (isLight) 0.85f else 0.9f)),
+        shadowElevation = if (isLight) 1.dp else 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            tint.copy(alpha = if (isLight) 0.055f else 0.14f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+                .heightIn(min = 112.dp)
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(tint.copy(alpha = 0.85f), tint.copy(alpha = 0.28f)),
-                        ),
-                    ),
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 112.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    modifier = Modifier.size(32.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = tint.copy(alpha = if (isLight) 0.12f else 0.22f),
+                    contentColor = tint,
                 ) {
-                    Surface(
-                        modifier = Modifier.size(30.dp),
-                        shape = RoundedCornerShape(9.dp),
-                        color = tint.copy(alpha = if (isLight) 0.12f else 0.22f),
-                        contentColor = tint,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(icon, null, Modifier.size(16.dp))
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, null, Modifier.size(16.dp))
                     }
-                    Text(
-                        text = label,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
                 Text(
-                    text = value,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.onSurface,
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = note,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -522,8 +499,8 @@ private fun StudentOverviewPanel(title: String, subtitle: String, action: String
 @Composable
 private fun StudentPreviewRow(title: String, detail: String, icon: ImageVector, tint: Color, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-        color = colors.surfaceContainerLow, border = BorderStroke(1.dp, colors.outlineVariant)) {
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+        color = colors.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             StudentIconTile(icon, tint)

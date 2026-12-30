@@ -1406,22 +1406,40 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
+            val colors = MaterialTheme.colorScheme
+            val isLight = colors.surface.luminance() > 0.5f
+            val heroGradient = Brush.linearGradient(
+                if (isLight) {
+                    listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.42f))
+                } else {
+                    listOf(
+                        lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                        lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+                    )
+                },
+            )
+            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+            val heroSubtle = heroFg.copy(alpha = 0.78f)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                shape = RoundedCornerShape(24.dp),
+                color = Color.Transparent,
+                shadowElevation = if (isLight) 4.dp else 0.dp,
             ) {
-                Box(
-                    Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)),
-                    ),
+                Column(
+                    Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    AdminHeading(
+                    Text(
                         "Support overview",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = heroFg,
+                    )
+                    Text(
                         "Review school and parent requests.",
-                        modifier = Modifier.padding(18.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = heroSubtle,
                     )
                 }
             }

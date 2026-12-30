@@ -346,27 +346,32 @@ internal fun AdminFeesHub(
         // 1. Hero Collection Position Card
         if (outstanding != null && thisMonth != null && today != null) {
             item {
-                val primary = MaterialTheme.colorScheme.primary
+                val colors = MaterialTheme.colorScheme
+                val loadedPayload = payload
+                val heroGradient = Brush.linearGradient(
+                    if (isLight) {
+                        listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.42f))
+                    } else {
+                        listOf(
+                            lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                            lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+                        )
+                    },
+                )
+                val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+                val heroSubtle = heroFg.copy(alpha = 0.78f)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shadowElevation = 1.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Transparent,
+                    shadowElevation = if (isLight) 4.dp else 0.dp,
                 ) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        primary.copy(alpha = if (isLight) 0.06f else 0.14f),
-                                        MaterialTheme.colorScheme.surface,
-                                    ),
-                                ),
-                            )
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .background(heroGradient)
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -374,106 +379,100 @@ internal fun AdminFeesHub(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                if (payload != null) "Total collected" else "Outstanding balance",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                if (loadedPayload != null) "Total collected" else "Outstanding balance",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = heroSubtle,
                             )
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = lerp(MaterialTheme.colorScheme.surface, primary, if (isLight) 0.11f else 0.22f),
-                                border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, primary, 0.24f)),
+                                shape = CircleShape,
+                                color = heroFg.copy(alpha = 0.16f),
                             ) {
                                 Text(
                                     "${formatPercent(efficiency)} collected",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = primary,
+                                    color = heroFg,
                                 )
                             }
                         }
 
-                        if (payload != null) {
+                        if (loadedPayload != null) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.Bottom,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    formatFeeWhole(payload!!.totalPaid),
-                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                    formatFeeWhole(loadedPayload.totalPaid),
+                                    style = MaterialTheme.typography.headlineLarge.copy(
                                         fontFeatureSettings = "tnum",
-                                        letterSpacing = (-0.5).sp,
+                                        letterSpacing = (-0.8).sp,
                                     ),
                                     fontWeight = FontWeight.ExtraBold,
+                                    color = heroFg,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    "of ${formatFeeCompact(payload!!.totalPayable)}",
-                                    modifier = Modifier.padding(bottom = 3.dp),
+                                    "of ${formatFeeCompact(loadedPayload.totalPayable)}",
+                                    modifier = Modifier.padding(bottom = 4.dp),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = heroSubtle,
                                 )
                             }
                         } else {
                             Text(
                                 formatFeeWhole(outstanding),
-                                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontFeatureSettings = "tnum",
+                                    letterSpacing = (-0.8).sp,
+                                ),
                                 fontWeight = FontWeight.ExtraBold,
+                                color = heroFg,
                             )
                         }
 
-                        // Progress bar
-                        Box(
+                        LinearProgressIndicator(
+                            progress = { (efficiency / 100.0).toFloat().coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape),
+                            color = heroFg,
+                            trackColor = heroFg.copy(alpha = 0.22f),
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
+                        )
+
+                        Row(
                             Modifier
                                 .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth((efficiency / 100.0).toFloat().coerceIn(0f, 1f))
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.primary),
-                            )
-                        }
-
-                        HorizontalDivider(
-                            thickness = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                        )
-                        // Outstanding & Pending strip inside hero
-                        Row(
-                            Modifier.fillMaxWidth(),
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(heroFg.copy(alpha = 0.10f))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column {
-                                Text(
-                                    "Outstanding balance",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text("Outstanding balance", fontSize = 11.sp, color = heroSubtle)
                                 Text(
                                     formatFeeWhole(outstanding),
                                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24),
+                                    color = heroFg,
                                 )
                             }
-                            if (payload != null) {
-                                val unpaidInstallments = payload!!.pendingCount + payload!!.partialCount
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        "Unpaid installments",
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                            if (loadedPayload != null) {
+                                val unpaidInstallments = loadedPayload.pendingCount + loadedPayload.partialCount
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text("Unpaid installments", fontSize = 11.sp, color = heroSubtle)
                                     Text(
                                         "$unpaidInstallments active",
                                         style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
+                                        color = heroFg,
                                     )
                                 }
                             }

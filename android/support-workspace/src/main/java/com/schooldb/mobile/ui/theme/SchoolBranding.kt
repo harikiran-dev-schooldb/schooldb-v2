@@ -23,6 +23,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val DEFAULT_BRAND = "#2345c8"
+private const val DEFAULT_ACCENT = "#0f766e"
 private val HEX = Regex("^#[0-9a-fA-F]{6}$")
 
 internal fun brandColor(value: String?): Color? = value?.takeIf { HEX.matches(it) }
@@ -138,14 +139,19 @@ private fun loadBranding(apiBaseUrl: String, slug: String): Branding {
         val bitmap = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }))
         try { dominantLogoColor(bitmap) } finally { bitmap.recycle() }
     }.getOrDefault(DEFAULT_BRAND)
-    return Branding(primary, school.optString("accentColor").takeIf { HEX.matches(it) } ?: primary, resolvedLogoUrl)
+    val defaultAccent = if (primary.equals(DEFAULT_BRAND, ignoreCase = true)) DEFAULT_ACCENT else primary
+    return Branding(primary, school.optString("accentColor").takeIf { HEX.matches(it) } ?: defaultAccent, resolvedLogoUrl)
 }
 
 private fun dominantLogoColor(bitmap: Bitmap): String {
     val buckets = mutableMapOf<Int, DoubleArray>()
+    var opaquePixels = 0
+    var chromaticPixels = 0
     for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
         val pixel = bitmap.getPixel(x, y)
         val alpha = android.graphics.Color.alpha(pixel) / 255.0
+        if (alpha < .65) continue
+        opaquePixels++
         val r = android.graphics.Color.red(pixel)
         val g = android.graphics.Color.green(pixel)
         val b = android.graphics.Color.blue(pixel)
@@ -153,11 +159,16 @@ private fun dominantLogoColor(bitmap: Bitmap): String {
         val low = min(r, min(g, b)) / 255.0
         val saturation = if (high == 0.0) 0.0 else (high - low) / high
         val luminance = (.2126 * r + .7152 * g + .0722 * b) / 255
-        if (alpha < .65 || saturation < .22 || luminance > .93 || luminance < .08) continue
+        if (saturation < .30 || luminance > .90 || luminance < .10) continue
+        chromaticPixels++
         val weight = alpha * (.45 + saturation * 1.7) * (1 - abs(luminance - .5) * .35)
         val key = ((r shr 5) shl 6) or ((g shr 5) shl 3) or (b shr 5)
         val bucket = buckets.getOrPut(key) { DoubleArray(4) }
         bucket[0] += r * weight; bucket[1] += g * weight; bucket[2] += b * weight; bucket[3] += weight
+    }
+    // Fall back to Sapphire brand color for monochrome/black-and-white school logos.
+    if (opaquePixels == 0 || chromaticPixels < max(8, (opaquePixels * 0.04).roundToInt())) {
+        return DEFAULT_BRAND
     }
     val best = buckets.values.maxByOrNull { it[3] } ?: return DEFAULT_BRAND
     val neutral = intArrayOf(248, 250, 252)

@@ -411,10 +411,10 @@ private fun MarksSummaryCard(sheet: ResultSheet) {
     val accent = ResultsIndigo
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = accent.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
-        shadowElevation = 0.dp,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
         tonalElevation = 0.dp,
     ) {
         Row(

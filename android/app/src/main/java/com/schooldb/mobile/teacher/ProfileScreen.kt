@@ -230,85 +230,75 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
 private fun ProfileHero(profile: TeacherProfile) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
-    val accent = colors.primary
+    val heroGradient = Brush.linearGradient(
+        if (isLight) {
+            listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
+        } else {
+            listOf(
+                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+            )
+        },
+    )
+    val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+    val heroSubtle = heroFg.copy(alpha = 0.78f)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = colors.surface,
-        border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
-        shadowElevation = 0.dp,
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
+        shadowElevation = if (isLight) 4.dp else 0.dp,
         tonalElevation = 0.dp,
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            accent.copy(alpha = if (isLight) 0.055f else 0.14f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+                .background(heroGradient)
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.28f)),
-                        ),
-                    ),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                modifier = Modifier.size(60.dp),
+                shape = CircleShape,
+                color = heroFg.copy(alpha = 0.16f),
+                border = BorderStroke(1.5.dp, heroFg.copy(alpha = 0.35f)),
             ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        profile.fullName.initials(),
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = heroFg,
+                    )
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    profile.fullName,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = heroFg,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Surface(
-                    modifier = Modifier.size(60.dp),
                     shape = CircleShape,
-                    color = accent.copy(alpha = if (isLight) 0.12f else 0.24f),
-                    border = BorderStroke(1.5.dp, accent.copy(alpha = if (isLight) 0.28f else 0.42f)),
+                    color = heroFg.copy(alpha = 0.16f),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            profile.fullName.initials(),
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = accent,
-                        )
-                    }
-                }
-                Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        profile.fullName,
-                        style = MaterialTheme.typography.titleLarge,
+                        profile.designation ?: "Teacher",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = colors.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(7.dp),
-                        color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-                    ) {
-                        Text(
-                            profile.designation ?: "Teacher",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = accent,
-                        )
-                    }
-                    Text(
-                        profile.schoolName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = heroFg,
                     )
                 }
+                Text(
+                    profile.schoolName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = heroSubtle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

@@ -44,21 +44,17 @@ fun SchoolDbRoleHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
-    val headerBrush = Brush.horizontalGradient(
-        if (isLight) listOf(colors.primaryContainer, colors.surface)
-        else listOf(colors.surfaceContainerHigh, colors.surface),
-    )
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.surface,
-        shadowElevation = if (isLight) 2.dp else 0.dp,
+        shadowElevation = if (isLight) 1.dp else 0.dp,
     ) {
-        Column(Modifier.background(headerBrush)) {
+        Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -70,27 +66,15 @@ fun SchoolDbRoleHeader(
                         Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(19.dp))
                     }
                 } else {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isLight) colors.surface else Color(0xFFF8FAFC),
-                        shadowElevation = 0.dp,
-                        border = BorderStroke(1.dp, if (isLight) colors.primary.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f)),
-                    ) {
-                        Box(
-                            modifier = Modifier.size(40.dp).padding(4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            SchoolLogo(schoolName, schoolLogoUrl, size = 30.dp)
-                        }
-                    }
+                    SchoolLogo(schoolName, schoolLogoUrl, size = 40.dp)
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     Text(
                         text = schoolName.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
                         fontWeight = FontWeight.Bold,
                         color = colors.primary,
                         maxLines = 1,
@@ -111,10 +95,14 @@ fun SchoolDbRoleHeader(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(1.5.dp)
                     .background(
                         Brush.horizontalGradient(
-                            listOf(colors.primary, colors.tertiary, colors.primary),
+                            listOf(
+                                colors.primary.copy(alpha = if (isLight) 0.55f else 0.7f),
+                                colors.tertiary.copy(alpha = if (isLight) 0.35f else 0.45f),
+                                colors.outlineVariant.copy(alpha = 0.45f),
+                            ),
                         ),
                     ),
             )

@@ -473,16 +473,20 @@ private fun SignInScreen(
                 onClick = onUseGoogle,
                 enabled = !loading,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = Color.Transparent,
-                shadowElevation = 6.dp,
+                shadowElevation = 4.dp,
                 tonalElevation = 0.dp,
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 54.dp)
-                        .background(MaterialTheme.colorScheme.primary)
+                        .heightIn(min = 56.dp)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f)),
+                            ),
+                        )
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -593,9 +597,9 @@ private fun AuthMethodRow(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = if (expanded == true) colors.primary.copy(alpha = 0.06f) else colors.surface,
-        border = BorderStroke(1.dp, if (expanded == true) colors.primary.copy(alpha = 0.4f) else colors.outlineVariant),
+        border = BorderStroke(0.75.dp, if (expanded == true) colors.primary.copy(alpha = 0.4f) else colors.outlineVariant),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -669,12 +673,12 @@ private fun SignInSchoolChoice(selected: Boolean, name: String, enabled: Boolean
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = MaterialTheme.shapes.medium, color = colors.surface) {
-                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    val schoolLogoUrl = com.schooldb.mobile.ui.theme.LocalSchoolLogoUrl.current
-                    if (selected && !schoolLogoUrl.isNullOrBlank()) {
-                        SchoolLogo(name.ifBlank { "School" }, schoolLogoUrl, size = 40.dp)
-                    } else {
+            val schoolLogoUrl = com.schooldb.mobile.ui.theme.LocalSchoolLogoUrl.current
+            if (selected && !schoolLogoUrl.isNullOrBlank()) {
+                SchoolLogo(name.ifBlank { "School" }, schoolLogoUrl, size = 44.dp)
+            } else {
+                Surface(shape = RoundedCornerShape(12.dp), color = colors.surface) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Icon(if (selected) Icons.Default.School else Icons.Default.Search, null, tint = colors.primary)
                     }
                 }

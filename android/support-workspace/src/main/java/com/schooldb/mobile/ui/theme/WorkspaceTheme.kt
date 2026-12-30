@@ -15,16 +15,28 @@ import androidx.compose.ui.unit.sp
 fun WorkspaceTheme(content: @Composable () -> Unit) {
     val base = MaterialTheme.colorScheme
     val isDark = base.background.luminance() < .5f
-    val colors = if (isDark) base else base.copy(
-        primary = Color(0xFF2345C8), onPrimary = Color.White,
-        background = Color(0xFFE5EAF2),
-        surface = Color.White, surfaceContainerLow = Color(0xFFF6F8FC),
-        surfaceContainer = Color(0xFFEBF0F6), surfaceContainerHigh = Color(0xFFDFE6F2),
-        outline = Color(0xFFB2BFCF), outlineVariant = Color(0xFFC9D3E2),
-        onSurface = Color(0xFF0B1220), onSurfaceVariant = Color(0xFF475569),
-        primaryContainer = Color(0xFFDCE6FF), onPrimaryContainer = Color(0xFF172B7A),
-        tertiary = Color(0xFF0F766E), tertiaryContainer = Color(0xFFCCFBF1),
-        onTertiaryContainer = Color(0xFF0F766E), error = Color(0xFFB91C1C),
+    // Preserve custom school branding colors (primary/tertiary/containers) from SchoolBrandingTheme!
+    val colors = if (isDark) base.copy(
+        background = Color(0xFF060A13),
+        surface = Color(0xFF0E1626),
+        surfaceContainerLowest = Color(0xFF090E1A),
+        surfaceContainerLow = Color(0xFF131D30),
+        surfaceContainer = Color(0xFF18243B),
+        surfaceContainerHigh = Color(0xFF1F2D48),
+        outline = Color(0xFF334155),
+        outlineVariant = Color(0xFF1E293B),
+    ) else base.copy(
+        background = Color(0xFFF3F6FA),
+        surface = Color.White,
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFF8FAFC),
+        surfaceContainer = Color(0xFFEEF2F7),
+        surfaceContainerHigh = Color(0xFFE5EBF3),
+        outline = Color(0xFFCBD5E1),
+        outlineVariant = Color(0xFFE2E8F0),
+        onSurface = Color(0xFF0F172A),
+        onSurfaceVariant = Color(0xFF475569),
+        error = Color(0xFFDC2626),
     )
     val semantics = if (isDark) DarkSemanticColors else LightSemanticColors
     val type = MaterialTheme.typography
@@ -32,15 +44,16 @@ fun WorkspaceTheme(content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = colors,
             shapes = Shapes(
-                extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(9.dp),
-                medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(16.dp),
-                extraLarge = RoundedCornerShape(24.dp),
+                extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(10.dp),
+                medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp),
+                extraLarge = RoundedCornerShape(26.dp),
             ),
             typography = type.copy(
-                headlineSmall = type.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.5).sp),
-                titleLarge = type.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp),
-                titleMedium = type.titleMedium.copy(fontSize = 16.sp, lineHeight = 23.sp),
+                headlineSmall = type.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.6).sp),
+                titleLarge = type.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.3).sp),
+                titleMedium = type.titleMedium.copy(fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.15).sp),
                 bodyMedium = type.bodyMedium.copy(lineHeight = 21.sp),
+                labelSmall = type.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp),
             ),
             content = content,
         )

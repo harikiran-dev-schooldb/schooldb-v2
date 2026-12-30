@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -193,66 +194,95 @@ internal fun PrincipalCommandCentre(
                 val permissions = data.optJSONObject("permissions") ?: JSONObject()
                 val unified = data.optJSONObject("unified")
 
-                // Compact Live Overview + Finance strip
+                // Executive Sapphire→Teal Live Overview Hero + Finance strip
                 item {
-                    AdminCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val colors = MaterialTheme.colorScheme
+                    val heroGradient = Brush.linearGradient(
+                        if (isLight) {
+                            listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.42f))
+                        } else {
+                            listOf(
+                                lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                                lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+                            )
+                        },
+                    )
+                    val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+                    val heroSubtle = heroFg.copy(alpha = 0.78f)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.Transparent,
+                        shadowElevation = if (isLight) 4.dp else 0.dp,
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("Live school overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("Live school overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = heroFg)
                                     val asOf = unified?.optString("asOf").orEmpty()
                                     Text(
                                         if (asOf.isNotBlank()) "Updated ${shortDate(asOf)} · IST" else "Real-time operational snapshot",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = heroSubtle,
                                     )
                                 }
                                 unified?.optJSONObject("reviewSummary")?.let { summary ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         val urgent = summary.optInt("urgent")
                                         val attention = summary.optInt("attention")
-                                        if (urgent > 0) CommandPill("$urgent urgent", Color(0xFFE11D48), isLight)
-                                        if (attention > 0) CommandPill("$attention review", Color(0xFFD97706), isLight)
-                                        if (urgent == 0 && attention == 0) CommandPill("All clear", Color(0xFF059669), isLight)
+                                        if (urgent > 0) {
+                                            Surface(shape = CircleShape, color = Color(0xFFE11D48).copy(alpha = 0.90f)) {
+                                                Text("$urgent urgent", Modifier.padding(horizontal = 9.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                                            }
+                                        }
+                                        if (attention > 0) {
+                                            Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.18f)) {
+                                                Text("$attention review", Modifier.padding(horizontal = 9.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = heroFg)
+                                            }
+                                        }
+                                        if (urgent == 0 && attention == 0) {
+                                            Surface(shape = CircleShape, color = Color(0xFF10B981).copy(alpha = 0.90f)) {
+                                                Text("All clear", Modifier.padding(horizontal = 9.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                                            }
+                                        }
                                     }
                                 }
                             }
 
                             unified?.optJSONObject("finance")?.let { finance ->
-                                val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = lerp(MaterialTheme.colorScheme.surface, emerald, if (isLight) 0.08f else 0.16f),
-                                    border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, emerald, if (isLight) 0.22f else 0.30f)),
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(heroFg.copy(alpha = 0.12f))
+                                        .padding(horizontal = 13.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Lucide.ReceiptIndianRupee, null, modifier = Modifier.size(16.dp), tint = emerald)
-                                            Column {
-                                                Text("Receipts today", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                Text(
-                                                    "${finance.optInt("receipts")} posted",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Lucide.ReceiptIndianRupee, null, modifier = Modifier.size(16.dp), tint = heroFg)
+                                        Column {
+                                            Text("Receipts today", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                            Text(
+                                                "${finance.optInt("receipts")} posted",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = heroSubtle,
+                                            )
                                         }
-                                        Text(
-                                            formatMoney(finance.optDouble("collected")),
-                                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Bold,
-                                            color = emerald,
-                                        )
                                     }
+                                    Text(
+                                        formatMoney(finance.optDouble("collected")),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = heroFg,
+                                    )
                                 }
                             }
                         }
@@ -348,26 +378,30 @@ internal fun PrincipalCommandCentre(
                         ) {
                             Text("Priority signals", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Surface(
-                                modifier = Modifier.heightIn(min = 48.dp),
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     priorityOnly = !priorityOnly
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = CircleShape,
                                 color = if (priorityOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(
-                                    1.dp,
+                                    0.75.dp,
                                     if (priorityOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                 ),
                             ) {
-                                Text(
-                                    text = if (priorityOnly) "Urgent only" else "All (${signals.size})",
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    color = if (priorityOnly) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                )
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = if (priorityOnly) "Urgent only" else "All (${signals.size})",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        color = if (priorityOnly) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
                             }
                         }
                     }
@@ -542,68 +576,58 @@ private fun CommandGridTile(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (isLight) 2.dp else 0.dp,
-        border = BorderStroke(width = 1.dp, color = borderColor),
+        shadowElevation = if (isLight) 1.dp else 0.dp,
+        border = BorderStroke(width = 0.75.dp, color = borderColor.copy(alpha = 0.85f)),
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp)
-                    .background(if (active) displayAccent else MaterialTheme.colorScheme.outlineVariant),
-            )
-            Column(
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    com.schooldb.mobile.ui.PremiumIconBadge(
-                        icon = spec.icon,
-                        accent = spec.accent,
-                        size = 34.dp,
-                        iconSize = 17.dp,
-                        cornerRadius = 10.dp,
-                    )
-                    if (onClick != null) {
-                        Icon(
-                            com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = if (active) displayAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        )
-                    }
-                }
-                Text(
-                    text = spec.count.toString(),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (active) displayAccent else MaterialTheme.colorScheme.onSurface,
+                com.schooldb.mobile.ui.PremiumIconBadge(
+                    icon = spec.icon,
+                    accent = spec.accent,
+                    size = 34.dp,
+                    iconSize = 17.dp,
+                    cornerRadius = 10.dp,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(
-                        text = spec.title,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = spec.subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 11.sp,
+                if (onClick != null) {
+                    Icon(
+                        com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = if (active) displayAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     )
                 }
+            }
+            Text(
+                text = spec.count.toString(),
+                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.ExtraBold,
+                color = if (active) displayAccent else MaterialTheme.colorScheme.onSurface,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = spec.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = spec.subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 11.sp,
+                )
             }
         }
     }

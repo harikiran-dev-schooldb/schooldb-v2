@@ -1547,52 +1547,73 @@ private fun RoleHome(
     ) {
 
         item {
-            WorkspacePanel(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                ),
-                shape = MaterialTheme.shapes.large,
+            val colors = MaterialTheme.colorScheme
+            val isLight = colors.surface.luminance() > 0.5f
+            val heroGradient = Brush.linearGradient(
+                if (isLight) {
+                    listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
+                } else {
+                    listOf(
+                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+                    )
+                },
+            )
+            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = Color.Transparent,
+                shadowElevation = if (isLight) 4.dp else 0.dp,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(heroGradient)
                         .padding(22.dp),
                 ) {
                     Text(
                         text = "Welcome back,",
-                        color = MaterialTheme.colorScheme.onPrimary.copy(
-                            alpha = 0.8f,
-                        ),
+                        color = heroFg.copy(alpha = 0.8f),
                     )
 
                     Text(
                         text = context.userName,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = heroFg,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                     )
 
                     Spacer(
                         modifier = Modifier.height(12.dp),
                     )
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Surface(
+                        shape = CircleShape,
+                        color = heroFg.copy(alpha = 0.16f),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = heroFg,
+                            )
 
-                        Spacer(
-                            modifier = Modifier.width(8.dp),
-                        )
+                            Spacer(
+                                modifier = Modifier.width(6.dp),
+                            )
 
-                        Text(
-                            text = context.role.displayRole,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
+                            Text(
+                                text = context.role.displayRole,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = heroFg,
+                            )
+                        }
                     }
                 }
             }

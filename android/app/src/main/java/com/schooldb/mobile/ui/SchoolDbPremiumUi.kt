@@ -138,8 +138,8 @@ fun SchoolDbPremiumDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(3.dp)
-                        .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.85f), accent, accent.copy(alpha = 0.85f)))),
+                        .height(2.dp)
+                        .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.8f), accent, accent.copy(alpha = 0.8f)))),
                 )
                 if (icon != null || title != null || !eyebrow.isNullOrBlank()) {
                     Row(

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -36,23 +37,24 @@ fun <T> WorkspaceNavigation(
 ) {
     val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = colors.surface,
-        shadowElevation = 8.dp,
+        shadowElevation = if (isLight) 4.dp else 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.65f))
+            HorizontalDivider(thickness = 0.75.dp, color = colors.outlineVariant.copy(alpha = 0.75f))
             Row(
-                Modifier.fillMaxWidth().height(64.dp).selectableGroup().padding(horizontal = 6.dp),
+                Modifier.fillMaxWidth().height(66.dp).selectableGroup().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 destinations.forEach { item ->
                     val active = selected == item.key
-                    val pillColor = if (active) colors.primary else Color.Transparent
-                    val iconTint = if (active) colors.onPrimary else colors.onSurfaceVariant.copy(alpha = 0.78f)
-                    val labelColor = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.78f)
+                    val pillColor = if (active) colors.primary.copy(alpha = if (isLight) 0.12f else 0.22f) else Color.Transparent
+                    val iconTint = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.72f)
+                    val labelColor = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.72f)
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
                             .selectable(selected = active, role = Role.Tab) {
@@ -71,8 +73,8 @@ fun <T> WorkspaceNavigation(
                         ) {
                             Box(
                                 Modifier
-                                    .background(pillColor, RoundedCornerShape(12.dp))
-                                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                                    .background(pillColor, androidx.compose.foundation.shape.CircleShape)
+                                    .padding(horizontal = 16.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 BadgedBox(badge = {
@@ -86,7 +88,7 @@ fun <T> WorkspaceNavigation(
                                         if (active) item.activeIcon ?: item.icon else item.icon,
                                         contentDescription = item.label,
                                         tint = iconTint,
-                                        modifier = Modifier.size(if (active) 21.dp else 19.dp),
+                                        modifier = Modifier.size(if (active) 21.dp else 20.dp),
                                     )
                                 }
                             }

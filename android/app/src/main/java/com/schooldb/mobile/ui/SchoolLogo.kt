@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -51,16 +52,36 @@ fun SchoolLogo(
     val hasNetworkPath = LocalHasNetworkPath.current
     val initials = remember(schoolName) { schoolInitials(schoolName) }
 
+    val isLight = colors.surface.luminance() > 0.5f
+    val showImageBackground = cleanUrl != null && !failed
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
             .background(
-                Brush.linearGradient(
-                    listOf(Color.White, colors.primaryContainer.copy(alpha = 0.72f)),
-                ),
+                if (showImageBackground) {
+                    Brush.linearGradient(listOf(Color.White, Color.White))
+                } else if (isLight) {
+                    Brush.linearGradient(
+                        listOf(
+                            Color.White,
+                            colors.primaryContainer.copy(alpha = 0.55f),
+                        ),
+                    )
+                } else {
+                    Brush.linearGradient(
+                        listOf(
+                            colors.surfaceContainerHigh,
+                            colors.primaryContainer.copy(alpha = 0.55f),
+                        ),
+                    )
+                },
             )
-            .border(1.dp, colors.primary.copy(alpha = 0.16f), shape),
+            .border(
+                width = 0.75.dp,
+                color = if (isLight) colors.outlineVariant else Color.White.copy(alpha = 0.14f),
+                shape = shape,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (!loaded || failed) {

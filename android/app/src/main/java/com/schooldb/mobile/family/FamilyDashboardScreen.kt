@@ -245,23 +245,23 @@ private fun StudentPremiumNavigation(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = colors.surface,
-        shadowElevation = 10.dp,
+        shadowElevation = if (isLight) 4.dp else 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(Modifier.navigationBarsPadding()) {
-            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.65f))
+            HorizontalDivider(thickness = 0.75.dp, color = colors.outlineVariant.copy(alpha = 0.75f))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(66.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEach { item ->
                     val active = item.tab == selected
-                    val pillColor = if (active) colors.primary else Color.Transparent
-                    val iconTint = if (active) colors.onPrimary else colors.onSurfaceVariant.copy(alpha = 0.78f)
-                    val labelColor = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.78f)
+                    val pillColor = if (active) colors.primary.copy(alpha = if (isLight) 0.12f else 0.22f) else Color.Transparent
+                    val iconTint = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.72f)
+                    val labelColor = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.72f)
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -284,15 +284,15 @@ private fun StudentPremiumNavigation(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(CircleShape)
                                     .background(pillColor)
-                                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                                    .padding(horizontal = 16.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = if (active) com.schooldb.mobile.ui.SchoolDbNavIcons.filledFor(item.tab.label, item.icon) else item.icon,
                                     contentDescription = item.tab.label,
-                                    modifier = Modifier.size(if (active) 21.dp else 19.dp),
+                                    modifier = Modifier.size(if (active) 21.dp else 20.dp),
                                     tint = iconTint,
                                 )
                             }
@@ -3435,31 +3435,43 @@ private fun StudentChip(student: FamilyStudent, selected: Boolean, onClick: () -
 private fun StudentSummary(student: FamilyStudent) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
+    val heroGradient = Brush.linearGradient(
+        if (isLight) {
+            listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
+        } else {
+            listOf(
+                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+            )
+        },
+    )
+    val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+    val heroSubtle = heroFg.copy(alpha = 0.78f)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = MaterialTheme.shapes.large,
-        color = colors.surface,
-        border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = if (isLight) 0.22f else 0.34f)),
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
+        shadowElevation = if (isLight) 4.dp else 0.dp,
     ) {
-        Column(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier.fillMaxWidth().height(3.dp).background(
-                    Brush.horizontalGradient(listOf(FamilyIndigo, FamilyIndigo.copy(alpha = 0.45f))),
-                ),
-            )
-            Column(
-                Modifier.fillMaxWidth().background(
-                    Brush.verticalGradient(listOf(FamilyIndigo.copy(alpha = if (isLight) 0.055f else 0.14f), Color.Transparent)),
-                ).padding(20.dp),
-            ) {
-                Text(student.relationship, color = colors.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                Text(student.fullName, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Column(
+            Modifier.fillMaxWidth().background(heroGradient).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.16f)) {
                 Text(
-                    listOfNotNull(student.className, student.sectionName?.let { "Section $it" }, student.rollNo?.let { "Roll $it" }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
-                    Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, fontSize = 14.sp,
+                    student.relationship,
+                    Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                    color = heroFg,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
                 )
-                if (student.admissionNo.isNotBlank()) Text("Admission no. ${student.admissionNo}", color = colors.onSurfaceVariant, fontSize = 12.sp)
             }
+            Text(student.fullName, color = heroFg, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp)
+            Text(
+                listOfNotNull(student.className, student.sectionName?.let { "Section $it" }, student.rollNo?.let { "Roll $it" }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
+                Modifier.padding(top = 2.dp), color = heroSubtle, fontSize = 14.sp,
+            )
+            if (student.admissionNo.isNotBlank()) Text("Admission no. ${student.admissionNo}", color = heroSubtle, fontSize = 12.sp)
         }
     }
 }
@@ -3751,32 +3763,15 @@ private fun ResultCard(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
+            shape = RoundedCornerShape(20.dp),
             color = colors.surface,
-            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
+            border = BorderStroke(0.75.dp, colors.outlineVariant.copy(alpha = if (isLight) 0.85f else 0.9f)),
+            shadowElevation = if (isLight) 1.dp else 0.dp,
         ) {
             Column(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(accent, accent.copy(alpha = 0.45f)),
-                            ),
-                        ),
-                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    accent.copy(alpha = if (isLight) 0.055f else 0.14f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                        )
                         .padding(16.dp),
                 ) {
                     Row(

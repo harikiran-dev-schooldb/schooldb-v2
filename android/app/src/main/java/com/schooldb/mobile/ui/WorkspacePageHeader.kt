@@ -21,15 +21,11 @@ internal fun WorkspacePageHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
-    val headerBrush = Brush.horizontalGradient(
-        if (isLight) listOf(colors.primaryContainer, colors.surface)
-        else listOf(colors.surfaceContainerHigh, colors.surface),
-    )
     Column(modifier.fillMaxWidth()) {
-        Surface(color = colors.surface, shadowElevation = if (isLight) 2.dp else 0.dp) {
-            Column(Modifier.background(headerBrush)) {
+        Surface(color = colors.surface, shadowElevation = if (isLight) 1.dp else 0.dp) {
+            Column(Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 11.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -42,11 +38,14 @@ internal fun WorkspacePageHeader(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
+                        .height(1.5.dp)
                         .background(
                             Brush.horizontalGradient(
-                                if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))
-                                else listOf(Color(0xFF6F95FF), Color(0xFF8AA9FF), Color(0xFF6F95FF)),
+                                listOf(
+                                    colors.primary.copy(alpha = if (isLight) 0.55f else 0.7f),
+                                    colors.tertiary.copy(alpha = if (isLight) 0.35f else 0.45f),
+                                    colors.outlineVariant.copy(alpha = 0.45f),
+                                ),
                             ),
                         ),
                 )

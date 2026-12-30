@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -392,65 +393,130 @@ internal fun MobileAdmissionsScreen(
                         if (admin && counts != null) {
                             val awaiting = (applications?.optInt("SUBMITTED") ?: 0) + (applications?.optInt("UNDER_REVIEW") ?: 0)
                             val followups = counts.optInt("pendingFollowups")
+                            val colors = MaterialTheme.colorScheme
+                            val heroGradient = Brush.linearGradient(
+                                if (isLight) {
+                                    listOf(colors.primary, androidx.compose.ui.graphics.lerp(colors.primary, colors.tertiary, 0.42f))
+                                } else {
+                                    listOf(
+                                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.primary, 0.28f),
+                                        androidx.compose.ui.graphics.lerp(colors.surfaceContainerHigh, colors.tertiary, 0.22f),
+                                    )
+                                },
+                            )
+                            val heroFg = if (isLight) colors.onPrimary else colors.onSurface
+                            val heroSubtle = heroFg.copy(alpha = 0.78f)
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                // Top 2-col KPI row
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    AdmissionKpiTile(
-                                        label = "Needs review",
-                                        value = awaiting,
-                                        accent = Color(0xFFD97706),
-                                        isLight = isLight,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1
-                                        },
-                                    )
-                                    AdmissionKpiTile(
-                                        label = "Follow-ups",
-                                        value = followups,
-                                        accent = AdminWebIndigo,
-                                        isLight = isLight,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            view = "followups"; page = 1
-                                        },
-                                    )
-                                }
-
-                                // Compact side-by-side quick actions
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = AdminWebIndigo, contentColor = Color.White),
+                                // Executive Admissions Hero
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = Color.Transparent,
+                                    shadowElevation = if (isLight) 4.dp else 0.dp,
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxWidth().background(heroGradient).padding(18.dp),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp),
                                     ) {
-                                        Text("Review", fontWeight = FontWeight.SemiBold)
-                                        Spacer(Modifier.width(6.dp))
-                                        Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            view = "followups"; page = 1
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp, AdminWebBorder),
-                                    ) {
-                                        Text("Follow-ups", fontWeight = FontWeight.SemiBold)
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text("Admissions pulse", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = heroSubtle)
+                                            Surface(shape = CircleShape, color = heroFg.copy(alpha = 0.16f)) {
+                                                Text(
+                                                    activeYear?.string("name")?.ifBlank { "Current" } ?: "Current",
+                                                    Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = heroFg,
+                                                )
+                                            }
+                                        }
+                                        Row(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(heroFg.copy(alpha = 0.12f))
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text("Needs review", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                                Text(
+                                                    awaiting.toString(),
+                                                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = heroFg,
+                                                )
+                                            }
+                                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text("Follow-ups", style = MaterialTheme.typography.labelSmall, color = heroSubtle)
+                                                Text(
+                                                    followups.toString(),
+                                                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = heroFg,
+                                                )
+                                            }
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Surface(
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                shape = CircleShape,
+                                                color = heroFg,
+                                            ) {
+                                                Row(
+                                                    Modifier.padding(vertical = 10.dp),
+                                                    horizontalArrangement = Arrangement.Center,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Text(
+                                                        "Review",
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isLight) colors.primary else colors.surface,
+                                                    )
+                                                    Spacer(Modifier.width(6.dp))
+                                                    Icon(
+                                                        Lucide.ArrowRight,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(15.dp),
+                                                        tint = if (isLight) colors.primary else colors.surface,
+                                                    )
+                                                }
+                                            }
+                                            Surface(
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    view = "followups"; page = 1
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                shape = CircleShape,
+                                                color = heroFg.copy(alpha = 0.16f),
+                                            ) {
+                                                Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                                    Text(
+                                                        "Follow-ups",
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = heroFg,
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
 
                                 // Pipeline stage grid
                                 AdminCard(Modifier.fillMaxWidth()) {
                                     Column(
-                                        Modifier.fillMaxWidth().padding(14.dp),
+                                        Modifier.fillMaxWidth().padding(15.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         Text(
@@ -472,8 +538,7 @@ internal fun MobileAdmissionsScreen(
                                                             },
                                                             modifier = Modifier.weight(1f),
                                                             shape = RoundedCornerShape(14.dp),
-                                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.40f else 0.25f),
-                                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                                                         ) {
                                                             Row(
                                                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -505,7 +570,7 @@ internal fun MobileAdmissionsScreen(
                                                                     Lucide.ArrowRight,
                                                                     contentDescription = null,
                                                                     modifier = Modifier.size(14.dp),
-                                                                    tint = AdminWebSlate.copy(alpha = 0.7f),
+                                                                    tint = AdminWebSlate.copy(alpha = 0.55f),
                                                                 )
                                                             }
                                                         }
