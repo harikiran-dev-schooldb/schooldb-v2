@@ -1,58 +1,57 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { Laptop, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
-const choices = [
-  { value: "light", label: "Light", description: "Bright workspace", icon: Sun },
-  { value: "dark", label: "Dark", description: "Low-light workspace", icon: Moon },
-  { value: "system", label: "System", description: "Match this device", icon: Laptop },
-] as const;
+const THEME_ORDER = ["light", "dark", "system"] as const;
+type ThemeMode = (typeof THEME_ORDER)[number];
+
+const THEME_META: Record<ThemeMode, { label: string; icon: typeof Sun }> = {
+  light: { label: "Light", icon: Sun },
+  dark: { label: "Dark", icon: Moon },
+  system: { label: "System", icon: Laptop },
+};
+
+const emptySubscribe = () => () => {};
 
 export function ThemeToggle() {
-  const { setTheme, theme = "light" } = useTheme();
+  const { setTheme, theme } = useTheme();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
+  const current: ThemeMode =
+    theme === "dark" || theme === "system" || theme === "light" ? theme : "light";
+  const nextIndex = (THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length;
+  const next = THEME_ORDER[nextIndex];
+  const CurrentIcon = mounted ? THEME_META[current].icon : Sun;
+  const title = mounted
+    ? `Theme: ${THEME_META[current].label} (click for ${THEME_META[next].label})`
+    : "Toggle color theme";
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 rounded-full text-foreground/75 hover:bg-muted/70 hover:text-foreground sm:size-8"
-          aria-label="Change color theme"
-          title="Change color theme"
-        >
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={() => setTheme(next)}
+      className="size-8 rounded-full text-foreground/75 transition-transform hover:bg-muted/70 hover:text-foreground active:scale-95 sm:size-8"
+      aria-label={title}
+      title={title}
+    >
+      {mounted ? (
+        <CurrentIcon className="size-[18px]" aria-hidden="true" />
+      ) : (
+        <>
           <Sun className="size-[18px] dark:hidden" aria-hidden="true" />
           <Moon className="hidden size-[18px] dark:block" aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="w-60 rounded-2xl p-2">
-        <DropdownMenuLabel className="px-3 pb-2 pt-1.5">Appearance</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
-          {choices.map(({ value, label, description, icon: ChoiceIcon }) => (
-            <DropdownMenuRadioItem key={value} value={value} className="gap-3 rounded-xl py-2.5 pr-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <ChoiceIcon className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-semibold">{label}</span>
-                <span className="block text-[11px] font-normal text-muted-foreground">{description}</span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </>
+      )}
+    </Button>
   );
 }
