@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock3,
+  Copy,
   FileText,
   Inbox,
   Loader2,
@@ -16,6 +17,7 @@ import {
   Mail,
   Megaphone,
   Monitor,
+  RefreshCw,
   Send,
   Settings2,
   ShieldCheck,
@@ -182,6 +184,51 @@ const TAB_ICONS = {
 
 type TabKey = (typeof COMMUNICATION_CENTRE_TABS)[number]["key"];
 
+const CHANNEL_LABELS: Record<string, string> = {
+  IN_APP: "In-App",
+  PUSH: "Push",
+  EMAIL: "Email",
+  WHATSAPP: "WhatsApp",
+  SMS: "SMS",
+};
+
+const PRIVACY_MODE_LABELS: Record<string, string> = {
+  STANDARD: "Standard",
+  SCHOOL_ENCRYPTED: "School Encrypted (Vault)",
+  NO_COLLECTION: "No Contact Collection",
+};
+
+const PREVIEW_SAMPLE_VALUES: Record<string, string> = {
+  studentName: "Aarav Kumar",
+  parentName: "Rajesh Kumar",
+  schoolName: "Your School",
+  className: "VI",
+  sectionName: "A",
+  attendanceDate: "30 Dec 2026",
+  feeAmount: "₹5,000",
+  dueDate: "15 Jan 2027",
+  receiptNumber: "RCPT-0042",
+  academicYear: "2026-27",
+  actionUrl: "https://www.schooldb.co.in",
+};
+
+function interpolateSample(text: string): string {
+  return text.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => {
+    return PREVIEW_SAMPLE_VALUES[key] ?? `{{${key}}}`;
+  });
+}
+
+function humanizeEvent(eventName: string): string {
+  return eventName
+    .toLowerCase()
+    .split("_")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+}
+
+const SELECT_CLASS =
+  "h-10 w-full appearance-none rounded-xl border border-input bg-card px-3 pr-9 text-sm text-foreground shadow-xs outline-none transition hover:border-primary/45 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15";
+
 export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
@@ -220,6 +267,8 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
 
   // History filter
   const [historyQuery, setHistoryQuery] = useState("");
+  const [historyChannel, setHistoryChannel] = useState<string>("ALL");
+  const [automationFilter, setAutomationFilter] = useState("");
 
   const loadOverview = useCallback(async () => {
     setError(null);
@@ -281,7 +330,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
     return () => controller.abort();
   }, []);
 
-  async function loadPrincipalDigest() {
+  const loadPrincipalDigest = useCallback(async () => {
     setLoadingDigest(true);
     try {
       const response = await fetch(
@@ -300,7 +349,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
     } finally {
       setLoadingDigest(false);
     }
-  }
+  }, []);
 
   function toggleChannel(channel: string) {
     setSelectedChannels((current) =>
@@ -389,14 +438,18 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
   const filteredMessages = useMemo(() => {
     const rows = overview?.recentMessages ?? [];
     const q = historyQuery.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (msg) =>
+    return rows.filter((msg) => {
+      if (historyChannel !== "ALL" && !msg.channels.includes(historyChannel)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         (msg.subject ?? "").toLowerCase().includes(q) ||
         msg.status.toLowerCase().includes(q) ||
-        (msg.audienceSummary ?? "").toLowerCase().includes(q),
-    );
-  }, [historyQuery, overview?.recentMessages]);
+        (msg.audienceSummary ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [historyChannel, historyQuery, overview?.recentMessages]);
 
   if (loading) {
     return (
@@ -435,8 +488,12 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
 
   return (
     <div className="space-y-5">
-      {/* Navigation strip */}
-      <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-border/80 bg-card p-1.5 shadow-xs [scrollbar-width:thin]">
+      {/* Navigation strip (wraps cleanly so all 11 tabs stay visible with zero clipping) */}
+      <div
+        role="tablist"
+        aria-label="Communication Centre sections"
+        className="flex flex-wrap items-center gap-1 rounded-2xl border border-border/80 bg-card p-1.5 shadow-xs"
+      >
         {COMMUNICATION_CENTRE_TABS.map((tab) => {
           const Icon = TAB_ICONS[tab.key];
           const selected = activeTab === tab.key;
@@ -444,9 +501,15 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
             <button
               key={tab.key}
               type="button"
-              onClick={() => setActiveTab(tab.key)}
-              aria-pressed={selected}
-              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
+              role="tab"
+              aria-selected={selected}
+              onClick={() => {
+                setActiveTab(tab.key);
+                if (tab.key === "analytics" && !digest && !loadingDigest) {
+                  void loadPrincipalDigest();
+                }
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 selected
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -510,27 +573,31 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                   Provider &amp; channel readiness
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-2.5 p-4">
-                <ProviderStatus label="Resend Email" ready={featureFlags.resendConfigured} />
-                <ProviderStatus label="Amazon SES" ready={featureFlags.awsSesConfigured} />
+              <CardContent className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2">
+                <ProviderStatus label="Resend Email" ready={featureFlags.resendConfigured} onConfigure={() => setActiveTab("settings")} />
+                <ProviderStatus label="Amazon SES" ready={featureFlags.awsSesConfigured} onConfigure={() => setActiveTab("settings")} />
                 <ProviderStatus
                   label="Google Workspace OAuth"
                   ready={featureFlags.googleWorkspaceEnabled}
+                  onConfigure={() => setActiveTab("settings")}
                 />
                 <ProviderStatus
                   label="Google SMTP Relay"
                   ready={featureFlags.googleSmtpRelayConfigured}
+                  onConfigure={() => setActiveTab("settings")}
                 />
                 <ProviderStatus
                   label="Meta WhatsApp"
                   ready={featureFlags.whatsappConfigured && privacyMode === "STANDARD"}
+                  onConfigure={() => setActiveTab("settings")}
                 />
-                <ProviderStatus label="Firebase Push (FCM)" ready={featureFlags.fcmConfigured} />
+                <ProviderStatus label="Firebase Push (FCM)" ready={featureFlags.fcmConfigured} onConfigure={() => setActiveTab("settings")} />
                 <ProviderStatus
                   label="Email Webhook Signing"
                   ready={featureFlags.emailWebhookConfigured}
+                  onConfigure={() => setActiveTab("settings")}
                 />
-                <ProviderStatus label="SMS (Future)" ready={featureFlags.smsEnabled} />
+                <ProviderStatus label="SMS Gateway" ready={featureFlags.smsEnabled} onConfigure={() => setActiveTab("settings")} />
               </CardContent>
             </Card>
 
@@ -562,9 +629,10 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                     <Smartphone className="size-4 text-primary" /> WhatsApp hub
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="justify-start">
+                <Button asChild variant="outline" className="justify-start min-w-0">
                   <Link href={`/${schoolSlug}/queries`}>
-                    <Inbox className="size-4 text-primary" /> Support tickets ({analytics.support.openEmailThreads} email)
+                    <Inbox className="size-4 shrink-0 text-primary" />
+                    <span className="truncate">Support tickets ({analytics.support.openEmailThreads})</span>
                   </Link>
                 </Button>
               </CardContent>
@@ -592,7 +660,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                       setAudienceType(e.target.value);
                       setConfirmBulk(false);
                     }}
-                    className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
+                    className={SELECT_CLASS}
                   >
                     <option value="TEST_SELF">Test message (only me)</option>
                     <option value="PARENTS">Parents &amp; guardians</option>
@@ -608,7 +676,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                   <select
                     value={senderEmail}
                     onChange={(e) => setSenderEmail(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
+                    className={SELECT_CLASS}
                   >
                     {overview.senderIdentities.map((sender) => (
                       <option key={sender.email} value={sender.email}>
@@ -627,22 +695,29 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                       (ch === "SMS" && !featureFlags.smsEnabled) ||
                       ((ch === "WHATSAPP" || ch === "SMS") && privacyMode !== "STANDARD");
                     const active = selectedChannels.includes(ch);
+                    const blockedReason =
+                      ch === "SMS" && !featureFlags.smsEnabled
+                        ? "SMS gateway is not enabled yet in environment settings."
+                        : (ch === "WHATSAPP" || ch === "SMS") && privacyMode !== "STANDARD"
+                          ? `Blocked by ${PRIVACY_MODE_LABELS[privacyMode] ?? privacyMode} privacy policy.`
+                          : undefined;
                     return (
                       <button
                         key={ch}
                         type="button"
                         disabled={blocked}
+                        title={blockedReason}
                         onClick={() => toggleChannel(ch)}
                         className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                           blocked
-                            ? "cursor-not-allowed border-border/50 bg-muted/40 text-muted-foreground opacity-60"
+                            ? "cursor-not-allowed border-border/60 bg-muted/40 text-muted-foreground opacity-70"
                             : active
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border bg-background hover:border-primary/40"
+                              ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                              : "border-border bg-card hover:border-primary/40"
                         }`}
                       >
-                        {ch}
-                        {blocked ? " (disabled)" : ""}
+                        {CHANNEL_LABELS[ch] ?? ch}
+                        {blocked ? " (unavailable)" : ""}
                       </button>
                     );
                   })}
@@ -655,7 +730,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
+                    className={SELECT_CLASS}
                   >
                     <option value="GENERAL">General</option>
                     <option value="ADMISSIONS">Admissions</option>
@@ -810,10 +885,13 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
       {/* SCHEDULED */}
       {activeTab === "scheduled" ? (
         <Card className="premium-card rounded-2xl">
-          <CardHeader className="border-b border-border/70 px-5 py-3.5">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5 sm:flex-row">
             <CardTitle className="text-base font-bold">
               Scheduled &amp; pending-approval messages
             </CardTitle>
+            <Button size="sm" onClick={() => setActiveTab("compose")}>
+              <Send className="size-3.5" /> Schedule message
+            </Button>
           </CardHeader>
           <CardContent className="divide-y divide-border/60 p-2">
             {overview.recentMessages.filter((m) =>
@@ -846,36 +924,58 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
       {activeTab === "automations" ? (
         <div className="space-y-4">
           <Card className="premium-card rounded-2xl">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5 sm:flex-row">
               <CardTitle className="text-base font-bold">
                 Event-driven automation catalog
               </CardTitle>
-              <Button asChild size="sm">
-                <Link href={`/${schoolSlug}/automations`}>Open Automation Studio</Link>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  className="h-8 w-52 text-xs"
+                  placeholder="Filter events…"
+                  value={automationFilter}
+                  onChange={(e) => setAutomationFilter(e.target.value)}
+                />
+                <Button asChild size="sm">
+                  <Link href={`/${schoolSlug}/automations`}>Open Automation Studio</Link>
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="grid gap-3 p-4 md:grid-cols-2 lg:grid-cols-3">
-              {overview.automationCatalog.map((group) => (
-                <div
-                  key={group.domain}
-                  className="rounded-xl border border-border/70 bg-muted/20 p-3.5"
-                >
-                  <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                    {group.domain}
-                  </p>
-                  <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                    {group.events.map((evt) => (
-                      <li key={evt} className="font-mono text-[11px]">
-                        {evt}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              {overview.automationCatalog
+                .map((group) => ({
+                  ...group,
+                  events: group.events.filter((evt) => {
+                    const q = automationFilter.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      evt.toLowerCase().includes(q) ||
+                      humanizeEvent(evt).toLowerCase().includes(q) ||
+                      group.domain.toLowerCase().includes(q)
+                    );
+                  }),
+                }))
+                .filter((group) => group.events.length > 0)
+                .map((group) => (
+                  <div
+                    key={group.domain}
+                    className="rounded-xl border border-border/70 bg-muted/20 p-3.5"
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                      {group.domain}
+                    </p>
+                    <ul className="mt-2 space-y-1.5 text-xs text-foreground/85">
+                      {group.events.map((evt) => (
+                        <li key={evt} title={evt}>
+                          {humanizeEvent(evt)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
             </CardContent>
           </Card>
           <p className="text-xs text-muted-foreground">
-            Payment success events (`FEE_PAYMENT_CONFIRMED`) strictly require verified gateway confirmation (`SUCCESS`/`PAID`) and a posted receipt.
+            Payment success events (<code className="rounded bg-muted px-1 py-0.5 text-[11px]">FEE_PAYMENT_CONFIRMED</code>) strictly require verified gateway confirmation (<code className="rounded bg-muted px-1 py-0.5 text-[11px]">SUCCESS</code> / <code className="rounded bg-muted px-1 py-0.5 text-[11px]">PAID</code>) and a posted receipt.
           </p>
         </div>
       ) : null}
@@ -913,7 +1013,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                   <select
                     value={tplLang}
                     onChange={(e) => setTplLang(e.target.value as "en" | "te" | "hi")}
-                    className="h-10 rounded-xl border border-border bg-background px-3 text-sm"
+                    className={SELECT_CLASS}
                   >
                     {COMMUNICATION_LANGUAGES.map((lang) => (
                       <option key={lang.code} value={lang.code}>
@@ -960,7 +1060,10 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
 
           <Card className="premium-card rounded-2xl">
             <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5">
-              <CardTitle className="text-base font-bold">Live preview</CardTitle>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-base font-bold">Live preview</CardTitle>
+                <Badge variant="outline" className="text-[10px]">Sample data</Badge>
+              </div>
               <div className="flex gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
                 <button
                   type="button"
@@ -988,12 +1091,12 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
               >
                 <div className="bg-primary px-5 py-4 text-primary-foreground">
                   <p className="text-[10px] font-bold uppercase tracking-widest opacity-85">
-                    SchoolDB Branded Email · {tplLang.toUpperCase()}
+                    Branded Email Preview · {tplLang.toUpperCase()}
                   </p>
-                  <p className="mt-1 text-base font-bold">{tplSubject || tplName}</p>
+                  <p className="mt-1 text-base font-bold">{interpolateSample(tplSubject || tplName)}</p>
                 </div>
                 <div className="whitespace-pre-line p-5 text-sm leading-6">
-                  {tplBody}
+                  {interpolateSample(tplBody)}
                 </div>
               </div>
             </CardContent>
@@ -1007,12 +1110,33 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
         <Card className="premium-card rounded-2xl">
           <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5 sm:flex-row">
             <CardTitle className="text-base font-bold">Delivery history</CardTitle>
-            <Input
-              className="h-9 max-w-xs"
-              placeholder="Filter by subject or status…"
-              value={historyQuery}
-              onChange={(e) => setHistoryQuery(e.target.value)}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-xl border border-border/80 bg-card p-0.5 text-[11px]">
+                {(["ALL", "IN_APP", "PUSH", "EMAIL", "WHATSAPP"] as const).map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => setHistoryChannel(ch)}
+                    className={`rounded-lg px-2 py-1 font-semibold transition-colors ${
+                      historyChannel === ch
+                        ? "bg-primary/12 text-primary"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {ch === "ALL" ? "All" : CHANNEL_LABELS[ch]}
+                  </button>
+                ))}
+              </div>
+              <Input
+                className="h-9 max-w-[200px]"
+                placeholder="Filter by subject or status…"
+                value={historyQuery}
+                onChange={(e) => setHistoryQuery(e.target.value)}
+              />
+              <Button size="sm" variant="outline" className="h-9" onClick={() => void loadOverview()}>
+                <RefreshCw className="size-3.5" /> Refresh
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="overflow-x-auto p-0">
             <table className="w-full text-left text-xs">
@@ -1102,8 +1226,8 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                 Principal Daily Briefing (live preview)
               </CardTitle>
               <Button size="sm" variant="outline" disabled={loadingDigest} onClick={() => void loadPrincipalDigest()}>
-                {loadingDigest ? <Loader2 className="size-3.5 animate-spin" /> : null}
-                Load live briefing
+                {loadingDigest ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+                {digest ? "Refresh briefing" : "Load live briefing"}
               </Button>
             </CardHeader>
             <CardContent className="p-5">
@@ -1159,7 +1283,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
               Privacy &amp; consent override policy
             </div>
             <p className="text-muted-foreground">
-              Current school privacy mode: <strong>{privacyMode}</strong>. Privacy rules always override automation triggers and channel fallback chains. Recipients manage personal notification categories in{" "}
+              Current school privacy mode: <strong>{PRIVACY_MODE_LABELS[privacyMode] ?? privacyMode}</strong>. Privacy rules always override automation triggers and channel fallback chains. Recipients manage personal notification categories in{" "}
               <Link className="font-semibold text-primary underline" href={`/${schoolSlug}/notification-inbox`}>
                 My Inbox
               </Link>{" "}
@@ -1179,7 +1303,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
           <Card className="premium-card rounded-2xl">
             <CardHeader className="border-b border-border/70 px-5 py-3.5">
               <CardTitle className="text-base font-bold">
-                Google Workspace sender identities (`schooldb.co.in`)
+                Google Workspace sender identities (schooldb.co.in)
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1215,11 +1339,27 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
             <CardContent className="space-y-2.5 p-4">
               {overview.dnsRecords.map((rec) => (
                 <div key={rec.type} className="rounded-xl border border-border/75 bg-muted/20 p-3 text-xs">
-                  <div className="flex flex-wrap items-center gap-2 font-bold">
-                    <Badge variant="info">{rec.type}</Badge>
-                    <span className="font-mono">{rec.host}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 font-bold">
+                      <Badge variant="info">{rec.type}</Badge>
+                      <span className="font-mono">{rec.host}</span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 rounded-lg px-2 text-[11px]"
+                      onClick={() => {
+                        void navigator.clipboard
+                          ?.writeText(rec.value)
+                          .then(() => toast.success(`Copied ${rec.type} record value.`))
+                          .catch(() => toast.error("Could not copy record."));
+                      }}
+                    >
+                      <Copy className="size-3" /> Copy value
+                    </Button>
                   </div>
-                  <p className="mt-1 break-all font-mono text-[11px] text-foreground">{rec.value}</p>
+                  <p className="mt-1.5 break-all font-mono text-[11px] text-foreground">{rec.value}</p>
                   <p className="mt-1 text-muted-foreground">{rec.note}</p>
                 </div>
               ))}
@@ -1255,16 +1395,40 @@ function KpiCard({
   );
 }
 
-function ProviderStatus({ label, ready }: { label: string; ready: boolean }) {
+function ProviderStatus({
+  label,
+  ready,
+  onConfigure,
+}: {
+  label: string;
+  ready: boolean;
+  onConfigure?: () => void;
+}) {
+  const baseClass =
+    "flex w-full items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5 text-left text-xs transition-colors";
+  if (!ready && onConfigure) {
+    return (
+      <button
+        type="button"
+        onClick={onConfigure}
+        className={`${baseClass} hover:border-amber-500/45 hover:bg-amber-500/[0.06]`}
+      >
+        <span className="font-semibold text-foreground">{label}</span>
+        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="size-3.5" /> Configure
+        </span>
+      </button>
+    );
+  }
   return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5 text-xs">
-      <span className="font-semibold">{label}</span>
+    <div className={baseClass}>
+      <span className="font-semibold text-foreground">{label}</span>
       {ready ? (
-        <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
+        <span className="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
           <CheckCircle2 className="size-3.5" /> Ready
         </span>
       ) : (
-        <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
+        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
           <AlertTriangle className="size-3.5" /> Setup
         </span>
       )}

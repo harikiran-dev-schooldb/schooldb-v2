@@ -215,7 +215,7 @@ export function StarterTemplatesGallery({
                   ) : (
                     <MessageCircle className="size-3" />
                   )}
-                  WhatsApp
+                  {waDone ? "WA Saved" : "Install WA"}
                 </Button>
                 <Button
                   type="button"
@@ -232,7 +232,7 @@ export function StarterTemplatesGallery({
                   ) : (
                     <Mail className="size-3" />
                   )}
-                  Email
+                  {emDone ? "Email Saved" : "Install Email"}
                 </Button>
               </div>
             </div>
