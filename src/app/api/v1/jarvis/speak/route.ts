@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { requireTenant } from "@/lib/auth";
+import { requireMembership } from "@/lib/auth";
+import { ApiError } from "@/lib/errors";
 import { consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 const DEFAULT_TTS_MODEL = "gemini-2.5-flash-preview-tts";
+const FALLBACK_TTS_MODEL = "gemini-2.5-flash-tts";
 
 const BODY_SCHEMA = z.object({
   text: z.string().trim().min(1).max(600),
   persona: z.enum(["jarvis", "siri"]).default("jarvis"),
   lang: z.enum(["en-IN", "hi-IN", "te-IN"]).default("en-IN"),
+  schoolSlug: z.string().trim().min(1).max(120).optional(),
 });
 
 const VOICE_MAP: Record<"jarvis" | "siri", string> = {
@@ -46,15 +49,53 @@ function parseSampleRate(mimeType: string): number {
   return Number.isFinite(parsed) && parsed >= 8_000 && parsed <= 48_000 ? parsed : 24_000;
 }
 
+async function callGeminiTts(params: {
+  apiKey: string;
+  model: string;
+  text: string;
+  voiceName: string;
+  styleHint: string;
+}) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(params.model)}:generateContent`;
+  return fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": params.apiKey,
+    },
+    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `${params.styleHint}${params.text}` }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: params.voiceName },
+          },
+        },
+      },
+    }),
+  });
+}
+
 export async function POST(request: Request) {
   try {
-    const actor = await requireTenant();
+    const rawBody = await request.json().catch(() => null);
+    const parsed = BODY_SCHEMA.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid voice request." }, { status: 400 });
+    }
+
+    const { text, persona, lang, schoolSlug } = parsed.data;
+    const headerSlug = request.headers.get("x-school-slug") ?? undefined;
+    const actor = await requireMembership(schoolSlug ?? headerSlug);
+
     const rate = await consumeRateLimit(
       "jarvis-tts",
       `${actor.schoolId}:${actor.userId}`,
       25,
       60_000,
-    );
+    ).catch(() => ({ allowed: true, remaining: 1, retryAfterSeconds: 1 }));
     if (!rate.allowed) {
       return NextResponse.json(
         { error: "Too many voice synthesis requests. Please wait a moment." },
@@ -70,46 +111,39 @@ export async function POST(request: Request) {
       );
     }
 
-    const rawBody = await request.json().catch(() => null);
-    const parsed = BODY_SCHEMA.safeParse(rawBody);
-    if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid voice request." }, { status: 400 });
-    }
-
-    const { text, persona, lang } = parsed.data;
-    const model = process.env.GEMINI_TTS_MODEL?.trim() || DEFAULT_TTS_MODEL;
+    const primaryModel = process.env.GEMINI_TTS_MODEL?.trim() || DEFAULT_TTS_MODEL;
     const voiceName = VOICE_MAP[persona];
     const styleHint =
       persona === "jarvis"
         ? `Speak calmly and crisply like a composed executive AI assistant (${lang}): `
         : `Speak warmly and naturally like a helpful modern voice assistant (${lang}): `;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `${styleHint}${text}` }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName },
-            },
-          },
-        },
-      }),
+    let upstream = await callGeminiTts({
+      apiKey,
+      model: primaryModel,
+      text,
+      voiceName,
+      styleHint,
     });
+
+    if (upstream.status === 404 && primaryModel !== FALLBACK_TTS_MODEL) {
+      upstream = await callGeminiTts({
+        apiKey,
+        model: FALLBACK_TTS_MODEL,
+        text,
+        voiceName,
+        styleHint,
+      });
+    }
 
     if (!upstream.ok) {
       const errSnippet = (await upstream.text().catch(() => "")).slice(0, 240);
       console.error(`[jarvis-tts] Gemini failed (${upstream.status}): ${errSnippet}`);
       return NextResponse.json(
-        { error: "Gemini voice synthesis failed." },
+        {
+          error: "Gemini voice synthesis failed.",
+          upstreamStatus: upstream.status,
+        },
         { status: 502 },
       );
     }
@@ -143,7 +177,16 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    if (error instanceof ApiError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("[jarvis-tts] unexpected error:", error);
-    return NextResponse.json({ error: "Voice service unavailable." }, { status: 401 });
+    return NextResponse.json(
+      {
+        error: "Voice service error.",
+        detail: error instanceof Error ? error.message.slice(0, 140) : "unknown",
+      },
+      { status: 500 },
+    );
   }
 }

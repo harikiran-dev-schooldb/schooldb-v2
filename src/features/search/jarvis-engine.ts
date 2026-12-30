@@ -713,7 +713,7 @@ export function speakJarvisReply(
             "x-school-pathname": "/api/v1/jarvis/speak",
             "x-school-method": "POST",
           },
-          body: JSON.stringify({ text: text.slice(0, 600), persona, lang }),
+          body: JSON.stringify({ text: text.slice(0, 600), persona, lang, schoolSlug }),
         });
         if (controller.signal.aborted) return;
         if (res.status === 503) {
