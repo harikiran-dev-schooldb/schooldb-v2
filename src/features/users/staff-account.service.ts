@@ -124,7 +124,10 @@ export async function createStaffAccount(
     );
   }
 
-  await assertPhoneAvailable(schoolId, input.phone);
+  const allowSharedDemoPhone = schoolSlug === "demo" && actorRole === "SUPER_ADMIN";
+  if (!allowSharedDemoPhone) {
+    await assertPhoneAvailable(schoolId, input.phone);
+  }
 
   await assertStaffEmailAvailable(schoolId, input.email);
   const user = await provisionStaffLogin({
