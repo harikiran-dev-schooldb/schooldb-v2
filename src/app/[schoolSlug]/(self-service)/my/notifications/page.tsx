@@ -1,4 +1,4 @@
-import { ArrowLeft, Bell, CheckCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, CheckCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -11,9 +11,29 @@ import {
 } from "@/components/self-service/WorkspaceFilters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { markAnnouncement } from "@/features/notifications/actions";
+import { markAllAnnouncementsRead, markAnnouncement } from "@/features/notifications/actions";
 import { getNotificationInboxPageData } from "@/features/notifications/service";
 import { formatDate } from "@/lib/self-service-format";
+
+function selfServiceCategoryLink(schoolSlug: string, category: string): { href: string; label: string } | null {
+  switch (category.toUpperCase()) {
+    case "HOMEWORK":
+      return { href: `/${schoolSlug}/my/homework`, label: "Open homework" };
+    case "ATTENDANCE":
+    case "ATTENDANCE_SUMMARY":
+      return { href: `/${schoolSlug}/my/attendance`, label: "Open attendance" };
+    case "FEES":
+      return { href: `/${schoolSlug}/my/fees`, label: "Open fees" };
+    case "EXAM":
+      return { href: `/${schoolSlug}/my/exams`, label: "Open exams" };
+    case "RESULTS":
+      return { href: `/${schoolSlug}/my/results`, label: "Open results" };
+    case "LEAVE_REQUEST":
+      return { href: `/${schoolSlug}/my/leave`, label: "Open leave" };
+    default:
+      return null;
+  }
+}
 
 export default async function NotificationInbox({
   params,
@@ -42,7 +62,7 @@ export default async function NotificationInbox({
       title="Notifications"
       description="School updates for you and your linked students."
     >
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-gradient-to-r from-card via-card to-primary/[0.035] px-5 py-4 shadow-xs">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-t-4 border-border/70 border-t-primary bg-card px-5 py-4 shadow-xs">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
             <Sparkles className="size-3.5" />
@@ -52,11 +72,19 @@ export default async function NotificationInbox({
             Stay in the loop
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Announcements, reminders, and important school messages.
+            Announcements, homework, attendance alerts, and messages.
           </p>
         </div>
         <div className="flex items-center gap-2.5">
-          <div className="rounded-xl border border-primary/20 bg-secondary/40 px-4 py-2 text-right shadow-xs">
+          {items.some((item) => item.reads.length === 0) && (
+            <form action={markAllAnnouncementsRead.bind(null, schoolSlug)}>
+              <Button size="sm" variant="outline" className="rounded-xl">
+                <CheckCheck className="size-4" />
+                Mark all read
+              </Button>
+            </form>
+          )}
+          <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-right shadow-xs">
             <p className="text-xl font-black leading-none tabular-nums text-primary">
               {total}
             </p>
@@ -146,25 +174,38 @@ export default async function NotificationInbox({
                 <p className="text-xs text-muted-foreground">
                   {formatDate(item.publishedAt)} · {item.targetLabel}
                 </p>
-                <form
-                  action={markAnnouncement.bind(
-                    null,
-                    schoolSlug,
-                    item.id,
-                    unread,
-                  )}
-                >
-                  <Button size="sm" variant="outline">
-                    {unread ? (
-                      <>
-                        <CheckCheck className="size-4" />
-                        Mark read
-                      </>
-                    ) : (
-                      "Mark unread"
+                <div className="flex flex-wrap items-center gap-2">
+                  {(() => {
+                    const target = selfServiceCategoryLink(schoolSlug, item.category);
+                    return target ? (
+                      <Button asChild size="sm" variant="ghost" className="rounded-xl">
+                        <Link href={target.href}>
+                          {target.label}
+                          <ArrowRight className="ml-1 size-3.5" />
+                        </Link>
+                      </Button>
+                    ) : null;
+                  })()}
+                  <form
+                    action={markAnnouncement.bind(
+                      null,
+                      schoolSlug,
+                      item.id,
+                      unread,
                     )}
-                  </Button>
-                </form>
+                  >
+                    <Button size="sm" variant="outline" className="rounded-xl">
+                      {unread ? (
+                        <>
+                          <CheckCheck className="size-4" />
+                          Mark read
+                        </>
+                      ) : (
+                        "Mark unread"
+                      )}
+                    </Button>
+                  </form>
+                </div>
               </div>
             </article>
           );

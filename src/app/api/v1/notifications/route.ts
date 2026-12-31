@@ -21,31 +21,41 @@ export async function GET(request: Request) {
     }
 
     const { membership, where } = await notificationContext(schoolSlug);
-    const [items, unreadCount] = await Promise.all([
+    const selectFields = {
+      id: true,
+      title: true,
+      body: true,
+      category: true,
+      priority: true,
+      targetLabel: true,
+      sourceType: true,
+      sourceId: true,
+      publishedAt: true,
+      reads: {
+        where: { userId: membership.userId },
+        select: { id: true },
+      },
+    };
+    const [regularItems, summaryItems, unreadCount] = await Promise.all([
       prisma.announcement.findMany({
-        where,
+        where: { ...where, category: { not: "ATTENDANCE_SUMMARY" } },
         orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
         take: 50,
-        select: {
-          id: true,
-          title: true,
-          body: true,
-          category: true,
-          priority: true,
-          targetLabel: true,
-          sourceType: true,
-          sourceId: true,
-          publishedAt: true,
-          reads: {
-            where: { userId: membership.userId },
-            select: { id: true },
-          },
-        },
+        select: selectFields,
+      }),
+      prisma.announcement.findMany({
+        where: { ...where, category: "ATTENDANCE_SUMMARY" },
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+        take: 250,
+        select: selectFields,
       }),
       prisma.announcement.count({
         where: { ...where, reads: { none: { userId: membership.userId } } },
       }),
     ]);
+    const items = [...regularItems, ...summaryItems].sort(
+      (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || b.id.localeCompare(a.id),
+    );
 
     return ApiResponse.success({
       unreadCount,
