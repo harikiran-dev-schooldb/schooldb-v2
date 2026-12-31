@@ -30,6 +30,7 @@ type NotificationItem = {
   targetLabel: string;
   sourceType?: string | null;
   sourceId?: string | null;
+  attendanceDate?: string | null;
   publishedAt: string;
   read: boolean;
 };
@@ -138,25 +139,33 @@ export function NotificationMenu({
     return () => unsubscribe?.();
   }, [loadFeed]);
 
-  async function markRead(item: NotificationItem, destination?: string) {
-    if (!item.read) {
+  async function markRead(entries: NotificationItem[], destination?: string) {
+    const unreadEntries = entries.filter((entry) => !entry.read);
+    if (unreadEntries.length > 0) {
+      const ids = new Set(unreadEntries.map((entry) => entry.id));
+      const nextUnread = Math.max(0, feed.unreadCount - 1);
       setFeed((current) => ({
-        unreadCount: Math.max(0, current.unreadCount - 1),
+        unreadCount: nextUnread,
         items: current.items.map((entry) =>
-          entry.id === item.id ? { ...entry, read: true } : entry,
+          ids.has(entry.id) ? { ...entry, read: true } : entry,
         ),
       }));
-      await fetch("/api/v1/notifications", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          schoolSlug,
-          announcementId: item.id,
-          read: true,
-        }),
-      });
-      void updateAppBadge(Math.max(0, feed.unreadCount - 1));
+      await Promise.all(
+        unreadEntries.map((entry) =>
+          fetch("/api/v1/notifications", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              schoolSlug,
+              announcementId: entry.id,
+              read: true,
+            }),
+          }),
+        ),
+      );
+      void updateAppBadge(nextUnread);
     }
+    const item = entries[0];
     if (destination) {
       router.push(destination);
       return;
@@ -173,7 +182,7 @@ export function NotificationMenu({
       item.sourceType === "SUPPORT_TICKET" && item.sourceId
         ? `ticket:${item.sourceId}`
         : item.category === "ATTENDANCE_SUMMARY"
-          ? `attendance-day:${dayKey(item.publishedAt)}`
+          ? `attendance-day:${item.attendanceDate || dayKey(item.publishedAt)}`
           : item.category === "HOMEWORK"
             ? `homework-day:${dayKey(item.publishedAt)}`
             : `announcement:${item.id}`;
@@ -253,7 +262,7 @@ export function NotificationMenu({
                 ? `Homework updates`
                 : item.title;
             const displayBody = isAttendanceGroup
-              ? `${entries.length} ${entries.length === 1 ? "class" : "classes"} marked today`
+              ? `${new Set(entries.map((e) => e.title.replace(/\s*attendance completed$/i, "").trim())).size} classes marked`
               : isHomeworkGroup
                 ? `${entries.length} ${entries.length === 1 ? "assignment posted" : "assignments posted"}`
                 : item.body;
@@ -269,7 +278,7 @@ export function NotificationMenu({
             <DropdownMenuItem
               key={key}
               className="cursor-pointer items-start gap-3 rounded-xl px-3 py-3"
-              onSelect={() => void markRead(item, resolveDestination(key, item))}
+              onSelect={() => void markRead(entries, resolveDestination(key, item))}
             >
               <span className={`mt-1.5 size-2 shrink-0 rounded-full ${dotClass}`} />
               <span className="min-w-0 flex-1">
@@ -278,7 +287,7 @@ export function NotificationMenu({
                     {displayTitle}
                   </span>
                   <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {unread > 1 ? `${unread} unread · ` : ""}{notificationDate(item.publishedAt)}
+                    {notificationDate(isAttendanceGroup && item.attendanceDate ? `${item.attendanceDate}T00:00:00.000Z` : item.publishedAt)}
                   </span>
                 </span>
                 <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">

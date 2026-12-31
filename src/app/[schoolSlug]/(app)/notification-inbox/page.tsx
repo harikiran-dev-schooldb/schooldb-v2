@@ -202,12 +202,20 @@ export default async function NotificationInboxPage({
             if (attendanceDay) {
               const dateIso = key.slice("attendance-day:".length);
               const isToday = dateIso === todayKeyIst();
+              const displayDate = formatDate(new Date(`${dateIso}T00:00:00.000Z`));
+              // Dedupe by class/section label keeping the newest entry per class on that date.
+              const latestByClass = new Map<string, (typeof entries)[number]>();
+              for (const entry of entries) {
+                const label = entry.title.replace(/\s*attendance completed$/i, "").trim() || entry.title;
+                if (!latestByClass.has(label)) latestByClass.set(label, entry);
+              }
+              const uniqueEntries = [...latestByClass.values()];
               let totalStudents = 0;
               let present = 0;
               let absent = 0;
               let late = 0;
               let leave = 0;
-              for (const entry of entries) {
+              for (const entry of uniqueEntries) {
                 const match = ATTENDANCE_BODY_PATTERN.exec(entry.body);
                 if (match) {
                   totalStudents += Number(match[1]) || 0;
@@ -219,7 +227,7 @@ export default async function NotificationInboxPage({
               }
               const pendingClasses =
                 isToday && activeSectionCount > 0
-                  ? Math.max(0, activeSectionCount - entries.length)
+                  ? Math.max(0, activeSectionCount - uniqueEntries.length)
                   : 0;
               const pct = totalStudents > 0 ? Math.round(((present + late) * 1000) / totalStudents) / 10 : null;
               return (
@@ -236,9 +244,9 @@ export default async function NotificationInboxPage({
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold">
-                          Daily attendance summary · {formatDate(latest.publishedAt)}
+                          Daily attendance summary · {displayDate}
                         </span>
-                        {unread > 0 && <Badge>{unread} unread</Badge>}
+                        {unread > 0 && <Badge>New</Badge>}
                         {pct !== null && (
                           <Badge variant={pct >= 90 ? "outline" : pct >= 75 ? "warning" : "destructive"}>
                             {pct}%
@@ -246,7 +254,7 @@ export default async function NotificationInboxPage({
                         )}
                       </span>
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {entries.length} {entries.length === 1 ? "class" : "classes"} marked
+                        {uniqueEntries.length} {uniqueEntries.length === 1 ? "class" : "classes"} marked
                         {pendingClasses > 0 ? ` · ${pendingClasses} pending` : ""}
                         {totalStudents > 0
                           ? ` · ${totalStudents} students (${present} present, ${absent} absent, ${late} late, ${leave} leave)`
@@ -280,7 +288,7 @@ export default async function NotificationInboxPage({
                       )}
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {entries.map((entry) => {
+                      {uniqueEntries.map((entry) => {
                         const label = entry.title.replace(/\s*attendance completed$/i, "").trim();
                         return (
                           <div
@@ -315,7 +323,7 @@ export default async function NotificationInboxPage({
                         <span className="text-sm font-bold">
                           Homework updates · {formatDate(latest.publishedAt)}
                         </span>
-                        {unread > 0 && <Badge>{unread} unread</Badge>}
+                        {unread > 0 && <Badge>New</Badge>}
                       </span>
                       <span className="mt-1 block text-xs text-muted-foreground">
                         {entries.length} {entries.length === 1 ? "assignment posted" : "assignments posted"}

@@ -313,7 +313,10 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
         state.items.filterNot(::isStudentOnlyAttendanceAlert)
     }
     val feedTruncated = state.items.size == 50 && state.items.any(::isStudentOnlyAttendanceAlert)
-    val unreadCount = relevantItems.count { !it.read }
+    val allGroupedRows = remember(relevantItems) {
+        groupAdminNotificationsForDisplay(relevantItems)
+    }
+    val unreadCount = allGroupedRows.count { !it.read }
     val visibleRows = remember(relevantItems, filter, searchQuery) {
         val q = searchQuery.trim().lowercase()
         val filtered = relevantItems.filter { item ->

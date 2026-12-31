@@ -97,10 +97,95 @@ export async function notificationContext(schoolSlug: string) {
   };
 }
 
+export function notificationGroupKey(
+  item: {
+    id: string;
+    category: string;
+    sourceType?: string | null;
+    sourceId?: string | null;
+    publishedAt: Date | string;
+  },
+  attendanceDateBySessionId?: Map<string, string>,
+) {
+  if (item.sourceType === "SUPPORT_TICKET" && item.sourceId) {
+    return `ticket:${item.sourceId}`;
+  }
+  const day =
+    item.category === "ATTENDANCE_SUMMARY" &&
+    item.sourceId &&
+    attendanceDateBySessionId?.get(item.sourceId)
+      ? attendanceDateBySessionId.get(item.sourceId)!
+      : new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Kolkata",
+        }).format(typeof item.publishedAt === "string" ? new Date(item.publishedAt) : item.publishedAt);
+  if (item.category === "ATTENDANCE_SUMMARY") return `attendance-day:${day}`;
+  if (item.category === "HOMEWORK") return `homework-day:${day}`;
+  return `announcement:${item.id}`;
+}
+
+export async function resolveAttendanceDates(
+  schoolId: string,
+  rows: Array<{ category: string; sourceType?: string | null; sourceId?: string | null }>,
+) {
+  const sessionIds = Array.from(
+    new Set(
+      rows
+        .filter(
+          (row) =>
+            row.category === "ATTENDANCE_SUMMARY" &&
+            row.sourceType === "ATTENDANCE_SESSION" &&
+            Boolean(row.sourceId),
+        )
+        .map((row) => row.sourceId as string),
+    ),
+  );
+  const map = new Map<string, string>();
+  if (sessionIds.length === 0) return map;
+  const sessions = await prisma.attendanceSession.findMany({
+    where: { schoolId, id: { in: sessionIds } },
+    select: { id: true, attendanceDate: true },
+  });
+  for (const session of sessions) {
+    map.set(
+      session.id,
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(session.attendanceDate),
+    );
+  }
+  return map;
+}
+
+export async function countGroupedNotifications(
+  where: Prisma.AnnouncementWhereInput,
+  schoolId?: string,
+) {
+  const rows = await prisma.announcement.findMany({
+    where,
+    select: {
+      id: true,
+      schoolId: true,
+      category: true,
+      sourceType: true,
+      sourceId: true,
+      publishedAt: true,
+    },
+  });
+  const effectiveSchoolId = schoolId ?? rows[0]?.schoolId;
+  const dateMap = effectiveSchoolId
+    ? await resolveAttendanceDates(effectiveSchoolId, rows)
+    : undefined;
+  return new Set(rows.map((row) => notificationGroupKey(row, dateMap))).size;
+}
+
 export async function unreadNotificationCount(schoolSlug: string) {
   const { membership, where } = await notificationContext(schoolSlug);
-  return prisma.announcement.count({
-    where: { ...where, reads: { none: { userId: membership.userId } } },
+  if (isSelfServiceRole(membership.role)) {
+    return prisma.announcement.count({
+      where: { ...where, reads: { none: { userId: membership.userId } } },
+    });
+  }
+  return countGroupedNotifications({
+    ...where,
+    reads: { none: { userId: membership.userId } },
   });
 }
 
@@ -219,9 +304,9 @@ export async function getStaffNotificationInboxPageData(params: {
           skip: 0,
           take: 250,
         }),
-    countInboxAnnouncements(where),
-    countInboxAnnouncements({ ...where, ...unreadWhere }),
-    countInboxAnnouncements({ ...where, ...supportWhere }),
+    countGroupedNotifications(where),
+    countGroupedNotifications({ ...where, ...unreadWhere }),
+    countGroupedNotifications({ ...where, ...supportWhere }),
     ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)
       ? prisma.section.count({
           where: {
@@ -235,25 +320,24 @@ export async function getStaffNotificationInboxPageData(params: {
   const items = [...regularItems, ...summaryItems].sort(
     (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || b.id.localeCompare(a.id),
   );
-
-  const dayKey = (date: Date) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(date);
+  const attendanceDateBySessionId = await resolveAttendanceDates(membership.schoolId, items);
 
   const groups = new Map<string, typeof items>();
   for (const item of items) {
-    const key =
-      item.sourceType === "SUPPORT_TICKET" && item.sourceId
+    const key = params.announcementId
+      ? item.sourceType === "SUPPORT_TICKET" && item.sourceId
         ? `ticket:${item.sourceId}`
-        : item.category === "ATTENDANCE_SUMMARY" && !params.announcementId
-          ? `attendance-day:${dayKey(item.publishedAt)}`
-          : item.category === "HOMEWORK" && !params.announcementId
-            ? `homework-day:${dayKey(item.publishedAt)}`
-            : `announcement:${item.id}`;
+        : `announcement:${item.id}`
+      : notificationGroupKey(item, attendanceDateBySessionId);
     const group = groups.get(key);
     if (group) group.push(item);
     else groups.set(key, [item]);
   }
-  const allGroupEntries = [...groups.entries()];
+  const allGroupEntries = [...groups.entries()].sort(([keyA, entriesA], [keyB, entriesB]) => {
+    const dateA = keyA.startsWith("attendance-day:") ? keyA.slice(15) : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(entriesA[0].publishedAt);
+    const dateB = keyB.startsWith("attendance-day:") ? keyB.slice(15) : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(entriesB[0].publishedAt);
+    return dateB.localeCompare(dateA) || entriesB[0].publishedAt.getTime() - entriesA[0].publishedAt.getTime();
+  });
   const pagedGroupEntries = params.announcementId
     ? allGroupEntries
     : allGroupEntries.slice(

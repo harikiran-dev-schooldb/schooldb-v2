@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
+import { countGroupedNotifications } from "@/features/notifications/service";
 import { validateBody } from "@/lib/validation";
 
 async function notificationContext() {
@@ -60,11 +61,9 @@ export async function GET() {
           reads: { where: { userId: membership.userId }, select: { id: true } },
         },
       }),
-      prisma.announcement.count({
-        where: {
-          ...where,
-          reads: { none: { userId: membership.userId } },
-        },
+      countGroupedNotifications({
+        ...where,
+        reads: { none: { userId: membership.userId } },
       }),
     ]);
     const rows = [...regularRows, ...summaryRows].sort(

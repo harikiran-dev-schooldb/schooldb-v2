@@ -3,7 +3,8 @@ import { z } from "zod";
 import { apiHandler } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
-import { notificationContext } from "@/features/notifications/service";
+import { countGroupedNotifications, notificationContext, resolveAttendanceDates } from "@/features/notifications/service";
+import { isSelfServiceRole } from "@/lib/access-control";
 import { validateBody } from "@/lib/validation";
 
 const updateSchema = z.object({
@@ -49,18 +50,25 @@ export async function GET(request: Request) {
         take: 250,
         select: selectFields,
       }),
-      prisma.announcement.count({
-        where: { ...where, reads: { none: { userId: membership.userId } } },
-      }),
+      isSelfServiceRole(membership.role)
+        ? prisma.announcement.count({
+            where: { ...where, reads: { none: { userId: membership.userId } } },
+          })
+        : countGroupedNotifications({
+            ...where,
+            reads: { none: { userId: membership.userId } },
+          }),
     ]);
     const items = [...regularItems, ...summaryItems].sort(
       (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || b.id.localeCompare(a.id),
     );
+    const attendanceDates = await resolveAttendanceDates(membership.schoolId, items);
 
     return ApiResponse.success({
       unreadCount,
       items: items.map(({ reads, ...item }) => ({
         ...item,
+        attendanceDate: item.sourceId ? attendanceDates.get(item.sourceId) ?? null : null,
         read: reads.length > 0,
       })),
     });
