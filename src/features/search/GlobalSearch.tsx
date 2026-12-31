@@ -49,13 +49,14 @@ import { JarvisArcReactor, type JarvisReactorState } from "./JarvisArcMic";
 import { JarvisGlobeCanvas } from "./JarvisGlobeCanvas";
 import {
   JARVIS_LANG_OPTIONS,
-  extractWakePhrase,
+  finalizedWakePhrase,
   getJarvisSuggestions,
   parseJarvisIntent,
   playJarvisWakeChime,
   runJarvisAnswer,
   runJarvisCopilotAsk,
   speakJarvisReply,
+  speechTranscript,
   stopJarvisSpeech,
   type JarvisAnswerResult,
   type JarvisAnswerTopic,
@@ -365,6 +366,12 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   }
 
   function updateQuery(value: string) {
+    answerAbortRef.current?.abort();
+    answerAbortRef.current = null;
+    clearPendingCommand();
+    stopJarvisSpeech();
+    setJarvisAnswer(null);
+    setJarvisState((previous) => previous === "listening" ? previous : "idle");
     setActiveIndex(-1);
     setQuery(value);
     setResults([]);
@@ -388,11 +395,13 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setAudioLevel(0);
   }
 
-  async function startAudioMonitor() {
+  async function startAudioMonitor(recognition: BrowserSpeechRecognition) {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+    let stream: MediaStream | null = null;
+    let ctx: AudioContext | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!recognitionRef.current) {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (recognitionRef.current !== recognition) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -401,7 +410,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      const ctx = new AudioCtor();
+      ctx = new AudioCtor();
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
@@ -424,6 +433,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       };
       audioRafRef.current = window.requestAnimationFrame(sample);
     } catch {
+      stream?.getTracks().forEach((track) => track.stop());
+      if (ctx) void ctx.close().catch(() => undefined);
       /* Fallback smoothly to pure CSS reactor animation if mic meter isn't granted. */
     }
   }
@@ -462,6 +473,16 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setJarvisState((prev) => (prev === "listening" ? "idle" : prev));
   }
 
+  function finishVoiceSearch() {
+    // Keep this recognition session until onend delivers its final transcript.
+    try {
+      recognitionRef.current?.stop();
+      stopAudioMonitor();
+    } catch {
+      stopVoiceSearch();
+    }
+  }
+
   async function executeJarvisAnswer(topic: JarvisAnswerTopic, promptText: string, shouldSpeak: boolean) {
     answerAbortRef.current?.abort();
     clearPendingCommand();
@@ -488,7 +509,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       if (controller.signal.aborted) return;
       setJarvisAnswer(answer);
       setJarvisState("ready");
-      if (shouldSpeak && speakEnabled) {
+      if (shouldSpeak && speakEnabledRef.current) {
         speakJarvisReply(answer.spokenText, voiceLang, voicePersona, schoolSlug);
       }
     } catch (err) {
@@ -506,6 +527,9 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       void executeJarvisAnswer(intent.topic, trimmed, fromVoice);
       return;
     }
+    answerAbortRef.current?.abort();
+    answerAbortRef.current = null;
+    stopJarvisSpeech();
     if (intent.kind === "navigate") {
       clearPendingCommand();
       setJarvisAnswer(null);
@@ -550,9 +574,11 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
   function toggleVoiceSearch() {
     if (listening) {
-      stopVoiceSearch();
+      finishVoiceSearch();
       return;
     }
+    answerAbortRef.current?.abort();
+    answerAbortRef.current = null;
     clearPendingCommand();
     stopJarvisSpeech();
     setJarvisAnswer(null);
@@ -574,11 +600,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       recognition.continuous = false;
       recognition.onresult = (event) => {
         if (recognitionRef.current !== recognition) return;
-        let transcript = "";
-        for (let i = 0; i < event.results.length; i += 1) {
-          transcript += event.results[i][0].transcript;
-        }
-        const cleaned = transcript.trim();
+        const cleaned = speechTranscript(event.results);
         finalTranscriptRef.current = cleaned;
         setVoiceNote(cleaned);
         if (cleaned) updateQuery(cleaned);
@@ -589,7 +611,16 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           setJarvisState("error");
           setVoiceError("Microphone permission denied. Allow mic access in your browser.");
-        } else if (event.error !== "aborted" && event.error !== "no-speech") {
+        } else if (event.error === "no-speech") {
+          setJarvisState("error");
+          setVoiceError("No speech detected. Check Chrome’s selected microphone, then tap the mic and speak again.");
+        } else if (event.error === "audio-capture") {
+          setJarvisState("error");
+          setVoiceError("Microphone audio is unavailable. Check that your microphone is connected and selected in Chrome.");
+        } else if (event.error === "network") {
+          setJarvisState("error");
+          setVoiceError("Speech recognition could not connect. Check your internet connection and try again.");
+        } else if (event.error !== "aborted") {
           setJarvisState("error");
           setVoiceError("Could not capture voice. Please try again.");
         } else {
@@ -608,7 +639,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         if (spoken) {
           executeJarvisText(spoken, true);
         } else {
-          setJarvisState((prev) => (prev === "listening" ? "idle" : prev));
+          setJarvisState("error");
+          setVoiceError("No speech detected. Check Chrome’s selected microphone, then tap the mic and speak again.");
         }
         inputRef.current?.focus();
       };
@@ -616,7 +648,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       setListening(true);
       setJarvisState("listening");
       recognition.start();
-      void startAudioMonitor();
+      void startAudioMonitor(recognition);
     } catch {
       recognitionRef.current = null;
       stopAudioMonitor();
@@ -671,11 +703,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       rec.continuous = true;
       rec.onresult = (event) => {
         if (wakeRecognitionRef.current !== rec) return;
-        let combined = "";
-        for (let i = Math.max(0, event.results.length - 3); i < event.results.length; i += 1) {
-          combined += `${event.results[i][0].transcript} `;
-        }
-        const { woke, command } = extractWakePhrase(combined);
+        const { woke, command } = finalizedWakePhrase(event.results);
         if (!woke) return;
 
         // Release wake listener BEFORE opening active command listener
@@ -1035,6 +1063,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                     type="button"
                     onClick={() => {
                       const next = !speakEnabled;
+                      speakEnabledRef.current = next;
                       setSpeakEnabled(next);
                       if (!next) stopJarvisSpeech();
                     }}
@@ -1400,7 +1429,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                     type="button"
                     onClick={() => {
                       if (listening) {
-                        stopVoiceSearch();
+                        finishVoiceSearch();
                       } else if (jarvisAnswer) {
                         speakJarvisReply(jarvisAnswer.spokenText, voiceLang, voicePersona, schoolSlug);
                       } else {
@@ -1630,6 +1659,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                       type="button"
                       onClick={() => {
                         const next = !speakEnabled;
+                        speakEnabledRef.current = next;
                         setSpeakEnabled(next);
                         if (!next) stopJarvisSpeech();
                       }}

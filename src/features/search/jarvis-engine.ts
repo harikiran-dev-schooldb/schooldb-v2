@@ -1,5 +1,17 @@
 export type JarvisLang = "en-IN" | "hi-IN" | "te-IN";
 
+export type SpeechResultList = ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
+
+export function speechTranscript(results: SpeechResultList, lastResults = results.length): string {
+  return Array.from(results).slice(-lastResults).map((result) => result[0].transcript.trim()).filter(Boolean).join(" ");
+}
+
+export function finalizedWakePhrase(results: SpeechResultList) {
+  return results.length > 0 && results[results.length - 1].isFinal
+    ? extractWakePhrase(speechTranscript(results, 3))
+    : { woke: false, command: "" };
+}
+
 export const JARVIS_LANG_OPTIONS: Array<{ code: JarvisLang; label: string; name: string }> = [
   { code: "en-IN", label: "EN", name: "English (India)" },
   { code: "hi-IN", label: "HI", name: "Hindi" },
@@ -247,6 +259,7 @@ export function parseJarvisIntent(
   if (navMatch) {
     const spokenPage = navMatch[1].trim();
     const matched = pages.find((page) => {
+      if (!allowedRoutes.has(page.href)) return false;
       const hay = `${page.title} ${page.href}`.toLowerCase();
       return hay === spokenPage || page.title.toLowerCase().includes(spokenPage);
     });
@@ -256,7 +269,7 @@ export function parseJarvisIntent(
         title: matched.title,
         description: matched.group,
         route: matched.href,
-        requiresConfirm: false,
+        requiresConfirm: COMMAND_TARGETS.find((target) => target.route === matched.href)?.requiresConfirm ?? false,
         query: rawQuery,
       };
     }
@@ -708,6 +721,8 @@ export function stopJarvisSpeech(): void {
   activeTtsAbort = null;
   if (activeAudio) {
     try {
+      activeAudio.onended = null;
+      activeAudio.onerror = null;
       activeAudio.pause();
       activeAudio.src = "";
     } catch {
@@ -802,14 +817,29 @@ export function speakJarvisReply(
         const audio = new Audio(url);
         activeAudio = audio;
         activeAudioUrl = url;
-        audio.onended = () => {
+        const releaseAudio = () => {
+          audio.onended = null;
+          audio.onerror = null;
+          audio.pause();
+          audio.src = "";
           if (activeAudioUrl === url) {
             URL.revokeObjectURL(url);
             activeAudioUrl = null;
           }
           if (activeAudio === audio) activeAudio = null;
         };
-        await audio.play();
+        const fallback = () => {
+          if (controller.signal.aborted || activeAudio !== audio) return;
+          releaseAudio();
+          speakWithBrowserFallback(text, lang, persona);
+        };
+        audio.onended = releaseAudio;
+        audio.onerror = fallback;
+        try {
+          await audio.play();
+        } catch {
+          fallback();
+        }
       } catch {
         if (!controller.signal.aborted) {
           speakWithBrowserFallback(text, lang, persona);
