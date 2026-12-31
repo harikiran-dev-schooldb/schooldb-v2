@@ -13,6 +13,7 @@ import { listPrivacySecurityAuditLogs } from "@/features/privacy/service";
 import { vaultSnapshot } from "@/features/privacy/vault.service";
 import { moduleContactPreviewEnabled } from "@/features/privacy/module-contact-core";
 import { contactMigrationPreviewEnabled } from "@/features/privacy/contact-migration-core";
+import { contactBackfillEnabled } from "@/features/privacy/contact-backfill-core";
 import { contactAccessWorkspaceEnabled } from "@/features/contact-access/preview";
 import { prisma } from "@/lib/prisma";
 import { establishSensitiveSession, requireSensitiveSession } from "@/lib/sensitive-session";
@@ -53,5 +54,6 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     pendingCounts={{ access: accessCount, reveals: revealCount, changes: changeCount }}
     modulePreviewEnabled={canOwnSchoolVault(actor) && moduleContactPreviewEnabled(process.env)}
     migrationPreviewEnabled={canOwnSchoolVault(actor) && contactMigrationPreviewEnabled(process.env)}
+    contactBackfillEnabled={canOwnSchoolVault(actor) && contactBackfillEnabled(process.env, actor.schoolId)}
   />;
 }

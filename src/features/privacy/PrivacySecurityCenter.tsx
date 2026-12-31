@@ -38,6 +38,7 @@ import { AccountSecurityPanel } from "@/features/auth/components/AccountSecurity
 import { cn } from "@/lib/utils";
 import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
+import { ContactBackfillPanel } from "./ContactBackfillPanel";
 import { DataRetentionPanel } from "./DataRetentionPanel";
 import { MigrationReadinessPanel } from "./MigrationReadinessPanel";
 import { ModuleContactPreviewPanel } from "./ModuleContactPreviewPanel";
@@ -318,6 +319,7 @@ export function PrivacySecurityCenter({
   initialVault,
   initialRollout,
   migrationPreviewEnabled,
+  contactBackfillEnabled = false,
   modulePreviewEnabled,
   contactAccessEnabled,
   pendingCounts,
@@ -325,6 +327,7 @@ export function PrivacySecurityCenter({
 }: {
   schoolSlug: string;
   migrationPreviewEnabled: boolean;
+  contactBackfillEnabled?: boolean;
   modulePreviewEnabled: boolean;
   contactAccessEnabled: boolean;
   pendingCounts?: { access: number; reveals: number; changes: number };
@@ -933,6 +936,7 @@ export function PrivacySecurityCenter({
                     schoolSlug={schoolSlug}
                   />
                 ) : null}
+                {contactBackfillEnabled ? <ContactBackfillPanel key={`backfill:${schoolSlug}`} schoolSlug={schoolSlug} /> : null}
               </div>
             </details>
           ) : null}

@@ -72,6 +72,8 @@ try {
   const row=await prisma.encryptedStudentData.findUnique({where:{schoolId_studentId_category:{schoolId:school.id,studentId:student.id,category:'CONTACT'}}});
   assert.equal(row.ciphertext,encrypted.ciphertext);
   assert.equal((await prisma.student.findUnique({where:{id:student.id}})).phone,'9000000001');checks++;
+  const {verifyContactBackfill}=await import('./test-support/contact-backfill-fixture.mjs');
+  await verifyContactBackfill({prisma,principal,staff,school,other,deviceId:initialized.deviceId,key,student,year,klass});
   globalThis.__contactFlowActor=staff;
   await deny(()=>access.revealLegacyContact({studentId:student.id,field:'phone',reason:'ATTENDANCE'}),403);
   const recipient=await transport.generateContactRecipientKeyPair();
