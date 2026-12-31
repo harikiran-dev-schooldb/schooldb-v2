@@ -83,6 +83,7 @@ export async function notificationContext(schoolSlug: string) {
           { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
           { OR: audience },
           { OR: [{ sourceType: null }, { sourceType: { not: "BIRTHDAY_SUMMARY" } }] },
+          { NOT: { AND: [{ targetType: "STUDENT" }, { category: "ATTENDANCE" }] } },
         ],
       },
     };
@@ -190,33 +191,64 @@ export async function getStaffNotificationInboxPageData(params: {
     ],
   };
 
-  const [items, totalCount, unreadCount, supportCount] = await Promise.all([
+  const baseFiltered: Prisma.AnnouncementWhereInput = {
+    ...where,
+    ...(params.announcementId
+      ? selectedTicket
+        ? { sourceType: "SUPPORT_TICKET", sourceId: selectedTicket }
+        : { id: params.announcementId }
+      : {}),
+    ...(unreadOnly ? unreadWhere : {}),
+    ...(supportOnly ? supportWhere : {}),
+  };
+
+  const [regularItems, summaryItems, totalCount, unreadCount, supportCount, activeSectionCount] = await Promise.all([
     findInboxAnnouncementsPage({
-      where: {
-        ...where,
-        ...(params.announcementId
-          ? selectedTicket
-            ? { sourceType: "SUPPORT_TICKET", sourceId: selectedTicket }
-            : { id: params.announcementId }
-          : {}),
-        ...(unreadOnly ? unreadWhere : {}),
-        ...(supportOnly ? supportWhere : {}),
-      },
+      where: params.announcementId || supportOnly
+        ? baseFiltered
+        : { ...baseFiltered, category: { not: "ATTENDANCE_SUMMARY" } },
       userId: membership.userId,
       skip: 0,
       take: 100,
     }),
+    params.announcementId || supportOnly
+      ? Promise.resolve([])
+      : findInboxAnnouncementsPage({
+          where: { ...baseFiltered, category: "ATTENDANCE_SUMMARY" },
+          userId: membership.userId,
+          skip: 0,
+          take: 250,
+        }),
     countInboxAnnouncements(where),
     countInboxAnnouncements({ ...where, ...unreadWhere }),
     countInboxAnnouncements({ ...where, ...supportWhere }),
+    ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)
+      ? prisma.section.count({
+          where: {
+            class: { schoolId: membership.schoolId, active: true },
+            active: true,
+          },
+        })
+      : Promise.resolve(0),
   ]);
+
+  const items = [...regularItems, ...summaryItems].sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || b.id.localeCompare(a.id),
+  );
+
+  const dayKey = (date: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(date);
 
   const groups = new Map<string, typeof items>();
   for (const item of items) {
     const key =
       item.sourceType === "SUPPORT_TICKET" && item.sourceId
         ? `ticket:${item.sourceId}`
-        : `announcement:${item.id}`;
+        : item.category === "ATTENDANCE_SUMMARY" && !params.announcementId
+          ? `attendance-day:${dayKey(item.publishedAt)}`
+          : item.category === "HOMEWORK" && !params.announcementId
+            ? `homework-day:${dayKey(item.publishedAt)}`
+            : `announcement:${item.id}`;
     const group = groups.get(key);
     if (group) group.push(item);
     else groups.set(key, [item]);
@@ -245,6 +277,7 @@ export async function getStaffNotificationInboxPageData(params: {
     totalCount,
     unreadCount,
     supportCount,
+    activeSectionCount,
     allGroupEntries,
     pagedGroupEntries,
     ticketById: new Map(tickets.map((ticket) => [ticket.id, ticket])),

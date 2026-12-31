@@ -139,7 +139,7 @@ export async function GET(
           )
         : null,
       includes("HOME", "HOMEWORK") && selectedEnrollment
-        ? scoped ? prisma.homework.findMany({ where: homeworkWhere, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], ...pageOptions(100, query.view === "HOMEWORK"), select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, attachment: { select: { name: true } }, subject: { select: { name: true } } } }) : homeworkService.studentList(membership.schoolId, selectedEnrollment)
+        ? scoped ? prisma.homework.findMany({ where: homeworkWhere, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], ...pageOptions(100, query.view === "HOMEWORK"), select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, attachment: { select: { name: true } }, subject: { select: { name: true } }, completions: { where: { schoolId: membership.schoolId, studentId }, select: { completed: true, completedAt: true }, take: 1 } } }) : homeworkService.studentList(membership.schoolId, selectedEnrollment)
         : [],
       includes("HOME", "FEES") ? scoped && query.view === "FEES" ? selectedEnrollment ? prisma.studentFee.findMany({ where: { schoolId: membership.schoolId, active: true, studentEnrollment: { schoolId: membership.schoolId, studentId, academicYearId: selectedEnrollment.academicYearId } }, select: { id: true } }) : [] : studentFeeService.list(membership.schoolId, studentId) : [],
       includes("HOME", "RESULTS") && selectedEnrollment && (!scoped || selectedExam)
@@ -382,6 +382,8 @@ export async function GET(
         assignedDate: item.assignedDate,
         dueDate: item.dueDate,
         attachmentName: "attachment" in item ? item.attachment?.name ?? null : null,
+        completed: "completions" in item && item.completions.length > 0 ? item.completions[0].completed : null,
+        completedAt: "completions" in item && item.completions.length > 0 ? item.completions[0].completedAt?.toISOString() ?? null : null,
       })),
       fees: {
         summary: feeSummary,

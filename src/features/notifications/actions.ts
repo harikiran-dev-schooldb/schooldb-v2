@@ -219,3 +219,24 @@ export async function markSupportConversationRead(schoolSlug:string,ticketId:str
  if(items.length)await prisma.announcementRead.createMany({data:items.map(({id})=>({announcementId:id,userId:membership.userId})),skipDuplicates:true});
  revalidatePath("/"+schoolSlug,"layout");
 }
+
+export async function markAnnouncementIdsRead(schoolSlug: string, ids: string[]) {
+  const cleanIds = Array.from(new Set(ids.filter(Boolean))).slice(0, 250);
+  if (cleanIds.length === 0) return;
+  const { membership, where } = await notificationContext(schoolSlug);
+  const items = await prisma.announcement.findMany({
+    where: {
+      ...where,
+      id: { in: cleanIds },
+      reads: { none: { userId: membership.userId } },
+    },
+    select: { id: true },
+  });
+  if (items.length > 0) {
+    await prisma.announcementRead.createMany({
+      data: items.map(({ id }) => ({ announcementId: id, userId: membership.userId })),
+      skipDuplicates: true,
+    });
+  }
+  revalidatePath(`/${schoolSlug}`, "layout");
+}

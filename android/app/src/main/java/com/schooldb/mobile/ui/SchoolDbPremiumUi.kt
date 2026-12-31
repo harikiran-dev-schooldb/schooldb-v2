@@ -99,16 +99,17 @@ fun SchoolDbPremiumDialog(
     val isLight = colors.surface.luminance() > 0.5f
     val accent = if (tone == SchoolDbDialogTone.PRIMARY) iconTint else dialogToneAccent(tone)
 
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
+    val reducedMotion = rememberPrefersReducedMotion()
+    var visible by remember { mutableStateOf(reducedMotion) }
+    LaunchedEffect(reducedMotion) { visible = true }
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 150),
         label = "dialog-alpha",
     )
     val scale by animateFloatAsState(
         targetValue = if (visible) 1f else 0.94f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = if (reducedMotion) tween(0) else spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
         label = "dialog-scale",
     )
 

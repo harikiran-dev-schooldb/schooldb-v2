@@ -80,6 +80,43 @@ data class FamilyHomeworkDetails(
     val assignedDate: String,
     val dueDate: String?,
     val attachmentName: String? = null,
+    val completed: Boolean? = null,
+    val completedAt: String? = null,
+)
+
+data class FamilyTeacherOption(
+    val studentId: String,
+    val studentName: String,
+    val teacherUserId: String,
+    val teacherName: String,
+)
+
+data class FamilyTeacherMessage(
+    val id: String,
+    val senderName: String,
+    val isMine: Boolean,
+    val body: String,
+    val createdAt: String,
+)
+
+data class FamilyTeacherThread(
+    val id: String,
+    val studentId: String,
+    val studentName: String,
+    val teacherUserId: String,
+    val teacherName: String,
+    val subject: String,
+    val status: String,
+    val unread: Boolean,
+    val lastMessageAt: String,
+    val messages: List<FamilyTeacherMessage>,
+)
+
+data class FamilyTeacherMessagesPayload(
+    val canMessageTeachers: Boolean,
+    val unreadCount: Int,
+    val threads: List<FamilyTeacherThread>,
+    val teacherOptions: List<FamilyTeacherOption>,
 )
 
 data class FamilyFeeInstallment(
@@ -336,7 +373,10 @@ data class FamilyUiState(
     val selectedStudentId: String? = null,
     val loading: Boolean = true,
     val error: String? = null,
+    val lastUpdatedMillis: Long? = null,
     val details: FamilyStudentDetails? = null,
+    val detailsStudentId: String? = null,
+    val detailsLastUpdatedMillis: Long? = null,
     val detailsLoading: Boolean = false,
     val detailsError: String? = null,
     val requestedAttendanceMonth: String? = null,
@@ -359,4 +399,14 @@ data class FamilyUiState(
     val paymentOrder: FamilyPaymentOrder? = null,
     val paymentLoading: Boolean = false,
     val paymentMessage: String? = null,
+    val homeworkUpdatingIds: Set<String> = emptySet(),
+    val homeworkActionError: String? = null,
+    val canMessageTeachers: Boolean = false,
+    val teacherThreads: List<FamilyTeacherThread> = emptyList(),
+    val teacherOptions: List<FamilyTeacherOption> = emptyList(),
+    val unreadTeacherMessageCount: Int = 0,
+    val teacherMessagesLoading: Boolean = false,
+    val teacherMessagesSaving: Boolean = false,
+    val teacherMessagesError: String? = null,
+    val teacherMessagesNotice: String? = null,
 )

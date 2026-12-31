@@ -812,13 +812,15 @@ private fun AuthPage(
         ) {
             Surface(
                 modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = colors.surface,
-                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                border = BorderStroke(0.75.dp, colors.outlineVariant),
                 shadowElevation = 0.dp,
                 tonalElevation = 0.dp,
             ) {
-                Box(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(colors.primary))
+                    Box(Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -922,6 +924,7 @@ private fun AuthPage(
                             }
                         }
                     }
+                }
                 }
             }
             Text(

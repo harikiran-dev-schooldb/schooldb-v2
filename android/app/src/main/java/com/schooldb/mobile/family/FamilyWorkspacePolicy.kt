@@ -37,8 +37,13 @@ internal data class FamilyWorkspaceQuery(
     }
 }
 
-internal fun familyWorkspaceView(tab: String, more: String): String = when (tab) {
+internal fun familyWorkspaceView(tab: String, more: String, learning: String = "HOMEWORK"): String = when (tab) {
     "ATTENDANCE", "HOMEWORK", "RESULTS", "FEES" -> tab
+    "LEARNING" -> when (learning) {
+        "HOMEWORK", "RESULTS", "TIMETABLE", "EXAMS", "REPORT_CARD" -> learning
+        "COURSES" -> "HOME"
+        else -> "HOMEWORK"
+    }
     "MORE" -> when (more) {
         "EXAMS", "REPORT_CARD", "TIMETABLE", "FEES", "LEAVE", "CALENDAR", "TRANSPORT", "LIBRARY", "DOCUMENTS" -> more
         else -> "HOME"
@@ -47,3 +52,27 @@ internal fun familyWorkspaceView(tab: String, more: String): String = when (tab)
 }
 
 internal fun familySchoolMonth() = YearMonth.from(LocalDate.now(ZoneId.of("Asia/Kolkata")))
+
+/** Friendly relative update string in IST; returns null when no fetch timestamp exists. */
+internal fun formatLastUpdated(updatedAtMillis: Long?, nowMillis: Long = System.currentTimeMillis()): String? {
+    if (updatedAtMillis == null || updatedAtMillis <= 0L) return null
+    val elapsedMinutes = ((nowMillis - updatedAtMillis).coerceAtLeast(0L)) / 60_000L
+    return when {
+        elapsedMinutes < 1L -> "Updated just now"
+        elapsedMinutes < 60L -> "Updated $elapsedMinutes min ago"
+        else -> {
+            val time = java.time.Instant.ofEpochMilli(updatedAtMillis)
+                .atZone(ZoneId.of("Asia/Kolkata"))
+                .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH))
+            "Updated $time"
+        }
+    }
+}
+
+/** Pure scoping check ensuring cached details belong strictly to the currently selected child. */
+internal fun familyDetailsForStudent(
+    selectedStudentId: String?,
+    detailsStudentId: String?,
+    details: FamilyStudentDetails?,
+): FamilyStudentDetails? =
+    if (selectedStudentId != null && selectedStudentId == detailsStudentId) details else null

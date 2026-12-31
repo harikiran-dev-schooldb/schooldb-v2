@@ -50,7 +50,49 @@ class FamilyWorkspacePolicyTest {
         assertEquals("EXAMS", familyWorkspaceView("MORE", "EXAMS"))
         assertEquals("REPORT_CARD", familyWorkspaceView("MORE", "REPORT_CARD"))
         assertEquals("ATTENDANCE", familyWorkspaceView("ATTENDANCE", "MENU"))
+        assertEquals("FEES", familyWorkspaceView("FEES", "MENU"))
         assertEquals("HOME", familyWorkspaceView("MORE", "MENU"))
+    }
+
+    @Test
+    fun learningTabMapsSubsectionsToScopedBackendViews() {
+        assertEquals("HOMEWORK", familyWorkspaceView("LEARNING", "MENU", "HOMEWORK"))
+        assertEquals("RESULTS", familyWorkspaceView("LEARNING", "MENU", "RESULTS"))
+        assertEquals("TIMETABLE", familyWorkspaceView("LEARNING", "MENU", "TIMETABLE"))
+        assertEquals("EXAMS", familyWorkspaceView("LEARNING", "MENU", "EXAMS"))
+        assertEquals("HOME", familyWorkspaceView("LEARNING", "MENU", "COURSES"))
+    }
+
+    @Test
+    fun formatLastUpdatedHandlesMissingRecentAndOlderTimestamps() {
+        val base = 1_767_160_800_000L // fixed epoch millis
+        assertNull(formatLastUpdated(null, base))
+        assertNull(formatLastUpdated(0L, base))
+        assertEquals("Updated just now", formatLastUpdated(base - 10_000L, base))
+        assertEquals("Updated 5 min ago", formatLastUpdated(base - 5 * 60_000L, base))
+        assertTrue(formatLastUpdated(base - 120 * 60_000L, base)?.startsWith("Updated ") == true)
+    }
+
+    @Test
+    fun familyDetailsForStudentPreventsStaleChildDataLeakage() {
+        val dummyDetails = FamilyStudentDetails(
+            attendanceAcademicYears = emptyList(),
+            selectedAttendanceAcademicYearId = null,
+            attendance = null,
+            homework = emptyList(),
+            fees = FamilyFeeDetails(0.0, 0.0, 0.0, emptyList(), emptyList()),
+            results = emptyList(),
+            yearlyPerformance = null,
+            timetable = emptyList(),
+            leaveRequests = emptyList(),
+            calendarEvents = emptyList(),
+            transport = null,
+            libraryLoans = emptyList(),
+            documents = emptyList(),
+        )
+        assertNull(familyDetailsForStudent("child-b", "child-a", dummyDetails))
+        assertNull(familyDetailsForStudent(null, "child-a", dummyDetails))
+        assertEquals(dummyDetails, familyDetailsForStudent("child-a", "child-a", dummyDetails))
     }
 
     @Test

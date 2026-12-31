@@ -29,6 +29,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -194,9 +198,20 @@ internal fun WorkspaceInsetDivider(startIndent: Dp = 66.dp, endIndent: Dp = 16.d
 }
 
 @Composable
+internal fun rememberPrefersReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
+    }
+}
+
+@Composable
 internal fun rememberWorkspaceShimmerBrush(): Brush {
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.55f else 0.45f)
+    if (rememberPrefersReducedMotion()) return SolidColor(base)
     val highlight = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.92f else 0.78f)
     val transition = rememberInfiniteTransition(label = "workspaceShimmer")
     val translateX by transition.animateFloat(

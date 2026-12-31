@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">SchoolDB</string>
+    <string name="nav_home">होम</string>
+    <string name="nav_learning">पढ़ाई</string>
+    <string name="nav_attendance">उपस्थिति</string>
+    <string name="nav_fees">शुल्क</string>
+    <string name="nav_more">अधिक</string>
+    <string name="nav_reports">रिपोर्ट</string>
+    <string name="section_today">आज</string>
+    <string name="section_homework">गृहकार्य</string>
+    <string name="section_fees">शुल्क</string>
+    <string name="section_school_updates">स्कूल अपडेट</string>
+    <string name="section_results">परिणाम</string>
+    <string name="section_timetable">समय-सारिणी</string>
+    <string name="section_exams">परीक्षाएं</string>
+    <string name="section_courses">कोर्स</string>
+    <string name="title_announcements">घोषणाएं</string>
+    <string name="title_teacher_messages">शिक्षक संदेश</string>
+    <string name="action_switch_child">बच्चा बदलें</string>
+    <string name="action_retry">पुनः प्रयास करें</string>
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_view_all">सभी देखें</string>
+    <string name="action_mark_done">पूर्ण करें</string>
+    <string name="status_done">पूर्ण</string>
+    <string name="status_past_due">अवधि समाप्त</string>
+    <string name="status_overdue">देय से अधिक</string>
+    <string name="status_not_recorded">दर्ज नहीं</string>
+    <string name="daily_attendance_summary">दैनिक उपस्थिति सारांश</string>
+</resources>

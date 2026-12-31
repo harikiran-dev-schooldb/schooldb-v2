@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">SchoolDB</string>
+    <string name="nav_home">హోమ్</string>
+    <string name="nav_learning">చదువు</string>
+    <string name="nav_attendance">హాజరు</string>
+    <string name="nav_fees">ఫీజులు</string>
+    <string name="nav_more">మరిన్ని</string>
+    <string name="nav_reports">నివేదికలు</string>
+    <string name="section_today">ఈరోజు</string>
+    <string name="section_homework">హోమ్‌వర్క్</string>
+    <string name="section_fees">ఫీజులు</string>
+    <string name="section_school_updates">పాఠశాల అప్‌డేట్‌లు</string>
+    <string name="section_results">ఫలితాలు</string>
+    <string name="section_timetable">టైమ్‌టేబుల్</string>
+    <string name="section_exams">పరీక్షలు</string>
+    <string name="section_courses">కోర్సులు</string>
+    <string name="title_announcements">ప్రకటనలు</string>
+    <string name="title_teacher_messages">ఉపాధ్యాయ సందేశాలు</string>
+    <string name="action_switch_child">పిల్లవాడిని మార్చండి</string>
+    <string name="action_retry">మళ్లీ ప్రయత్నించండి</string>
+    <string name="action_cancel">రద్దు చేయండి</string>
+    <string name="action_view_all">అన్నీ చూడండి</string>
+    <string name="action_mark_done">పూర్తయింది</string>
+    <string name="status_done">పూర్తి</string>
+    <string name="status_past_due">గడువు ముగిసింది</string>
+    <string name="status_overdue">బకాయి</string>
+    <string name="status_not_recorded">నమోదు కాలేదు</string>
+    <string name="daily_attendance_summary">రోజువారీ హాజరు సారాంశం</string>
+</resources>

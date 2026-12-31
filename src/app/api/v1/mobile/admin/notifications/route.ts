@@ -19,6 +19,7 @@ async function notificationContext() {
       AND: [
         { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
         { OR: [{ sourceType: null }, { sourceType: { not: "BIRTHDAY_SUMMARY" } }] },
+        { NOT: { AND: [{ targetType: "STUDENT" }, { category: "ATTENDANCE" }] } },
         { OR: [{ targetType: { not: "ADMISSION_STAFF" } }, ...(process.env.ADMISSION_STAFF_REMINDERS_ENABLED === "true" ? [{targetType:"ADMISSION_STAFF",targetId:membership.id}] : [])] },
       ],
     },
@@ -28,11 +29,26 @@ async function notificationContext() {
 export async function GET() {
   return apiHandler(async () => {
     const { membership, where } = await notificationContext();
-    const [rows, totalUnread] = await Promise.all([
+    const [regularRows, summaryRows, totalUnread] = await Promise.all([
       prisma.announcement.findMany({
-        where,
+        where: { ...where, category: { not: "ATTENDANCE_SUMMARY" } },
         orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
         take: 50,
+        select: {
+          id: true,
+          title: true,
+          body: true,
+          category: true,
+          priority: true,
+          targetLabel: true,
+          publishedAt: true,
+          reads: { where: { userId: membership.userId }, select: { id: true } },
+        },
+      }),
+      prisma.announcement.findMany({
+        where: { ...where, category: "ATTENDANCE_SUMMARY" },
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+        take: 250,
         select: {
           id: true,
           title: true,
@@ -51,6 +67,9 @@ export async function GET() {
         },
       }),
     ]);
+    const rows = [...regularRows, ...summaryRows].sort(
+      (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || b.id.localeCompare(a.id),
+    );
     const items = rows.map(({ reads, ...item }) => ({ ...item, read: reads.length > 0 }));
     return ApiResponse.success({
       unreadCount: totalUnread,

@@ -1,3 +1,29 @@
 <resources>
     <string name="app_name">SchoolDB</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_learning">Learning</string>
+    <string name="nav_attendance">Attendance</string>
+    <string name="nav_fees">Fees</string>
+    <string name="nav_more">More</string>
+    <string name="nav_reports">Reports</string>
+    <string name="section_today">Today</string>
+    <string name="section_homework">Homework</string>
+    <string name="section_fees">Fees</string>
+    <string name="section_school_updates">School updates</string>
+    <string name="section_results">Results</string>
+    <string name="section_timetable">Timetable</string>
+    <string name="section_exams">Exams</string>
+    <string name="section_courses">Courses</string>
+    <string name="title_announcements">Announcements</string>
+    <string name="title_teacher_messages">Teacher messages</string>
+    <string name="action_switch_child">Switch child</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_view_all">View all</string>
+    <string name="action_mark_done">Mark done</string>
+    <string name="status_done">Done</string>
+    <string name="status_past_due">Past due</string>
+    <string name="status_overdue">Overdue</string>
+    <string name="status_not_recorded">Not recorded</string>
+    <string name="daily_attendance_summary">Daily attendance summary</string>
 </resources>

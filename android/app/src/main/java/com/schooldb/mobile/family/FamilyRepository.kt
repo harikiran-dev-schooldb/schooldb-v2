@@ -210,6 +210,8 @@ class FamilyRepository(
                         assignedDate = item.optString("assignedDate"),
                         dueDate = item.optionalText("dueDate"),
                         attachmentName = item.optionalText("attachmentName"),
+                        completed = if (item.has("completed") && !item.isNull("completed")) item.optBoolean("completed") else null,
+                        completedAt = item.optionalText("completedAt"),
                     ),
                 )
             }
@@ -582,6 +584,110 @@ class FamilyRepository(
             }
         }
         return FamilyNotificationPage(data.optInt("unreadCount"), items, data.optInt("page", 1), data.optBoolean("hasNext"))
+    }
+
+    suspend fun setHomeworkCompletion(studentId: String, homeworkId: String, completed: Boolean): Pair<Boolean, String?> {
+        val data = api.put(
+            "api/v1/mobile/family/student/$studentId/homework/$homeworkId/completion",
+            JSONObject().put("completed", completed),
+        )
+        return data.optBoolean("completed", completed) to data.optionalText("completedAt")
+    }
+
+    suspend fun teacherMessages(studentId: String? = null, forceRefresh: Boolean = false): FamilyTeacherMessagesPayload {
+        val query = studentId?.takeIf(String::isNotBlank)?.let { "?studentId=${android.net.Uri.encode(it)}" }.orEmpty()
+        val data = api.get(
+            "api/v1/mobile/family/messages$query",
+            cacheTtlMillis = NOTIFICATIONS_CACHE_MILLIS,
+            forceRefresh = forceRefresh,
+            useStaleCacheOnFailure = true,
+        )
+        val threadsJson = data.optJSONArray("threads") ?: JSONArray()
+        val threads = buildList {
+            repeat(threadsJson.length()) { index ->
+                val item = threadsJson.getJSONObject(index)
+                val messagesJson = item.optJSONArray("messages") ?: JSONArray()
+                val messages = buildList {
+                    repeat(messagesJson.length()) { messageIndex ->
+                        val msg = messagesJson.getJSONObject(messageIndex)
+                        add(
+                            FamilyTeacherMessage(
+                                id = msg.getString("id"),
+                                senderName = msg.optString("senderName", "User"),
+                                isMine = msg.optBoolean("isMine"),
+                                body = msg.optString("body"),
+                                createdAt = msg.optString("createdAt"),
+                            ),
+                        )
+                    }
+                }
+                add(
+                    FamilyTeacherThread(
+                        id = item.getString("id"),
+                        studentId = item.optString("studentId"),
+                        studentName = item.optString("studentName", "Student"),
+                        teacherUserId = item.optString("teacherUserId"),
+                        teacherName = item.optString("teacherName", "Class teacher"),
+                        subject = item.optString("subject", "Message"),
+                        status = item.optString("status", "OPEN"),
+                        unread = item.optBoolean("unread"),
+                        lastMessageAt = item.optString("lastMessageAt"),
+                        messages = messages,
+                    ),
+                )
+            }
+        }
+        val optionsJson = data.optJSONArray("teacherOptions") ?: JSONArray()
+        val options = buildList {
+            repeat(optionsJson.length()) { index ->
+                val opt = optionsJson.getJSONObject(index)
+                add(
+                    FamilyTeacherOption(
+                        studentId = opt.getString("studentId"),
+                        studentName = opt.optString("studentName", "Student"),
+                        teacherUserId = opt.getString("teacherUserId"),
+                        teacherName = opt.optString("teacherName", "Class teacher"),
+                    ),
+                )
+            }
+        }
+        return FamilyTeacherMessagesPayload(
+            canMessageTeachers = data.optBoolean("canMessageTeachers"),
+            unreadCount = data.optInt("unreadCount"),
+            threads = threads,
+            teacherOptions = options,
+        )
+    }
+
+    suspend fun createTeacherThread(studentId: String, teacherUserId: String, subject: String, body: String) {
+        api.post(
+            "api/v1/mobile/family/messages",
+            JSONObject()
+                .put("action", "CREATE")
+                .put("studentId", studentId)
+                .put("teacherUserId", teacherUserId)
+                .put("subject", subject)
+                .put("body", body),
+        )
+    }
+
+    suspend fun replyTeacherThread(threadId: String, body: String) {
+        api.post(
+            "api/v1/mobile/family/messages",
+            JSONObject()
+                .put("action", "REPLY")
+                .put("threadId", threadId)
+                .put("body", body),
+        )
+    }
+
+    suspend fun markTeacherThreadRead(threadId: String) {
+        api.post(
+            "api/v1/mobile/family/messages",
+            JSONObject()
+                .put("action", "MARK_READ")
+                .put("threadId", threadId),
+        )
     }
 
     suspend fun markNotificationRead(id: String) {

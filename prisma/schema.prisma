@@ -146,6 +146,7 @@ model School {
   automationRuns                AutomationRun[]
   automationActions             AutomationAction[]
   parentTeacherThreads          ParentTeacherThread[]
+  homeworkCompletions           HomeworkCompletion[]
   parentTeacherMessages         ParentTeacherMessage[]
   notificationPreferences       NotificationPreference[]
   admissionSetting              SchoolAdmissionSetting?
@@ -323,6 +324,7 @@ model User {
   initiatedPushReports        PushDeliveryReport[]           @relation("PushDeliveryReportInitiator")
   automationRecipients        AutomationAction[]             @relation("AutomationRecipient")
   parentThreads               ParentTeacherThread[]          @relation("ParentThreadOwner")
+  homeworkCompletions         HomeworkCompletion[]           @relation("HomeworkCompletionActor")
   teacherThreads              ParentTeacherThread[]          @relation("TeacherThreadOwner")
   parentTeacherMessages       ParentTeacherMessage[]
   notificationPreferences     NotificationPreference[]
@@ -776,6 +778,7 @@ model Student {
   contactChangeRequests         ContactChangeRequest[]
   automationActions             AutomationAction[]
   parentTeacherThreads          ParentTeacherThread[]
+  homeworkCompletions           HomeworkCompletion[]
   complianceConsents            StudentComplianceConsent[]
   apaarWorkflow                 StudentApaarWorkflow?
   alumniProfile                 AlumniProfile?
@@ -2361,6 +2364,7 @@ model Homework {
   teacher        Teacher?      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   attachment     HomeworkAttachment?
+  completions    HomeworkCompletion[]
 
   @@index([academicYearId])
   @@index([teacherId])
@@ -2378,6 +2382,27 @@ model HomeworkAttachment {
   mimeType   String
   contents   Bytes
   homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+}
+
+model HomeworkCompletion {
+  id             String    @id @default(cuid())
+  schoolId       String
+  homeworkId     String
+  studentId      String
+  completed      Boolean   @default(true)
+  completedAt    DateTime?
+  markedByUserId String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  school         School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  homework       Homework  @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  markedBy       User      @relation("HomeworkCompletionActor", fields: [markedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([homeworkId, studentId])
+  @@index([schoolId, studentId])
+  @@index([homeworkId, completed])
 }
 
 /// Durable receipt for browser mutations replayed after an offline period.

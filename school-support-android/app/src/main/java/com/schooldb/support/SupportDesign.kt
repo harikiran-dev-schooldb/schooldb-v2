@@ -82,11 +82,20 @@ internal fun SectionTitle(title: String, subtitle: String?, modifier: Modifier =
 
 @Composable
 internal fun Pill(label: String, tint: Color, modifier: Modifier = Modifier) {
-    Row(modifier.background(tint.copy(alpha = 0.09f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier
+            .background(tint.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(Modifier.size(6.dp).background(tint, CircleShape))
         Spacer(Modifier.width(5.dp))
-        Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            label,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -129,7 +138,7 @@ internal fun SupportHeaderAction(
         modifier = modifier.size(48.dp),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center, content = content)

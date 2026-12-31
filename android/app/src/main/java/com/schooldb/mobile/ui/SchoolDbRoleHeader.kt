@@ -72,14 +72,35 @@ fun SchoolDbRoleHeader(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
-                    Text(
-                        text = schoolName.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = schoolName.uppercase(),
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!academicYear.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = colors.tertiaryContainer,
+                            ) {
+                                Text(
+                                    text = academicYear,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onTertiaryContainer,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
                     Text(
                         text = title,
                         modifier = Modifier.semantics { heading() },

@@ -93,12 +93,13 @@ internal fun PrincipalCommandCentre(
 ) {
     val tilePrimary = MaterialTheme.colorScheme.primary
     val tileAccent = MaterialTheme.colorScheme.tertiary
+    val commandSemantics = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
     val haptic = LocalHapticFeedback.current
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val api = remember(school.schoolSlug, school.userName) { AuthenticatedApiClient() }
     var selectedThread by remember(school.schoolSlug, school.userName) { mutableStateOf<String?>(null) }
     var priorityOnly by remember(school.schoolSlug, school.userName) { mutableStateOf(true) }
-    var revision by remember(school.schoolSlug, school.userName) { mutableStateOf(0) }
+    var revision by remember(school.schoolSlug, school.userName) { androidx.compose.runtime.mutableIntStateOf(0) }
     var response by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf<JSONObject?>(null) }
     var failed by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf(false) }
 
@@ -198,11 +199,13 @@ internal fun PrincipalCommandCentre(
                     val colors = MaterialTheme.colorScheme
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(22.dp),
                         color = colors.surface,
-                        border = BorderStroke(0.5.dp, colors.outlineVariant),
+                        border = BorderStroke(0.75.dp, colors.outlineVariant),
                         shadowElevation = 0.dp,
                     ) {
+                        Column(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().height(4.dp).background(colors.primary))
                         Column(
                             Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -222,12 +225,13 @@ internal fun PrincipalCommandCentre(
                                     )
                                 }
                                 unified?.optJSONObject("reviewSummary")?.let { summary ->
+                                    val sem = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         val urgent = summary.optInt("urgent")
                                         val attention = summary.optInt("attention")
-                                        if (urgent > 0) CommandPill("$urgent urgent", Color(0xFFFF3B30), isLight)
-                                        if (attention > 0) CommandPill("$attention review", Color(0xFFFF9500), isLight)
-                                        if (urgent == 0 && attention == 0) CommandPill("All clear", Color(0xFF34C759), isLight)
+                                        if (urgent > 0) CommandPill("$urgent urgent", sem.danger.accent, isLight)
+                                        if (attention > 0) CommandPill("$attention review", sem.warning.accent, isLight)
+                                        if (urgent == 0 && attention == 0) CommandPill("All clear", sem.success.accent, isLight)
                                     }
                                 }
                             }
@@ -255,6 +259,7 @@ internal fun PrincipalCommandCentre(
                                 }
                             }
                         }
+                        }
                     }
                 }
 
@@ -279,7 +284,7 @@ internal fun PrincipalCommandCentre(
                                 count = counts.optInt("leave"),
                                 subtitle = "Leave approval queue",
                                 icon = Lucide.CalendarClock,
-                                accent = Color(0xFFD97706),
+                                accent = commandSemantics.warning.accent,
                                 destination = "leave",
                             ),
                         )
@@ -303,7 +308,7 @@ internal fun PrincipalCommandCentre(
                                 count = counts.optInt("automation"),
                                 subtitle = "Awaiting web approval",
                                 icon = Lucide.Sparkles,
-                                accent = Color(0xFF059669),
+                                accent = commandSemantics.success.accent,
                                 destination = null,
                             ),
                         )

@@ -49,12 +49,12 @@ private val weekdayLabels = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sa
 
 @Composable
 private fun attendanceColor(status: AttendanceDayStatus): Color {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < .4f
+    val semantics = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
     return when (status) {
-        AttendanceDayStatus.PRESENT -> if (dark) Color(0xFF6EE7B7) else Color(0xFF047857)
-        AttendanceDayStatus.ABSENT -> if (dark) Color(0xFFFDA4AF) else Color(0xFFBE123C)
-        AttendanceDayStatus.LEAVE -> if (dark) Color(0xFFFDE047) else Color(0xFF854D0E)
-        AttendanceDayStatus.LATE -> if (dark) Color(0xFFFDBA74) else Color(0xFFC2410C)
+        AttendanceDayStatus.PRESENT -> semantics.success.accent
+        AttendanceDayStatus.ABSENT -> semantics.danger.accent
+        AttendanceDayStatus.LEAVE -> semantics.warning.accent
+        AttendanceDayStatus.LATE -> semantics.warning.accent
         AttendanceDayStatus.UNKNOWN -> MaterialTheme.colorScheme.primary
         AttendanceDayStatus.UNRECORDED -> MaterialTheme.colorScheme.onSurfaceVariant
     }

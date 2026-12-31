@@ -962,9 +962,10 @@ private fun AttendanceHub(
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val surface = MaterialTheme.colorScheme.surface
     val cobalt = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
-    val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
-    val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
-    val amber = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+    val semantics = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
+    val emerald = semantics.success.accent
+    val rose = semantics.danger.accent
+    val amber = semantics.warning.accent
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
     if (showDatePicker && today != null) {
@@ -2378,10 +2379,11 @@ private fun AttendanceScreen(
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val surface = MaterialTheme.colorScheme.surface
     val cobalt = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
-    val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
-    val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
-    val amber = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
-    val sky = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.tertiary else Color(0xFF38BDF8)
+    val semantics = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
+    val emerald = semantics.success.accent
+    val rose = semantics.danger.accent
+    val amber = semantics.warning.accent
+    val sky = MaterialTheme.colorScheme.tertiary
 
     val totalCount = sheet.students.size
     val presentCount = sheet.students.count { it.status == AttendanceStatus.PRESENT }
@@ -3102,9 +3104,9 @@ private fun StudentAttendanceCard(
     val surface = MaterialTheme.colorScheme.surface
     val cobalt = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
     val badgeTone = when (student.status) {
-        AttendanceStatus.PRESENT -> if (isLight) Color(0xFF047857) else Color(0xFF34D399)
-        AttendanceStatus.ABSENT -> if (isLight) Color(0xFFB91C1C) else Color(0xFFF87171)
-        AttendanceStatus.LATE -> if (isLight) Color(0xFFB45309) else Color(0xFFFBBF24)
+        AttendanceStatus.PRESENT -> com.schooldb.mobile.ui.theme.LocalSemanticColors.current.success.accent
+        AttendanceStatus.ABSENT -> com.schooldb.mobile.ui.theme.LocalSemanticColors.current.danger.accent
+        AttendanceStatus.LATE -> com.schooldb.mobile.ui.theme.LocalSemanticColors.current.warning.accent
         AttendanceStatus.LEAVE -> cobalt
     }
     val initials = remember(student.fullName) {

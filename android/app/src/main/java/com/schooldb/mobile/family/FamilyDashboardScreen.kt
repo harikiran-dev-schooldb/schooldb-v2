@@ -120,6 +120,7 @@ import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MessageSquareText
 import com.schooldb.mobile.ui.notifications.NotificationFilter
 import com.schooldb.mobile.ui.notifications.PremiumNotificationData
 import com.schooldb.mobile.ui.notifications.PremiumNotificationEmpty
@@ -138,16 +139,18 @@ import com.schooldb.mobile.preferences.AppPreferences
 
 private val FamilyIndigo: Color
     @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.primary
-private val FamilyGreen = Color(0xFF059669)
-private val FamilyRed = Color(0xFFDC2626)
-private val FamilyAmber = Color(0xFFD97706)
+private val FamilyGreen: Color
+    @Composable get() = com.schooldb.mobile.ui.theme.LocalSemanticColors.current.success.accent
+private val FamilyRed: Color
+    @Composable get() = com.schooldb.mobile.ui.theme.LocalSemanticColors.current.danger.accent
+private val FamilyAmber: Color
+    @Composable get() = com.schooldb.mobile.ui.theme.LocalSemanticColors.current.warning.accent
 
 private enum class FamilyTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Outlined.Home),
+    LEARNING("Learning", Icons.AutoMirrored.Outlined.Assignment),
     ATTENDANCE("Attendance", Icons.Outlined.CalendarMonth),
-    HOMEWORK("Homework", Icons.AutoMirrored.Outlined.Assignment),
     FEES("Fees", Icons.Outlined.Payments),
-    RESULTS("Results", Icons.Default.EmojiEvents),
     MORE("More", Icons.Outlined.MoreHoriz),
 }
 
@@ -183,9 +186,9 @@ private fun StudentPremiumTopBar(
             Box {
                 SchoolDbHeaderAction(
                     onClick = onNotifications,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
-                    Icon(Lucide.Bell, contentDescription = "Notifications", modifier = Modifier.size(19.dp))
+                    Icon(Lucide.Bell, contentDescription = if (unread > 0) "Announcements, $unread unread" else "Announcements", modifier = Modifier.size(20.dp))
                 }
                 if (unread > 0) {
                     Surface(
@@ -209,7 +212,7 @@ private fun StudentPremiumTopBar(
             }
             Surface(
                 onClick = onSwitchAccount,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp),
                 shape = CircleShape,
                 color = Color.Transparent,
                 border = BorderStroke(1.5.dp, FamilyIndigo.copy(alpha = 0.35f)),
@@ -217,7 +220,7 @@ private fun StudentPremiumTopBar(
                 StudentAvatar(
                     name = studentName,
                     imageUrl = studentImageUrl,
-                    size = 40.dp,
+                    size = 44.dp,
                     backgroundColor = FamilyIndigo,
                     contentColor = Color.White,
                 )
@@ -234,17 +237,16 @@ private fun StudentPremiumNavigation(
 ) {
     val items = listOf(
         StudentNavItem(FamilyTab.HOME, Lucide.House),
+        StudentNavItem(FamilyTab.LEARNING, Lucide.GraduationCap),
         StudentNavItem(FamilyTab.ATTENDANCE, Lucide.CalendarCheck),
-        StudentNavItem(FamilyTab.HOMEWORK, Lucide.ClipboardCheck),
-        StudentNavItem(FamilyTab.RESULTS, Lucide.GraduationCap),
+        StudentNavItem(FamilyTab.FEES, Icons.Outlined.Payments),
         StudentNavItem(FamilyTab.MORE, Lucide.LayoutGrid),
     )
     val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > 0.5f
     val haptic = LocalHapticFeedback.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = colors.surface.copy(alpha = 0.96f),
+        color = colors.surface,
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -253,8 +255,8 @@ private fun StudentPremiumNavigation(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
-                    .padding(horizontal = 4.dp),
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEach { item ->
@@ -264,7 +266,7 @@ private fun StudentPremiumNavigation(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
+                            .heightIn(min = 52.dp)
                             .selectable(
                                 selected = active,
                                 role = Role.Tab,
@@ -279,14 +281,22 @@ private fun StudentPremiumNavigation(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            Icon(
-                                imageVector = if (active) com.schooldb.mobile.ui.SchoolDbNavIcons.filledFor(item.tab.label, item.icon) else item.icon,
-                                contentDescription = item.tab.label,
-                                modifier = Modifier.size(22.dp),
-                                tint = iconTint,
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (active) colors.primaryContainer else Color.Transparent)
+                                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (active) com.schooldb.mobile.ui.SchoolDbNavIcons.filledFor(item.tab.label, item.icon) else item.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = iconTint,
+                                )
+                            }
                             Text(
                                 text = item.tab.label,
                                 style = MaterialTheme.typography.labelSmall,
@@ -318,19 +328,28 @@ fun FamilyDashboardScreen(
     val dashboard = rawState.dashboard
     val student = dashboard?.students?.firstOrNull { it.id == rawState.selectedStudentId }
     var tab by rememberSaveable { mutableStateOf(FamilyTab.HOME) }
+    var learningSection by rememberSaveable { mutableStateOf(LearningSection.HOMEWORK) }
     var moreScreen by rememberSaveable { mutableStateOf("MENU") }
     var pendingHomeworkId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingExamId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingResultId by rememberSaveable { mutableStateOf<String?>(null) }
     var reportOpenedFromResults by rememberSaveable { mutableStateOf(false) }
     var showSignOutConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showProfileSheet by rememberSaveable { mutableStateOf(false) }
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
-    val requestedView = familyWorkspaceView(tab.name, moreScreen)
-    val state = if (rawState.workspaceView == requestedView) rawState else rawState.copy(details = null, detailsLoading = true, detailsError = null)
+    val requestedView = familyWorkspaceView(tab.name, moreScreen, learningSection.name)
+    val scopedDetails = familyDetailsForStudent(rawState.selectedStudentId, rawState.detailsStudentId, rawState.details)
+    val state = if (rawState.workspaceView == requestedView) {
+        if (scopedDetails === rawState.details) rawState
+        else rawState.copy(details = null, detailsLoading = rawState.detailsLoading || rawState.selectedStudentId != null)
+    } else rawState.copy(details = null, detailsLoading = true, detailsError = null)
     LaunchedEffect(requestedView, dashboard != null) { if (dashboard != null) viewModel.selectWorkspace(requestedView) }
 
     fun closeMorePage() {
-        if (moreScreen == "REPORT_CARD" && reportOpenedFromResults) tab = FamilyTab.RESULTS
+        if (moreScreen == "REPORT_CARD" && reportOpenedFromResults) {
+            tab = FamilyTab.LEARNING
+            learningSection = LearningSection.RESULTS
+        }
         reportOpenedFromResults = false
         moreScreen = "MENU"
     }
@@ -352,6 +371,7 @@ fun FamilyDashboardScreen(
         if (refreshKey > 0) {
             closeMorePage()
             tab = FamilyTab.HOME
+            learningSection = LearningSection.HOMEWORK
             viewModel.refreshForAccountChange()
         } else viewModel.load()
     }
@@ -363,20 +383,22 @@ fun FamilyDashboardScreen(
                 "ATTENDANCE", "ATTENDANCE_SUMMARY" -> tab = FamilyTab.ATTENDANCE
                 "HOMEWORK" -> {
                     pendingHomeworkId = openNotificationDestination?.substringAfter('|', "")?.takeIf(String::isNotBlank)
-                    tab = FamilyTab.HOMEWORK
+                    learningSection = LearningSection.HOMEWORK
+                    tab = FamilyTab.LEARNING
                 }
                 "FEES", "PAYMENT" -> {
-                    tab = FamilyTab.MORE
-                    moreScreen = "FEES"
+                    tab = FamilyTab.FEES
+                    moreScreen = "MENU"
                 }
                 "EXAM" -> {
                     pendingExamId = openNotificationDestination?.substringAfter('|', "")?.takeIf(String::isNotBlank)
-                    tab = FamilyTab.MORE
-                    moreScreen = "EXAMS"
+                    learningSection = LearningSection.EXAMS
+                    tab = FamilyTab.LEARNING
                 }
                 "RESULTS" -> {
                     pendingResultId = openNotificationDestination?.substringAfter('|', "")?.takeIf(String::isNotBlank)
-                    tab = FamilyTab.RESULTS
+                    learningSection = LearningSection.RESULTS
+                    tab = FamilyTab.LEARNING
                 }
                 "LEAVE_REQUEST" -> {
                     tab = FamilyTab.MORE
@@ -398,10 +420,9 @@ fun FamilyDashboardScreen(
     val isMoreSubpage = tab == FamilyTab.MORE && moreScreen != "MENU"
 
     val topBarTitle = when (tab) {
-        FamilyTab.HOME -> if (dashboard?.role == "STUDENT") "Student Portal" else "My School"
+        FamilyTab.HOME -> if (dashboard?.role == "STUDENT") "Student Home" else "Parent Home"
+        FamilyTab.LEARNING -> learningSection.label
         FamilyTab.ATTENDANCE -> "Attendance"
-        FamilyTab.HOMEWORK -> "Homework"
-        FamilyTab.RESULTS -> "Results"
         FamilyTab.FEES -> "Fees"
         FamilyTab.MORE -> when (moreScreen) {
             "FEES" -> "Fees"
@@ -414,7 +435,8 @@ fun FamilyDashboardScreen(
             "DOCUMENTS" -> "Documents"
             "LEAVE" -> "Leave Requests"
             "LMS" -> "Courses & LMS"
-            "NOTIFICATIONS" -> "Notifications"
+            "NOTIFICATIONS" -> "Announcements"
+            "MESSAGES" -> "Messages"
             else -> "More"
         }
     }
@@ -472,63 +494,104 @@ fun FamilyDashboardScreen(
             state.loading && dashboard == null -> LoadingPage(Modifier.padding(padding))
             state.error != null && dashboard == null -> FamilyError(state.error.orEmpty(), viewModel::refresh, Modifier.padding(padding))
             dashboard != null && student != null -> when (tab) {
-                FamilyTab.HOME -> if (dashboard.role == "STUDENT") {
-                    StudentWebDashboard(
-                        student = student,
-                        state = state,
-                        onRefresh = viewModel::refresh,
-                        onOpenHomework = { homeworkId ->
-                            pendingHomeworkId = homeworkId
-                            tab = FamilyTab.HOMEWORK
-                        },
-                        onOpenExam = { examId ->
-                            pendingExamId = examId
-                            tab = FamilyTab.MORE
-                            moreScreen = "EXAMS"
-                        },
-                        onOpenResult = { resultId ->
-                            pendingResultId = resultId
-                            tab = FamilyTab.RESULTS
-                        },
-                        modifier = Modifier.padding(padding),
-                        onOpen = { destination ->
-                            when (destination) {
-                                StudentHomeDestination.ATTENDANCE -> tab = FamilyTab.ATTENDANCE
-                                StudentHomeDestination.HOMEWORK -> tab = FamilyTab.HOMEWORK
-                                StudentHomeDestination.RESULTS -> tab = FamilyTab.RESULTS
-                                else -> {
-                                    tab = FamilyTab.MORE
-                                    moreScreen = when (destination) {
-                                        StudentHomeDestination.FEES -> "FEES"
-                                        StudentHomeDestination.TIMETABLE -> "TIMETABLE"
-                                        StudentHomeDestination.EXAMS -> "EXAMS"
-                                        StudentHomeDestination.CALENDAR -> "CALENDAR"
-                                        StudentHomeDestination.LEAVE -> "LEAVE"
-                                        StudentHomeDestination.TRANSPORT -> "TRANSPORT"
-                                        StudentHomeDestination.LIBRARY -> "LIBRARY"
-                                        StudentHomeDestination.DOCUMENTS -> "DOCUMENTS"
-                                        StudentHomeDestination.NOTIFICATIONS -> "NOTIFICATIONS"
-                                    }
-                                }
-                            }
-                        },
-                    )
-                } else FamilyHome(
-                    dashboard,
-                    student,
-                    state,
-                    viewModel::selectStudent,
-                    viewModel::refresh,
+                FamilyTab.HOME -> FamilyHomeScreen(
+                    dashboard = dashboard,
+                    student = student,
+                    state = state,
+                    onSelectStudent = viewModel::selectStudent,
+                    onRefresh = viewModel::refresh,
                     onOpenAttendance = { tab = FamilyTab.ATTENDANCE },
-                    onOpenHomework = { tab = FamilyTab.HOMEWORK },
-                    onOpenResults = { tab = FamilyTab.RESULTS },
-                    onOpenFees = { tab = FamilyTab.MORE; moreScreen = "FEES" },
-                    onOpenTimetable = { tab = FamilyTab.MORE; moreScreen = "TIMETABLE" },
-                    onOpenNotifications = { tab = FamilyTab.MORE; moreScreen = "NOTIFICATIONS" },
-                    onOpenTransport = { tab = FamilyTab.MORE; moreScreen = "TRANSPORT" },
-                    onOpenCalendar = { tab = FamilyTab.MORE; moreScreen = "CALENDAR" },
+                    onOpenHomework = { homeworkId ->
+                        pendingHomeworkId = homeworkId
+                        learningSection = LearningSection.HOMEWORK
+                        tab = FamilyTab.LEARNING
+                    },
+                    onOpenFees = {
+                        tab = FamilyTab.FEES
+                        moreScreen = "MENU"
+                    },
+                    onOpenResults = {
+                        learningSection = LearningSection.RESULTS
+                        tab = FamilyTab.LEARNING
+                    },
+                    onOpenTimetable = {
+                        learningSection = LearningSection.TIMETABLE
+                        tab = FamilyTab.LEARNING
+                    },
+                    onOpenCalendar = {
+                        tab = FamilyTab.MORE
+                        moreScreen = "CALENDAR"
+                    },
+                    onOpenNotifications = {
+                        tab = FamilyTab.MORE
+                        moreScreen = "NOTIFICATIONS"
+                    },
+                    onOpenMessages = {
+                        tab = FamilyTab.MORE
+                        moreScreen = "MESSAGES"
+                    },
+                    onOpenProfile = { showProfileSheet = true },
                     modifier = Modifier.padding(padding),
                 )
+                FamilyTab.LEARNING -> Column(Modifier.fillMaxSize().padding(padding)) {
+                    LearningSectionBar(
+                        selected = learningSection,
+                        pendingHomeworkCount = student.pendingHomeworkCount,
+                        onSelect = { section ->
+                            reportOpenedFromResults = false
+                            learningSection = section
+                        },
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when (learningSection) {
+                            LearningSection.HOMEWORK -> HomeworkTab(
+                                dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails,
+                                Modifier.fillMaxSize(), pendingHomeworkId, { pendingHomeworkId = null },
+                                onToggleCompletion = viewModel::toggleHomeworkCompletion,
+                                onDismissError = viewModel::clearHomeworkActionError,
+                            )
+                            LearningSection.RESULTS -> ResultsTab(
+                                dashboard,
+                                student,
+                                state,
+                                viewModel::selectStudent,
+                                viewModel::refreshDetails,
+                                Modifier.fillMaxSize(),
+                                requestedResultId = pendingResultId,
+                                onResultOpened = { pendingResultId = null },
+                                onOpenReport = {
+                                    reportOpenedFromResults = true
+                                    tab = FamilyTab.MORE
+                                    moreScreen = "REPORT_CARD"
+                                },
+                            )
+                            LearningSection.TIMETABLE -> TimetableTab(
+                                dashboard,
+                                student,
+                                state,
+                                viewModel::selectStudent,
+                                viewModel::refreshDetails,
+                                onBack = null,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            LearningSection.EXAMS -> AcademicWorkspaceTab(
+                                dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails,
+                                onBack = null,
+                                modifier = Modifier.fillMaxSize(),
+                                report = false,
+                                requestedExamId = pendingExamId,
+                                onExamOpened = { pendingExamId = null },
+                            )
+                            LearningSection.COURSES -> LmsTab(
+                                dashboard = dashboard,
+                                student = student,
+                                onSelectStudent = viewModel::selectStudent,
+                                onBack = { learningSection = LearningSection.HOMEWORK },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                }
                 FamilyTab.ATTENDANCE -> AttendanceTab(
                     dashboard,
                     student,
@@ -538,32 +601,11 @@ fun FamilyDashboardScreen(
                     viewModel::refreshDetails,
                     Modifier.padding(padding),
                 )
-                FamilyTab.HOMEWORK -> HomeworkTab(
-                    dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails,
-                    Modifier.padding(padding), pendingHomeworkId, { pendingHomeworkId = null },
-                )
                 FamilyTab.FEES -> FeesTab(
                     dashboard, student, state, viewModel::selectStudent,
                     viewModel::refreshDetails, viewModel::startPayment,
                     viewModel::verifyPayment, viewModel::clearPayment,
                     Modifier.padding(padding),
-                )
-                FamilyTab.RESULTS -> ResultsTab(
-                    dashboard,
-                    student,
-                    state,
-                    viewModel::selectStudent,
-                    viewModel::refreshDetails,
-                    Modifier.padding(padding),
-                    requestedResultId = pendingResultId,
-                    onResultOpened = { pendingResultId = null },
-                    onOpenReport = if (dashboard.role == "STUDENT") {
-                        {
-                            reportOpenedFromResults = true
-                            tab = FamilyTab.MORE
-                            moreScreen = "REPORT_CARD"
-                        }
-                    } else null,
                 )
                 FamilyTab.MORE -> if (moreScreen == "FEES") {
                     FeesTab(
@@ -649,6 +691,19 @@ fun FamilyDashboardScreen(
                         onBack = { moreScreen = "MENU" },
                         modifier = Modifier.padding(padding),
                     )
+                } else if (moreScreen == "MESSAGES") {
+                    FamilyMessagesScreen(
+                        student = student,
+                        state = state,
+                        onRefresh = viewModel::refreshTeacherMessages,
+                        onOpenThread = viewModel::markTeacherThreadRead,
+                        onCreateThread = viewModel::createTeacherThread,
+                        onReply = viewModel::replyTeacherThread,
+                        onOpenAnnouncements = { moreScreen = "NOTIFICATIONS" },
+                        onClearNotice = viewModel::clearTeacherMessagesNotice,
+                        onBack = { moreScreen = "MENU" },
+                        modifier = Modifier.padding(padding),
+                    )
                 } else if (moreScreen == "NOTIFICATIONS") {
                     NotificationsTab(
                         state = state,
@@ -679,7 +734,9 @@ fun FamilyDashboardScreen(
                         onOpenLibrary = { moreScreen = "LIBRARY" },
                         onOpenDocuments = { moreScreen = "DOCUMENTS" },
                         onOpenNotifications = { moreScreen = "NOTIFICATIONS" },
-                        onOpenFees = { moreScreen = "FEES" },
+                        onOpenMessages = { moreScreen = "MESSAGES" },
+                        onOpenFees = { tab = FamilyTab.FEES; moreScreen = "MENU" },
+                        onOpenProfile = { showProfileSheet = true },
                         onSwitchAccount = onSwitchAccount,
                         onSignOut = { showSignOutConfirmation = true },
                         themeMode = preferences.themeMode,
@@ -694,6 +751,13 @@ fun FamilyDashboardScreen(
         }
     }
 
+    }
+    if (showProfileSheet && dashboard != null && student != null) {
+        StudentProfileSheet(
+            dashboard = dashboard,
+            student = student,
+            onDismiss = { showProfileSheet = false },
+        )
     }
     if (showSignOutConfirmation) {
         SchoolDbPremiumDialog(
@@ -1065,9 +1129,29 @@ private fun AttendanceTab(
         if (attendance == null) item { EmptyMessage("Attendance becomes available after enrollment.") }
         else {
             item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StudentMetricCard("Year attendance", "${number(attendance.percentage)}%", "${attendance.total} sessions", Icons.Outlined.CalendarMonth, if (attendance.percentage < 75) FamilyRed else FamilyIndigo, Modifier.weight(1f))
-                    StudentMetricCard("Attended", (attendance.present + attendance.late).toString(), "${attendance.absent} absent · ${attendance.leave} leave", Icons.Default.CheckCircle, FamilyGreen, Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val pctLabel = if (attendance.total > 0) "${number(attendance.percentage)}%" else "—"
+                    val pctAccent = when {
+                        attendance.total == 0 -> MaterialTheme.colorScheme.onSurfaceVariant
+                        attendance.percentage < 75.0 -> FamilyRed
+                        else -> FamilyGreen
+                    }
+                    StudentMetricCard(
+                        "Year attendance",
+                        pctLabel,
+                        if (attendance.total > 0) "${attendance.total} sessions recorded" else "No sessions yet",
+                        Icons.Outlined.CalendarMonth,
+                        pctAccent,
+                        Modifier.weight(1f),
+                    )
+                    StudentMetricCard(
+                        "Attended",
+                        if (attendance.total > 0) (attendance.present + attendance.late).toString() else "—",
+                        if (attendance.total > 0) "${attendance.absent} absent · ${attendance.leave} leave" else "Awaiting records",
+                        Icons.Default.CheckCircle,
+                        if (attendance.total > 0) FamilyGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                        Modifier.weight(1f),
+                    )
                 }
             }
             item {
@@ -1087,6 +1171,8 @@ private fun HomeworkTab(
     dashboard: FamilyDashboard, student: FamilyStudent, state: FamilyUiState,
     onSelect: (String) -> Unit, onRefresh: () -> Unit, modifier: Modifier,
     requestedHomeworkId: String?, onHomeworkOpened: () -> Unit,
+    onToggleCompletion: (String, Boolean) -> Unit = { _, _ -> },
+    onDismissError: () -> Unit = {},
 ) {
     val actions = LocalFamilyWorkspaceActions.current
     var homeworkId by rememberSaveable(student.id) { mutableStateOf<String?>(null) }
@@ -1107,13 +1193,34 @@ private fun HomeworkTab(
         state, onSelect, onRefresh, onBack = closeAssignment.takeIf { homeworkId != null },
         showWorkspaceControls = homeworkId == null,
     ) { details ->
+        state.homeworkActionError?.let { message ->
+            item(key = "homework-action-error") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = com.schooldb.mobile.ui.theme.LocalSemanticColors.current.danger.container,
+                    border = BorderStroke(0.75.dp, com.schooldb.mobile.ui.theme.LocalSemanticColors.current.danger.border),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = com.schooldb.mobile.ui.theme.LocalSemanticColors.current.danger.onContainer)
+                        TextButton(onClick = onDismissError) { Text("Dismiss") }
+                    }
+                }
+            }
+        }
         if (homeworkId != null) {
             val assignment = details.homework.firstOrNull { it.id == homeworkId }
             if (assignment == null) item { EmptyMessage("This assignment is unavailable for the selected student and year.") }
             else item(key = assignment.id) {
                 val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
                 val days = assignment.dueDate?.let(::calendarDate)?.let { ChronoUnit.DAYS.between(today, it) }
-                StudentHomeworkCard(assignment, days, student.id)
+                StudentHomeworkCard(
+                    item = assignment,
+                    daysUntilDue = days,
+                    studentId = student.id,
+                    updating = assignment.id in state.homeworkUpdatingIds,
+                    onToggleCompletion = { completed -> onToggleCompletion(assignment.id, completed) },
+                )
             }
         } else if (details.homework.isEmpty()) {
             item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "Nothing in this view", "Try another homework filter.") }
@@ -1124,16 +1231,23 @@ private fun HomeworkTab(
                 assignment to due?.let { ChronoUnit.DAYS.between(today, it) }
             }
             val sections = listOf(
-                "Overdue" to assignments.filter { (_, days) -> days != null && days < 0 }.sortedByDescending { it.second },
-                "Due today" to assignments.filter { (_, days) -> days == 0L },
-                "Upcoming" to assignments.filter { (_, days) -> days != null && days > 0 }.sortedBy { it.second },
-                "No due date" to assignments.filter { (_, days) -> days == null },
+                "Overdue" to assignments.filter { (a, days) -> a.completed != true && days != null && days < 0 }.sortedByDescending { it.second },
+                "Due today" to assignments.filter { (a, days) -> a.completed != true && days == 0L },
+                "Upcoming" to assignments.filter { (a, days) -> a.completed != true && days != null && days > 0 }.sortedBy { it.second },
+                "No due date" to assignments.filter { (a, days) -> a.completed != true && days == null },
+                "Completed" to assignments.filter { (a, _) -> a.completed == true },
             )
             for ((title, section) in sections) {
                 if (section.isEmpty()) continue
                 item(key = "homework-section-$title") { Subheading(title) }
                 items(section, key = { (assignment, _) -> assignment.id }) { (assignment, days) ->
-                    StudentHomeworkCard(assignment, days, student.id)
+                    StudentHomeworkCard(
+                        item = assignment,
+                        daysUntilDue = days,
+                        studentId = student.id,
+                        updating = assignment.id in state.homeworkUpdatingIds,
+                        onToggleCompletion = { completed -> onToggleCompletion(assignment.id, completed) },
+                    )
                 }
             }
         }
@@ -1169,12 +1283,20 @@ private fun StudentHomeworkSummary(homework: List<FamilyHomeworkDetails>) {
 }
 
 @Composable
-private fun StudentHomeworkCard(item: FamilyHomeworkDetails, daysUntilDue: Long?, studentId: String) {
+private fun StudentHomeworkCard(
+    item: FamilyHomeworkDetails,
+    daysUntilDue: Long?,
+    studentId: String,
+    updating: Boolean = false,
+    onToggleCompletion: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var openingAttachment by remember(item.id) { mutableStateOf(false) }
     var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
+    val isDone = item.completed == true
     val status = when {
+        isDone -> "Completed"
         daysUntilDue == null -> "No due date"
         daysUntilDue < 0 -> "Overdue"
         daysUntilDue == 0L -> "Due today"
@@ -1183,6 +1305,7 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails, daysUntilDue: Long?
         else -> "Upcoming"
     }
     val statusColor = when {
+        isDone -> FamilyGreen
         daysUntilDue == null -> MaterialTheme.colorScheme.onSurfaceVariant
         daysUntilDue < 0 -> FamilyRed
         daysUntilDue <= 1 -> FamilyAmber
@@ -1228,16 +1351,48 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails, daysUntilDue: Long?
                 ) { Text(if (openingAttachment) "Opening attachment…" else "Open attachment · $name") }
             }
             HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Assigned ${date(item.assignedDate)}", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium)
-                item.dueDate?.let {
-                    Text("Due ${date(it)}", color = if (daysUntilDue != null && daysUntilDue < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
+                FlowRow(
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Assigned ${date(item.assignedDate)}", color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium)
+                    item.dueDate?.let {
+                        Text("Due ${date(it)}", color = if (!isDone && daysUntilDue != null && daysUntilDue < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Surface(
+                    onClick = { if (!updating) onToggleCompletion(!isDone) },
+                    enabled = !updating,
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isDone) FamilyGreen.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(0.75.dp, if (isDone) FamilyGreen.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        if (updating) {
+                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        } else if (isDone) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = FamilyGreen, modifier = Modifier.size(15.dp))
+                        }
+                        Text(
+                            text = if (isDone) "Done" else "Mark done",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDone) FamilyGreen else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
@@ -1336,7 +1491,7 @@ private fun ResultsTab(
 @Composable
 private fun AcademicWorkspaceTab(
     dashboard: FamilyDashboard, student: FamilyStudent, state: FamilyUiState,
-    onSelect: (String) -> Unit, onRefresh: () -> Unit, onBack: () -> Unit, modifier: Modifier, report: Boolean,
+    onSelect: (String) -> Unit, onRefresh: () -> Unit, onBack: (() -> Unit)?, modifier: Modifier, report: Boolean,
     requestedExamId: String?, onExamOpened: () -> Unit,
 ) {
     val actions = LocalFamilyWorkspaceActions.current
@@ -1348,7 +1503,10 @@ private fun AcademicWorkspaceTab(
             onExamOpened()
         }
     }
-    val closePage: () -> Unit = { if (examId != null) examId = null else onBack() }
+    val closePage: (() -> Unit)? = when {
+        examId != null -> { { examId = null } }
+        else -> onBack
+    }
     BackHandler(enabled = !report && examId != null) { examId = null }
     androidx.compose.runtime.key(examId) {
         DetailList(
@@ -1634,6 +1792,7 @@ private fun FeesTab(
     var selectedIds by rememberSaveable(student.id, state.attendanceAcademicYearId) { mutableStateOf<List<String>>(emptyList()) }
     var launchedOrderId by rememberSaveable(student.id) { mutableStateOf<String?>(null) }
     var showCancelPaymentDialog by rememberSaveable(student.id) { mutableStateOf(false) }
+    var pendingConfirmGateway by rememberSaveable(student.id) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val activeOrder = state.paymentOrder
@@ -1880,7 +2039,7 @@ private fun FeesTab(
                 val easebuzzOn = loadedDetails.fees.easebuzzAvailable
                 if (easebuzzOn) {
                     Button(
-                        onClick = { onStartPayment(stickySelected.map { it.id }, "EASEBUZZ") },
+                        onClick = { pendingConfirmGateway = "EASEBUZZ" },
                         enabled = !state.paymentLoading,
                         shape = RoundedCornerShape(12.dp),
                     ) {
@@ -1893,7 +2052,7 @@ private fun FeesTab(
                 }
                 if (cashfreeOn) {
                     Button(
-                        onClick = { onStartPayment(stickySelected.map { it.id }, "CASHFREE") },
+                        onClick = { pendingConfirmGateway = "CASHFREE" },
                         enabled = !state.paymentLoading,
                         shape = RoundedCornerShape(12.dp),
                     ) {
@@ -1907,6 +2066,64 @@ private fun FeesTab(
             }
         }
     }
+    }
+    if (pendingConfirmGateway != null && stickySelected.isNotEmpty() && activeOrder == null) {
+        val gateway = pendingConfirmGateway!!
+        val gatewayLabel = if (gateway == "EASEBUZZ") "Easebuzz" else "Cashfree"
+        val totalAmount = stickySelected.sumOf { it.outstanding }
+        SchoolDbPremiumDialog(
+            onDismissRequest = { pendingConfirmGateway = null },
+            title = { Text("Confirm fee payment") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "You are about to pay ${currency(totalAmount)} for ${student.fullName} via $gatewayLabel.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            stickySelected.forEach { installment ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        installment.name,
+                                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        currency(installment.outstanding),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        "Your receipt and balance update automatically once payment is verified.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingConfirmGateway = null
+                        onStartPayment(stickySelected.map { it.id }, gateway)
+                    },
+                    enabled = !state.paymentLoading,
+                ) { Text("Proceed to checkout") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirmGateway = null }) { Text("Cancel") }
+            },
+        )
     }
     if (showCancelPaymentDialog && activeOrder != null && activeOrder.status != "PAID") {
         SchoolDbPremiumDialog(
@@ -1951,7 +2168,9 @@ private fun MoreTab(
     onOpenLibrary: () -> Unit,
     onOpenDocuments: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenMessages: () -> Unit = {},
     onOpenFees: () -> Unit,
+    onOpenProfile: () -> Unit,
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: com.schooldb.mobile.preferences.ThemeModePreference,
@@ -1974,8 +2193,10 @@ private fun MoreTab(
         onOpenTransport = onOpenTransport,
         onOpenLibrary = onOpenLibrary,
         onOpenNotifications = onOpenNotifications,
+        onOpenMessages = onOpenMessages,
         onOpenDocuments = onOpenDocuments,
         onOpenFees = onOpenFees,
+        onOpenProfile = onOpenProfile,
         onSwitchAccount = onSwitchAccount,
         onSignOut = onSignOut,
         themeMode = themeMode,
@@ -2140,8 +2361,10 @@ private fun StudentMoreTab(
     onOpenTransport: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenMessages: () -> Unit = {},
     onOpenDocuments: () -> Unit,
     onOpenFees: () -> Unit,
+    onOpenProfile: () -> Unit,
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
     themeMode: com.schooldb.mobile.preferences.ThemeModePreference,
@@ -2150,8 +2373,8 @@ private fun StudentMoreTab(
     onSecureReentryChange: (Boolean) -> Unit,
     modifier: Modifier,
 ) {
-    val blue = Color(0xFF2563EB)
-    val violet = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val blue = com.schooldb.mobile.ui.theme.LocalSemanticColors.current.info.accent
+    val violet = MaterialTheme.colorScheme.tertiary
     val slate = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -2199,13 +2422,25 @@ private fun StudentMoreTab(
                     Column {
                         StudentMoreGroupRow(
                             icon = Icons.Outlined.Notifications,
-                            title = "Notifications",
-                            subtitle = "Announcements and school updates",
+                            title = "Announcements",
+                            subtitle = "School notices and updates",
                             accent = FamilyIndigo,
                             badge = if (state.unreadNotificationCount > 0) "${state.unreadNotificationCount} new" else null,
                             badgeError = state.unreadNotificationCount > 0,
                             onClick = onOpenNotifications,
                         )
+                        if (dashboard.role != "STUDENT") {
+                            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                            StudentMoreGroupRow(
+                                icon = com.composables.icons.lucide.Lucide.MessageSquareText,
+                                title = "Teacher messages",
+                                subtitle = "Direct conversations with class teachers",
+                                accent = violet,
+                                badge = if (state.unreadTeacherMessageCount > 0) "${state.unreadTeacherMessageCount} new" else null,
+                                badgeError = state.unreadTeacherMessageCount > 0,
+                                onClick = onOpenMessages,
+                            )
+                        }
                         HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
                         StudentMoreGroupRow(Icons.Outlined.DirectionsBus, "School transport", "Route, stop and pickup time", blue, onClick = onOpenTransport)
                         HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
@@ -2233,11 +2468,14 @@ private fun StudentMoreTab(
                 WorkspaceCard(Modifier.fillMaxWidth()) {
                     Column {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button, onClick = onOpenProfile)
+                                .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            StudentAvatar(student.fullName, student.imageUrl, size = 40.dp)
+                            StudentAvatar(student.fullName, student.imageUrl, size = 42.dp)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(student.fullName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
@@ -2249,6 +2487,7 @@ private fun StudentMoreTab(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Icon(com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight, contentDescription = "View student profile", tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
                         }
                         HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
                         StudentMoreGroupRow(
@@ -2414,13 +2653,13 @@ private fun NotificationsTab(
         item {
             Box(Modifier.padding(top = 12.dp, bottom = 2.dp)) {
                 StudentPageHeader(
-                    title = "Notifications",
-                    subtitle = if (state.unreadNotificationCount > 0) "${state.unreadNotificationCount} unread school updates"
-                        else "You are all caught up",
+                    title = "Announcements",
+                    subtitle = if (state.unreadNotificationCount > 0) "${state.unreadNotificationCount} unread announcements & teacher updates"
+                        else "Announcements & teacher updates",
                     onBack = onBack,
                     action = {
                         SchoolDbHeaderAction(onClick = onRefresh, enabled = !state.notificationsLoading) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh notifications", modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Refresh, contentDescription = "Refresh announcements", modifier = Modifier.size(20.dp))
                         }
                     },
                 )
@@ -2487,7 +2726,7 @@ private fun TimetableTab(
     state: FamilyUiState,
     onSelect: (String) -> Unit,
     onRefresh: () -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val schoolDays = listOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY")
@@ -2495,7 +2734,7 @@ private fun TimetableTab(
     val initialDay = today.takeIf { it in schoolDays } ?: "MONDAY"
     var selectedDay by rememberSaveable(student.id, state.attendanceAcademicYearId) { mutableStateOf(initialDay) }
 
-    DetailList(modifier, dashboard, student, "Class timetable", state, onSelect, onRefresh, onBack) { details ->
+    DetailList(modifier, dashboard, student, if (onBack == null) "Timetable" else "Class timetable", state, onSelect, onRefresh, onBack) { details ->
         item {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),

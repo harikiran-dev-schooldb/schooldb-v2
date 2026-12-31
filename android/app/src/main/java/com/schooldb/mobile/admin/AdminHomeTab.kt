@@ -84,10 +84,11 @@ internal fun AdminHomeTab(
 ) {
     val administrator = school.role in setOf("SCHOOL_ADMIN", "SUPER_ADMIN")
     fun allowed(destination: String) = adminToolAllowed(destination, school.staffModules, administrator)
+    val semantics = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
     val primaryAccent = MaterialTheme.colorScheme.primary
-    val errorAccent = MaterialTheme.colorScheme.error
-    val warningAccent = Color(0xFFD97706)
-    val emeraldAccent = Color(0xFF059669)
+    val errorAccent = semantics.danger.accent
+    val warningAccent = semantics.warning.accent
+    val emeraldAccent = semantics.success.accent
     val actions = buildList {
         val activeTickets = dashboard.openTickets + dashboard.inProgressTickets
         if (allowed("queries") && activeTickets > 0) {
@@ -141,14 +142,16 @@ internal fun AdminHomeTab(
             val collections = dashboard.collections
             val showFeeHero = allowed("fees") && collections != null
             val attendancePct = dashboard.attendance?.percentage
-            val iosGreen = if (colors.surface.luminance() > 0.5f) Color(0xFF34C759) else Color(0xFF30D158)
+            val iosGreen = com.schooldb.mobile.ui.theme.LocalSemanticColors.current.success.accent
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = colors.surface,
-                border = BorderStroke(0.5.dp, colors.outlineVariant),
+                border = BorderStroke(0.75.dp, colors.outlineVariant),
                 shadowElevation = 0.dp,
             ) {
+                Column(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().height(4.dp).background(colors.primary))
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -302,6 +305,7 @@ internal fun AdminHomeTab(
                         Text(it, style = MaterialTheme.typography.bodySmall, color = colors.error)
                     }
                 }
+                }
             }
         }
 
@@ -329,7 +333,7 @@ internal fun AdminHomeTab(
                         if (allowed("attendance")) {
                             val pct = dashboard.attendance?.percentage
                             DashboardValue(
-                                label = "Attendance today",
+                                label = "Attendance",
                                 value = pct?.let(::formatPercent) ?: "Not marked",
                                 detail = when {
                                     pct != null -> dashboard.attendance.takeIf { it.target.isFinite() }?.let { "${formatPercent(it.target)} target" }
@@ -537,10 +541,10 @@ private fun DashboardPanel(
 private fun DashboardValue(
     label: String,
     value: String,
+    modifier: Modifier = Modifier,
     detail: String? = null,
     icon: ImageVector? = null,
     accent: Color = MaterialTheme.colorScheme.primary,
-    modifier: Modifier = Modifier,
     mutedValue: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
@@ -568,10 +572,10 @@ private fun DashboardValue(
                 }
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp),
                     fontWeight = FontWeight.Medium,
                     color = colors.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )

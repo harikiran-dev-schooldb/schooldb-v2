@@ -45,6 +45,8 @@ internal fun readableBrand(color: Color, darkTheme: Boolean): Color {
 
 val LocalSchoolDocumentPrimary = staticCompositionLocalOf { Color(0xFF2345C8) }
 val LocalSchoolLogoUrl = staticCompositionLocalOf<String?> { null }
+val LocalSchoolAccentColor = staticCompositionLocalOf { Color(0xFF0F766E) }
+val LocalSchoolNameFallback = staticCompositionLocalOf<String?> { null }
 
 private data class Branding(val primary: String, val accent: String, val logoUrl: String? = null)
 
@@ -87,8 +89,10 @@ fun SchoolBrandingTheme(
     }
     val primary = branding?.primary?.let(::brandColor)?.let { readableBrand(it, darkTheme) }
     val accent = branding?.accent?.let(::brandColor)?.let { readableBrand(it, darkTheme) }
+    val defaultAccent = readableBrand(brandColor(DEFAULT_ACCENT) ?: Color(0xFF0F766E), darkTheme)
     CompositionLocalProvider(
         LocalSchoolDocumentPrimary provides readableBrand(brandColor(branding?.primary) ?: Color(0xFF2345C8), false),
+        LocalSchoolAccentColor provides (accent ?: defaultAccent),
         LocalSchoolLogoUrl provides branding?.logoUrl,
     ) {
         SchoolDbTheme(darkTheme = darkTheme, primaryColor = primary, accentColor = accent, content = content)

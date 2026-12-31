@@ -42,10 +42,12 @@ class FamilyViewModel(
                     .firstOrNull { it.id == previousSelection }
                     ?.id
                     ?: dashboard.students.firstOrNull()?.id
+                val now = System.currentTimeMillis()
                 _uiState.value = FamilyUiState(
                     dashboard = dashboard,
                     selectedStudentId = selectedId,
                     loading = false,
+                    lastUpdatedMillis = now,
                     detailsLoading = selectedId != null,
                     notificationsLoading = true,
                     workspaceView = workspaceQuery.view,
@@ -55,7 +57,12 @@ class FamilyViewModel(
                     workspaceCategory = workspaceQuery.category ?: "ALL",
                     workspacePeriod = workspaceQuery.period,
                 )
-                if (selectedId != null) viewModelScope.launch { loadDetails(selectedId, forceRefresh) }
+                if (selectedId != null) {
+                    viewModelScope.launch { loadDetails(selectedId, forceRefresh) }
+                    if (dashboard.role == "PARENT") {
+                        viewModelScope.launch { loadTeacherMessages(selectedId, forceRefresh) }
+                    }
+                }
                 viewModelScope.launch { loadNotifications(forceRefresh) }
             } catch (error: Exception) {
                 val message = when (error) {
@@ -75,6 +82,8 @@ class FamilyViewModel(
             _uiState.value = _uiState.value.copy(
                 selectedStudentId = studentId,
                 details = null,
+                detailsStudentId = null,
+                detailsLastUpdatedMillis = null,
                 detailsLoading = true,
                 detailsError = null,
                 requestedAttendanceMonth = null,
@@ -86,8 +95,18 @@ class FamilyViewModel(
                 paymentOrder = null,
                 paymentLoading = false,
                 paymentMessage = null,
+                homeworkUpdatingIds = emptySet(),
+                homeworkActionError = null,
+                teacherThreads = emptyList(),
+                teacherOptions = emptyList(),
+                unreadTeacherMessageCount = 0,
+                teacherMessagesError = null,
+                teacherMessagesNotice = null,
             )
             viewModelScope.launch { loadDetails(studentId, forceRefresh = false) }
+            if (_uiState.value.dashboard?.role == "PARENT") {
+                viewModelScope.launch { loadTeacherMessages(studentId, forceRefresh = false) }
+            }
         }
     }
 
@@ -124,6 +143,7 @@ class FamilyViewModel(
             workspaceCategory = next.category ?: "ALL", workspacePeriod = next.period,
             attendanceAcademicYearId = next.year,
             details = if (keepCalendar) previousDetails else null,
+            detailsStudentId = if (keepCalendar) _uiState.value.detailsStudentId else null,
             requestedAttendanceMonth = if (keepCalendar) next.month else null,
             detailsLoading = studentId != null, detailsError = null,
         )
@@ -221,7 +241,7 @@ class FamilyViewModel(
             _uiState.value = _uiState.value.copy(paymentMessage = "Select at least one outstanding installment.")
             return
         }
-        if (_uiState.value.paymentLoading) return
+        if (_uiState.value.paymentLoading || _uiState.value.paymentOrder?.status == "ACTIVE") return
         val gatewayLabel = if (gateway == "EASEBUZZ") "Easebuzz" else "Cashfree"
         _uiState.value = _uiState.value.copy(
             paymentLoading = true,
@@ -309,6 +329,8 @@ class FamilyViewModel(
                 )
                 _uiState.value = _uiState.value.copy(
                     details = details,
+                    detailsStudentId = studentId,
+                    detailsLastUpdatedMillis = System.currentTimeMillis(),
                     detailsLoading = false,
                     detailsError = null,
                     requestedAttendanceMonth = null,
@@ -356,6 +378,167 @@ class FamilyViewModel(
                 notificationsLoading = false,
                 notificationsError = requestError(error, "Unable to load notifications."),
             )
+        }
+    }
+
+    fun toggleHomeworkCompletion(homeworkId: String, completed: Boolean) {
+        val studentId = _uiState.value.selectedStudentId ?: return
+        val currentDetails = _uiState.value.details ?: return
+        if (_uiState.value.detailsStudentId != studentId) return
+        if (homeworkId in _uiState.value.homeworkUpdatingIds) return
+
+        val previousItem = currentDetails.homework.firstOrNull { it.id == homeworkId } ?: return
+        val optimisticDetails = currentDetails.copy(
+            homework = currentDetails.homework.map {
+                if (it.id == homeworkId) it.copy(completed = completed) else it
+            },
+        )
+        _uiState.value = _uiState.value.copy(
+            details = optimisticDetails,
+            homeworkUpdatingIds = _uiState.value.homeworkUpdatingIds + homeworkId,
+            homeworkActionError = null,
+        )
+        viewModelScope.launch {
+            try {
+                val (savedCompleted, savedAt) = withContext(Dispatchers.IO) {
+                    repository.setHomeworkCompletion(studentId, homeworkId, completed)
+                }
+                val latest = _uiState.value
+                if (latest.selectedStudentId == studentId && latest.detailsStudentId == studentId) {
+                    val refreshed = latest.details?.let { details ->
+                        details.copy(
+                            homework = details.homework.map {
+                                if (it.id == homeworkId) it.copy(completed = savedCompleted, completedAt = savedAt) else it
+                            },
+                        )
+                    }
+                    _uiState.value = latest.copy(
+                        details = refreshed,
+                        homeworkUpdatingIds = latest.homeworkUpdatingIds - homeworkId,
+                    )
+                }
+            } catch (error: Exception) {
+                val latest = _uiState.value
+                if (latest.selectedStudentId == studentId && latest.detailsStudentId == studentId) {
+                    val rolledBack = latest.details?.let { details ->
+                        details.copy(
+                            homework = details.homework.map {
+                                if (it.id == homeworkId) previousItem else it
+                            },
+                        )
+                    }
+                    _uiState.value = latest.copy(
+                        details = rolledBack,
+                        homeworkUpdatingIds = latest.homeworkUpdatingIds - homeworkId,
+                        homeworkActionError = requestError(error, "Could not update homework status."),
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearHomeworkActionError() {
+        _uiState.value = _uiState.value.copy(homeworkActionError = null)
+    }
+
+    fun refreshTeacherMessages() {
+        val studentId = _uiState.value.selectedStudentId ?: return
+        _uiState.value = _uiState.value.copy(teacherMessagesLoading = true, teacherMessagesError = null)
+        viewModelScope.launch { loadTeacherMessages(studentId, forceRefresh = true) }
+    }
+
+    fun clearTeacherMessagesNotice() {
+        _uiState.value = _uiState.value.copy(teacherMessagesNotice = null, teacherMessagesError = null)
+    }
+
+    fun createTeacherThread(studentId: String, teacherUserId: String, subject: String, body: String) {
+        if (_uiState.value.teacherMessagesSaving) return
+        _uiState.value = _uiState.value.copy(
+            teacherMessagesSaving = true,
+            teacherMessagesError = null,
+            teacherMessagesNotice = null,
+        )
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.createTeacherThread(studentId, teacherUserId, subject.trim(), body.trim())
+                }
+                _uiState.value = _uiState.value.copy(
+                    teacherMessagesSaving = false,
+                    teacherMessagesNotice = "Message sent to class teacher.",
+                )
+                loadTeacherMessages(_uiState.value.selectedStudentId, forceRefresh = true)
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    teacherMessagesSaving = false,
+                    teacherMessagesError = requestError(error, "Unable to send message."),
+                )
+            }
+        }
+    }
+
+    fun replyTeacherThread(threadId: String, body: String) {
+        if (_uiState.value.teacherMessagesSaving) return
+        _uiState.value = _uiState.value.copy(
+            teacherMessagesSaving = true,
+            teacherMessagesError = null,
+            teacherMessagesNotice = null,
+        )
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.replyTeacherThread(threadId, body.trim())
+                }
+                _uiState.value = _uiState.value.copy(
+                    teacherMessagesSaving = false,
+                    teacherMessagesNotice = "Reply sent.",
+                )
+                loadTeacherMessages(_uiState.value.selectedStudentId, forceRefresh = true)
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    teacherMessagesSaving = false,
+                    teacherMessagesError = requestError(error, "Unable to send reply."),
+                )
+            }
+        }
+    }
+
+    fun markTeacherThreadRead(threadId: String) {
+        val thread = _uiState.value.teacherThreads.firstOrNull { it.id == threadId } ?: return
+        if (!thread.unread) return
+        _uiState.value = _uiState.value.copy(
+            teacherThreads = _uiState.value.teacherThreads.map {
+                if (it.id == threadId) it.copy(unread = false) else it
+            },
+            unreadTeacherMessageCount = (_uiState.value.unreadTeacherMessageCount - 1).coerceAtLeast(0),
+        )
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { repository.markTeacherThreadRead(threadId) } }
+        }
+    }
+
+    private suspend fun loadTeacherMessages(studentId: String?, forceRefresh: Boolean) {
+        try {
+            val payload = withContext(Dispatchers.IO) {
+                repository.teacherMessages(studentId, forceRefresh)
+            }
+            if (studentId == null || _uiState.value.selectedStudentId == studentId) {
+                _uiState.value = _uiState.value.copy(
+                    canMessageTeachers = payload.canMessageTeachers,
+                    teacherThreads = payload.threads,
+                    teacherOptions = payload.teacherOptions,
+                    unreadTeacherMessageCount = payload.unreadCount,
+                    teacherMessagesLoading = false,
+                    teacherMessagesError = null,
+                )
+            }
+        } catch (error: Exception) {
+            if (studentId == null || _uiState.value.selectedStudentId == studentId) {
+                _uiState.value = _uiState.value.copy(
+                    teacherMessagesLoading = false,
+                    teacherMessagesError = requestError(error, "Teacher messages are unavailable right now."),
+                )
+            }
         }
     }
 

@@ -70,12 +70,15 @@ internal fun AdminInsetDivider(startIndent: Dp = 66.dp, endIndent: Dp = 16.dp) {
     )
 }
 
-/** Animated shimmer brush for calm skeleton loading placeholders. */
+/** Animated shimmer brush for calm skeleton loading placeholders; respects reduced motion. */
 @Composable
 internal fun rememberAdminShimmerBrush(): Brush {
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val primaryTint = MaterialTheme.colorScheme.primary
     val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.52f else 0.42f)
+    if (com.schooldb.mobile.ui.rememberPrefersReducedMotion()) {
+        return androidx.compose.ui.graphics.SolidColor(base)
+    }
     val highlight = if (isLight) primaryTint.copy(alpha = 0.11f) else primaryTint.copy(alpha = 0.22f)
     val transition = rememberInfiniteTransition(label = "adminShimmer")
     val translateX by transition.animateFloat(
@@ -328,7 +331,7 @@ internal fun <T> AdminNavigation(
     val inactiveColor = colors.onSurfaceVariant
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = colors.surface.copy(alpha = 0.96f),
+        color = colors.surface,
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -337,8 +340,8 @@ internal fun <T> AdminNavigation(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
-                    .padding(horizontal = 4.dp),
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 destinations.forEach { destination ->
@@ -347,7 +350,7 @@ internal fun <T> AdminNavigation(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
+                            .heightIn(min = 52.dp)
                             .clickable(role = Role.Tab) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(destination.key)
@@ -357,9 +360,17 @@ internal fun <T> AdminNavigation(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .background(
+                                        if (isSelected) colors.primaryContainer else Color.Transparent,
+                                        androidx.compose.foundation.shape.CircleShape,
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 BadgedBox(
                                     badge = {
                                         if (destination.badge > 0) {
@@ -371,8 +382,8 @@ internal fun <T> AdminNavigation(
                                 ) {
                                     Icon(
                                         if (isSelected) SchoolDbNavIcons.filledFor(destination.label, destination.icon) else destination.icon,
-                                        contentDescription = destination.label,
-                                        modifier = Modifier.size(22.dp),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
                                         tint = contentColor,
                                     )
                                 }
@@ -380,7 +391,7 @@ internal fun <T> AdminNavigation(
                             Text(
                                 text = destination.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = contentColor,
                                 maxLines = 1,
                             )

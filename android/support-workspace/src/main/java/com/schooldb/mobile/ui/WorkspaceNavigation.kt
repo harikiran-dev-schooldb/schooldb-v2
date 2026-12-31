@@ -39,14 +39,14 @@ fun <T> WorkspaceNavigation(
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = colors.surface.copy(alpha = 0.96f),
+        color = colors.surface,
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
             Row(
-                Modifier.fillMaxWidth().height(58.dp).selectableGroup().padding(horizontal = 4.dp),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).selectableGroup().padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 destinations.forEach { item ->
@@ -54,7 +54,7 @@ fun <T> WorkspaceNavigation(
                     val iconTint = if (active) colors.primary else colors.onSurfaceVariant
                     val labelColor = if (active) colors.primary else colors.onSurfaceVariant
                     Column(
-                        Modifier.weight(1f).fillMaxHeight()
+                        Modifier.weight(1f).heightIn(min = 52.dp)
                             .selectable(selected = active, role = Role.Tab) {
                                 if (!active) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -66,9 +66,17 @@ fun <T> WorkspaceNavigation(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .background(
+                                        if (active) colors.primaryContainer else Color.Transparent,
+                                        androidx.compose.foundation.shape.CircleShape,
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 BadgedBox(badge = {
                                     if (item.badge > 0) {
                                         Badge(modifier = Modifier.offset(x = 8.dp, y = (-4).dp)) {
@@ -78,9 +86,9 @@ fun <T> WorkspaceNavigation(
                                 }) {
                                     Icon(
                                         if (active) item.activeIcon ?: item.icon else item.icon,
-                                        contentDescription = item.label,
+                                        contentDescription = null,
                                         tint = iconTint,
-                                        modifier = Modifier.size(22.dp),
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                             }
@@ -89,7 +97,7 @@ fun <T> WorkspaceNavigation(
                                 color = labelColor,
                                 style = MaterialTheme.typography.labelSmall,
                                 textAlign = TextAlign.Center,
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
