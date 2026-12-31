@@ -34,6 +34,7 @@ object PendingActionQueue {
 
     internal fun enqueue(method: String, path: String, body: JSONObject, userId: String, schoolSlug: String): Boolean {
         val context = applicationContext ?: return false
+        if (isPrivateContactPath(path)) return false
         if (Clerk.activeUser?.id != userId || runCatching { SchoolContext.schoolSlug() }.getOrNull() != schoolSlug) return false
         val persisted = synchronized(lock) {
             val actions = read(context)

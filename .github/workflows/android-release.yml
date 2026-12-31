@@ -33,6 +33,9 @@ jobs:
       # and give bundletool enough headroom without changing developer builds.
       GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4096m
     steps:
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0

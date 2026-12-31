@@ -2,6 +2,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { moduleRotationCounts, activateModuleRotation } from "./module-contact-rotation.service";
 
 import { canOwnSchoolVault, requireRecentAuthentication } from "./privacy-policy";
+import { requireCurrentVaultDevice } from "./vault-authorization";
 import { requireAuthorizedVaultDevice } from "./vault.service";
 import { vaultDevicePublicJwkSchema } from "./vault-device-enrollment-core";
 import {
@@ -107,6 +108,7 @@ export async function startVaultKeyRotation(actor: AuditActor, deviceId: string 
   const input = startVaultKeyRotationSchema.parse(value);
   try {
     return await prisma.$transaction(async (tx) => {
+      await requireCurrentVaultDevice(tx, actor, device.id);
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
       if (input.currentKeyVersion !== vault.activeKeyVersion) throw new ApiError(409, "The active vault key changed. Reload and retry.");
@@ -172,6 +174,7 @@ export async function stageVaultKeyRotation(actor: AuditActor, deviceId: string 
   const input = stageVaultKeyRotationSchema.parse(value);
   try {
     const staged = await prisma.$transaction(async (tx) => {
+      await requireCurrentVaultDevice(tx, actor, device.id);
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
       const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
@@ -206,6 +209,7 @@ export async function confirmVaultRotationBatch(actor: AuditActor, deviceId: str
   const device = await assertRotationActor(actor, deviceId);
   const input = confirmVaultRotationBatchSchema.parse(value);
   return prisma.$transaction(async tx => {
+    await requireCurrentVaultDevice(tx, actor, device.id);
     const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
     const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
     const currentDevice = await tx.vaultDevice.findFirst({ where: { id: device.id, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
@@ -226,6 +230,7 @@ export async function cancelVaultKeyRotation(actor: AuditActor, deviceId: string
   await requireRecentAuthentication(actor);
   const input = finishVaultKeyRotationSchema.parse(value);
   return prisma.$transaction(async (tx) => {
+      await requireCurrentVaultDevice(tx, actor, device.id);
     const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
     if (!pending || pending.status !== "PENDING") throw new ApiError(409, "The target vault key is no longer pending.");
     await tx.moduleContactRotation.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
@@ -245,6 +250,7 @@ export async function activateVaultKeyRotation(actor: AuditActor, deviceId: stri
   const input = finishVaultKeyRotationSchema.parse(value);
   try {
     return await prisma.$transaction(async (tx) => {
+      await requireCurrentVaultDevice(tx, actor, device.id);
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
       const [activeKey, pending] = await Promise.all([

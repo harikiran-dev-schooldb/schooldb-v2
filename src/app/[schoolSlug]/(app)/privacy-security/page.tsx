@@ -6,7 +6,9 @@ import {
   getSchoolPrivacyPolicy,
 } from "@/features/privacy/privacy-policy";
 import { requireMembership } from "@/lib/auth";
-import { ApiError } from "@/lib/errors";
+import { PageContainer, PageHeader } from "@/components/common/layout";
+import { ContactAccessWorkspace } from "@/features/contact-access/ContactAccessWorkspace";
+import { isContactRequester } from "@/features/contact-access/policy";
 import { listPrivacySecurityAuditLogs } from "@/features/privacy/service";
 import { vaultSnapshot } from "@/features/privacy/vault.service";
 import { moduleContactPreviewEnabled } from "@/features/privacy/module-contact-core";
@@ -20,7 +22,9 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
   const { schoolSlug } = await params;
   const actor = await requireMembership(schoolSlug);
   if (!canManageSchoolPrivacy(actor)) {
-    throw new ApiError(403, "Only the Principal can manage school privacy settings.");
+    return <PageContainer><PageHeader title="Privacy & Security" description="School privacy settings and Vault operations are managed by the designated Principal." />
+      {isContactRequester(actor) ? <ContactAccessWorkspace /> : <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Contact your Principal for school privacy settings. This account cannot manage the Contact Vault.</p>}
+    </PageContainer>;
   }
   await establishSensitiveSession(actor);
   const now = new Date();
@@ -36,6 +40,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     prisma.contactChangeRequest.count({ where: { schoolId: actor.schoolId, status: "PENDING" } }).catch(() => 0),
   ]);
   return <PrivacySecurityCenter
+    key={`${actor.schoolId}:${actor.id}`}
     schoolSlug={schoolSlug}
     initialPolicy={policy}
     readiness={readiness}

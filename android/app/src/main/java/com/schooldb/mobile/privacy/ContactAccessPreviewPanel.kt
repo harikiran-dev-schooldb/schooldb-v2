@@ -33,6 +33,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.Box
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import com.schooldb.mobile.BuildConfig
 import com.clerk.api.Clerk
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -61,10 +65,12 @@ private fun JSONObject.rows(key: String): List<JSONObject> {
 internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     val school = runCatching { SchoolContext.schoolSlug() }.getOrNull() ?: return
     val userId = Clerk.activeUser?.id ?: return
+    val context = LocalContext.current
     val api = remember(school, userId) { AuthenticatedApiClient() }
     val coroutine = rememberCoroutineScope()
     var data by remember(school, userId) { mutableStateOf<JSONObject?>(null) }
     var error by remember(school, userId) { mutableStateOf("") }
+    var loadError by remember(school, userId) { mutableStateOf("") }
     var purpose by remember(school, userId) { mutableStateOf("") }
     var busy by remember(school, userId) { mutableStateOf(false) }
     var revision by remember(school, userId) { mutableStateOf(0) }
@@ -77,14 +83,24 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     LaunchedEffect(api, revision, staffPage, staffFilter) {
         try {
             val value = withContext(Dispatchers.IO) { api.get("$CONTACT_PATH?staffPage=$staffPage&staffSearch="+URLEncoder.encode(staffFilter, "UTF-8"), 0L, true, false) }
-            if (Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) data = value
+            if (Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) { data = value; loadError = "" }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            loadError = "Contact access is unavailable. Check your connection and permission, then retry."
             data = null
         }
     }
-    val current = data ?: return
+    val current = data
+    if (current == null) {
+        if (loadError.isNotBlank()) WorkspacePanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(loadError, color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = { revision++ }) { Text("Retry contact access") }
+            }
+        }
+        return
+    }
     if (!current.optBoolean("enabled")) return
     fun action(body: JSONObject) {
         if (busy) return
@@ -127,10 +143,15 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     WorkspacePanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Contact privacy centre", style = MaterialTheme.typography.titleMedium)
-            Text("Development preview · Live only", style = MaterialTheme.typography.bodySmall)
+            Text("School-scoped access · Live only", style = MaterialTheme.typography.bodySmall)
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             if (!compact) OutlinedButton(onClick = { revision++ }) { Text("Refresh") }
             if (principal) {
+                Text("Vault setup, encrypted delivery and recovery use your approved web browser. This app never receives the school's Vault key.", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = {
+                    val uri = Uri.parse(BuildConfig.API_BASE_URL).buildUpon().appendPath(school).appendPath("privacy-security").build()
+                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                }) { Text("Open Contact Vault in web") }
                 val pending = requests.filter { it.optString("status") == "PENDING" }
                 Text("${pending.size} pending · ${grants.count { it.optString("state") == "ACTIVE" }} active grants")
                 pending.forEach { request ->
@@ -212,11 +233,13 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
 internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) {
     val school = runCatching { SchoolContext.schoolSlug() }.getOrNull() ?: return
     val userId = Clerk.activeUser?.id ?: return
+    val context = LocalContext.current
     val api = remember(school, userId) { AuthenticatedApiClient() }
     val coroutine = rememberCoroutineScope()
     var field by remember(studentId, school, userId) { mutableStateOf("phone") }
     var reason by remember(studentId, school, userId) { mutableStateOf("") }
     var phone by remember(studentId, school, userId) { mutableStateOf("") }
+    var waiting by remember(studentId, school, userId) { mutableStateOf(false) }
     var busy by remember(studentId, school, userId) { mutableStateOf(false) }
     var error by remember(studentId, school, userId) { mutableStateOf("") }
     var work by remember(studentId, school, userId) { mutableStateOf<Job?>(null) }
@@ -225,6 +248,7 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
         work?.cancel()
         work = null
         phone = ""
+        waiting = false
         busy = false
     }
     DisposableEffect(studentId, school, userId, lifecycle) {
@@ -244,14 +268,16 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
                     error = ""
                     work = coroutine.launch {
                         try {
-                            val payload = JSONObject().put("studentId", studentId).put("field", field).put("reason", reason)
-                            val startedAt = android.os.SystemClock.elapsedRealtime()
-                            val result = withContext(Dispatchers.IO) { api.post(CONTACT_PATH, JSONObject().put("action", "reveal").put("input", payload)) }
-                            val seconds = result.optInt("hideAfterSeconds", 0)
-                            val remainingMs = if (seconds in 1..30) seconds * 1000L - (android.os.SystemClock.elapsedRealtime() - startedAt) else 0L
+                            val result = withContext(Dispatchers.IO) {
+                                requestContactReveal(api, studentId, field, reason) {
+                                    withContext(Dispatchers.Main) { waiting = true }
+                                }
+                            }
+                            val remainingMs = minOf(30_000L, result.expiresAtMillis - System.currentTimeMillis())
                             if (remainingMs > 0 && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) {
-                                phone = result.optString("phone").takeUnless { it == "null" }.orEmpty()
+                                phone = result.value
                                 busy = false
+                                waiting = false
                                 delay(remainingMs)
                                 phone = ""
                             }
@@ -260,12 +286,19 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
                         } catch (_: Exception) {
                             phone = ""
                             error = "Contact unavailable. Request permission or use the authorized Principal Vault."
-                        } finally { busy = false }
+                        } finally { busy = false; waiting = false }
                     }
                 }
-            }) { Icon(if (phone.isEmpty()) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, contentDescription = null); Text(if (phone.isEmpty()) "Reveal contact" else "Hide contact", modifier = Modifier.padding(start = 6.dp)) }
+            }) { Icon(if (phone.isEmpty()) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, contentDescription = null); Text(if (waiting) "Waiting for Principal…" else if (phone.isEmpty()) "Reveal contact" else "Hide contact", modifier = Modifier.padding(start = 6.dp)) }
+            if (busy) TextButton(onClick = { hide() }) { Text("Cancel request") }
+            if (waiting) Text("Ask the Principal to unlock the encrypted delivery inbox in an approved web browser.", style = MaterialTheme.typography.bodySmall)
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             Text("Live only · Hidden within 30 seconds or sooner when permission expires", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = {
+                hide()
+                val uri = Uri.parse(BuildConfig.API_BASE_URL).buildUpon().appendPath(school).appendPath("students").appendPath(studentId).build()
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            }) { Text("Request contact correction in web") }
         }
     }
     ContactAccessPreviewPanel(compact = compact)

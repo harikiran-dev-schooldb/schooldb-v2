@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decryptContactDelivery, encryptContactDelivery, exportContactRecipientPublicKey, generateContactRecipientKeyPair, type ContactDeliveryBinding } from "../src/features/contact-access/delivery-crypto.ts";
+import { contactDeliveryExpiry, decryptContactDelivery, encryptContactDelivery, exportContactRecipientPublicKey, generateContactRecipientKeyPair, type ContactDeliveryBinding } from "../src/features/contact-access/delivery-crypto.ts";
+
+test("delivery lifetime never extends the Principal inbox deadline", (t) => {
+  t.mock.method(Date, "now", () => 1_800_000_000_000);
+  assert.equal(Date.parse(contactDeliveryExpiry()), Date.now() + 25_000);
+  assert.equal(Date.parse(contactDeliveryExpiry(25_000, Date.now() + 1_000)), Date.now() + 1_000);
+  assert.throws(() => contactDeliveryExpiry(25_000, Date.now()), /expired/);
+  assert.throws(() => contactDeliveryExpiry(25_000, Number.NaN), /expired/);
+});
 
 const binding: ContactDeliveryBinding = {
   requestId: "request-a", recipientMembershipId: "member-a", recipientSessionFingerprint: "a".repeat(64),

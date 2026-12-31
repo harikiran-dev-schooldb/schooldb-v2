@@ -122,7 +122,7 @@ class AuthenticatedApiClient(
     suspend fun putOrQueue(path: String, body: JSONObject): Boolean = requestOrQueue("PUT", path, body)
 
     private suspend fun requestOrQueue(method: String, path: String, body: JSONObject): Boolean {
-        if (isContactAccessPath(path) || path.trimStart('/').startsWith("api/v1/admissions/")) { request(method, path, body); return true }
+        if (isPrivateContactPath(path) || path.trimStart('/').startsWith("api/v1/admissions/")) { request(method, path, body); return true }
         val userId = Clerk.activeUser?.id ?: throw ApiException("Your session expired. Please sign in again.", 401)
         val schoolSlug = SchoolContext.schoolSlug()
         return try {
@@ -186,7 +186,7 @@ class AuthenticatedApiClient(
         throw lastFailure ?: IOException("SchoolDB request failed.")
     }
 
-    private suspend fun request(method: String, path: String, body: JSONObject? = null, expectedUserId: String? = null, expectedSchoolSlug: String? = null): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun request(method: String, path: String, body: JSONObject? = null, expectedUserId: String? = Clerk.activeUser?.id, expectedSchoolSlug: String? = SchoolContext.schoolSlug()): JSONObject = withContext(Dispatchers.IO) {
         fun verifyScope() {
             if (expectedUserId != null && (Clerk.activeUser?.id != expectedUserId || SchoolContext.schoolSlug() != expectedSchoolSlug)) throw ApiException("Account or school changed. Reopen the workspace.", 401)
         }
@@ -228,7 +228,7 @@ class AuthenticatedApiClient(
                 payload = payload,
                 status = status,
                 contentType = connection.contentType,
-            ).also { coroutineContext.ensureActive() }
+            ).also { coroutineContext.ensureActive(); verifyScope() }
         } finally {
             connection.disconnect()
         }
@@ -287,9 +287,16 @@ internal fun isContactAccessPath(path: String): Boolean {
 
 internal fun isContactSensitivePath(path: String): Boolean {
     val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
-    return isContactAccessPath(path) || clean == "api/v1/student-follow-ups" || clean.startsWith("api/v1/student-follow-ups/") || clean.startsWith("api/v1/admissions/") || clean == "api/v1/search" || clean == "api/v1/mobile/admin/students" ||
+    return isPrivateContactPath(path) || clean == "api/v1/student-follow-ups" || clean.startsWith("api/v1/student-follow-ups/") || clean.startsWith("api/v1/admissions/") || clean == "api/v1/search" || clean == "api/v1/mobile/admin/students" ||
         clean.startsWith("api/v1/mobile/admin/students/") ||
         clean.startsWith("api/v1/mobile/teacher/students") ||
         clean == "api/v1/mobile/teacher/dashboard" ||
         clean.startsWith("api/v1/students/")
+}
+
+// These operations are live only, including encrypted envelopes and device/recovery state.
+internal fun isPrivateContactPath(path: String): Boolean {
+    val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
+    return isContactAccessPath(path) || clean == "api/v1/vault" || clean.startsWith("api/v1/vault/") ||
+        clean == "api/v1/contact-delivery" || clean == "api/v1/contact-changes"
 }

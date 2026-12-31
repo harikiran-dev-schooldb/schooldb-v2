@@ -91,6 +91,8 @@ jobs:
         run: node scripts/verify-vault-tenant-isolation.mjs
       - name: Verify contact access database constraints
         run: node scripts/verify-contact-access-foundation.mjs
+      - name: Verify connected contact and Vault workflows
+        run: node scripts/verify-contact-vault-flow.mjs
       - name: Verify disposable database backup and restore
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}

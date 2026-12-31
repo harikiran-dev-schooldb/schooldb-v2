@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -45,6 +45,19 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot, onSnapshotCh
   const [selectedRecoveryId, setSelectedRecoveryId] = useState("");
   const [lostDeviceRecoveryCode, setLostDeviceRecoveryCode] = useState("");
   const [recoveryKeyVersion, setRecoveryKeyVersion] = useState<number | null>(null);
+
+  useEffect(() => {
+    const conceal = () => {
+      setShowCodes(false);
+      setRecoveryInputs({});
+      setLostDeviceRecoveryCode("");
+    };
+    const hide = () => { if (document.hidden) conceal(); };
+    window.addEventListener("pagehide", conceal);
+    document.addEventListener("visibilitychange", hide);
+    return () => { window.removeEventListener("pagehide", conceal); document.removeEventListener("visibilitychange", hide); };
+  }, []);
+
   const storageKey = `schooldb-vault-device:${schoolSlug}`;
   const subscribeToDevice = useCallback((onChange: () => void) => {
     window.addEventListener("storage", onChange);
@@ -179,7 +192,7 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot, onSnapshotCh
         replacementRecoveryEnvelopes: [first.envelope, second.envelope],
       } });
       setPendingRecovery([first, second].map((item, index) => ({ id: String(index), label: item.envelope.label, code: item.code, envelope: item.envelope })));
-      setShowCodes(true);
+      setShowCodes(!document.hidden);
       setRecoveryInputs({});
       setRecoveryOptions([]);
       setSelectedRecoveryId("");
@@ -206,7 +219,7 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot, onSnapshotCh
       ]);
       setReplacementDraft({ endpoint: "/api/v1/vault/recovery/rotate", deviceId: localDeviceId, verifier, body: { keyVersion: unlockPayload.data.keyVersion, keyVerifier: verifier, replacementRecoveryEnvelopes: [first.envelope, second.envelope] } });
       setPendingRecovery([first, second].map((item, index) => ({ id: String(index), label: item.envelope.label, code: item.code, envelope: item.envelope })));
-      setShowCodes(true);
+      setShowCodes(!document.hidden);
       setRecoveryInputs({});
       toast.success("Save and re-enter both new codes. Existing recovery copies remain valid until confirmation.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not replace recovery copies."); }
@@ -236,7 +249,7 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot, onSnapshotCh
       }});
       setPendingRecovery([first,second].map((item,index)=>({id:String(index),label:item.envelope.label,code:item.code,envelope:item.envelope})));
       setRecoveryInputs({});
-      setShowCodes(true);
+      setShowCodes(!document.hidden);
       toast.success("Save both new codes privately. Old recovery copies are unchanged until verification.");
     } catch(error) {
       const message=error instanceof Error && error.message.trim()?error.message:"Could not regenerate pending recovery codes.";
@@ -537,7 +550,7 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot, onSnapshotCh
                 </Button>
               )}
               {!showCodes && pendingRecovery.every((item) => item.code) ? (
-                <Button variant="outline" disabled={busy} onClick={() => { setRecoveryInputs({}); setRecoveryError(""); setShowCodes(true); }}>
+                <Button variant="outline" disabled={busy} onClick={() => { setRecoveryInputs({}); setRecoveryError(""); setShowCodes(!document.hidden); }}>
                   Show codes again
                 </Button>
               ) : null}

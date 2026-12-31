@@ -18,8 +18,11 @@ export function contactDeliveryAad(binding: ContactDeliveryBinding) {
   return JSON.stringify(["schooldb:contact-delivery:v1", binding.schoolId, binding.studentId, binding.field, binding.keyVersion, binding.recipientMembershipId, binding.recipientSessionFingerprint, binding.requestId, binding.expiresAt]);
 }
 
-export function contactDeliveryExpiry(lifetimeMs = 25_000) {
-  return new Date(Date.now() + lifetimeMs).toISOString();
+export function contactDeliveryExpiry(lifetimeMs = 25_000, deadline = Number.POSITIVE_INFINITY) {
+  const now = Date.now();
+  const expiresAt = Math.min(now + lifetimeMs, deadline);
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) throw new Error("This request expired. Refresh the inbox.");
+  return new Date(expiresAt).toISOString();
 }
 
 export async function contactDeliveryBindingDigest(binding: ContactDeliveryBinding) {

@@ -75,3 +75,9 @@ test("encrypted mediation scope eligibility is not permission to reveal legacy p
   assert.equal(contactScopeDecision({...encrypted, assignments: []}), "DENIED_TEACHER_SCOPE");
   assert.equal(contactAccessDecision({...encrypted, actor: {...actor, role: "SCHOOL_ADMIN", designation: "Principal"}}), "DENIED_VAULT_MEDIATION_REQUIRED");
 });
+
+
+test("production enforcement and emergency holds deny legacy reveals even with an active grant", () => {
+  assert.equal(contactAccessDecision({ ...base, privacyBoundaryActive: true }), "DENIED_VAULT_MEDIATION_REQUIRED");
+  assert.equal(contactAccessDecision({ ...base, privacyBoundaryActive: false }), "ALLOWED");
+});

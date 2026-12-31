@@ -10,6 +10,7 @@ import { canApproveContactAccess, contactScopeDecision, CONTACT_FIELDS, VIEW_REA
 import { auditContactEvent, authenticatedContactContext, freshContactMember, maybeQueueContactAlert } from "./service";
 import { vaultDevicePublicJwkSchema } from "@/features/privacy/vault-device-enrollment-core";
 import { requireAuthorizedVaultDevice, validateDevicePublicKey } from "@/features/privacy/vault.service";
+import { requireCurrentVaultDevice } from "@/features/privacy/vault-authorization";
 import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
 import { contactDeliveryBindingDigest, type ContactDeliveryBinding } from "./delivery-crypto";
 
@@ -54,13 +55,14 @@ export async function requestEncryptedContactDelivery(value: unknown) {
     const member = await freshContactMember(tx, context);
     const { student, grant, enrollment } = await authorizedEncryptedStudent(tx, context, member, input.studentId);
     const now = new Date();
+    await tx.contactEncryptedDelivery.deleteMany({ where: { schoolId: member.schoolId, expiresAt: { lte: now } } });
     await tx.contactRevealRequest.updateMany({ where: { schoolId: member.schoolId, membershipId: member.id, status: "PENDING", expiresAt: { lte: now } }, data: { status: "EXPIRED" } });
     const existing = await tx.contactRevealRequest.findFirst({ where: { schoolId: member.schoolId, membershipId: member.id, studentId: student.id, field: input.field, status: "PENDING", expiresAt: { gt: now } }, select: { id: true } });
     if (existing) throw new ApiError(409, "A reveal request for this field is already pending.");
     const expiresAt = new Date(now.getTime() + 2 * 60_000);
     const request = await tx.contactRevealRequest.create({ data: { schoolId: member.schoolId, membershipId: member.id, grantId: grant.id, studentId: student.id, field: input.field, reason: input.reason, recipientSessionFingerprint: context.sessionFingerprint, recipientKeyFingerprint: input.publicKeyFingerprint, recipientPublicKeyJwk: input.publicKeyJwk, expiresAt } });
     await auditContactEvent(tx, context, member, { action: "DELIVERY_REQUESTED", decisionCode: "PENDING_PRINCIPAL_DELIVERY", studentId: student.id, classId: enrollment?.classId, sectionId: enrollment?.sectionId, requestId: request.id, grantId: grant.id, field: input.field, reason: input.reason });
-    return { requestId: request.id, expiresAt };
+    return { requestId: request.id, schoolId: member.schoolId, expiresAt };
   }, { isolationLevel: "Serializable" });
 }
 
@@ -70,6 +72,7 @@ export async function pendingEncryptedContactDeliveries(deviceId: string | null)
   await requireRecentAuthentication(actor);
   const device = await requireAuthorizedVaultDevice(actor, deviceId);
   return prisma.$transaction(async tx => {
+    await requireCurrentVaultDevice(tx, actor, device.id);
     const now = new Date();
     await tx.contactRevealRequest.updateMany({ where: { schoolId: actor.schoolId, status: "PENDING", expiresAt: { lte: now } }, data: { status: "EXPIRED" } });
     const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
@@ -78,13 +81,13 @@ export async function pendingEncryptedContactDeliveries(deviceId: string | null)
     if (!key || key.status !== "ACTIVE") throw new ApiError(409, "The active Contact Vault key is unavailable.");
     const envelope = await tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: key.id } }, select: { id: true } });
     if (!envelope) throw new ApiError(403, "This Principal browser is not authorized for the active key.");
-    const rows = await tx.contactRevealRequest.findMany({ where: { schoolId: actor.schoolId, status: "PENDING", expiresAt: { gt: now }, member: { isActive: true, contactAccessRequestsEnabled: true }, grant: { ...activeGrantWhere(now) } }, orderBy: { createdAt: "asc" }, take: 10, include: { grant: { select: { expiresAt: true } }, student: { select: { encryptedData: { where: { category: "CONTACT", keyVersion: vault.activeKeyVersion }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true }, take: 1 } } } } });
+    const rows = await tx.contactRevealRequest.findMany({ where: { schoolId: actor.schoolId, status: "PENDING", expiresAt: { gt: now }, member: { isActive: true, contactAccessRequestsEnabled: true }, grant: { ...activeGrantWhere(now) } }, orderBy: { createdAt: "asc" }, take: 10, include: { member: { select: { role: true, user: { select: { firstName: true, lastName: true } } } }, grant: { select: { expiresAt: true } }, student: { select: { fullName: true, admissionNo: true, encryptedData: { where: { category: "CONTACT", keyVersion: vault.activeKeyVersion }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true }, take: 1 } } } } });
     return rows.flatMap(row => {
       const encrypted = row.student.encryptedData[0];
       if (!encrypted) return [];
       const expiresAt = new Date(Math.min(now.getTime() + 30_000, row.expiresAt.getTime(), row.grant.expiresAt?.getTime() ?? Number.MAX_SAFE_INTEGER));
       const binding: ContactDeliveryBinding = { requestId: row.id, recipientMembershipId: row.membershipId, recipientSessionFingerprint: row.recipientSessionFingerprint, schoolId: row.schoolId, studentId: row.studentId, field: row.field, keyVersion: encrypted.keyVersion, expiresAt: expiresAt.toISOString() };
-      return [{ requestId: row.id, publicKeyJwk: vaultDevicePublicJwkSchema.parse(row.recipientPublicKeyJwk), binding, encrypted }];
+      return [{ requestId: row.id, requesterName: [row.member.user.firstName, row.member.user.lastName].filter(Boolean).join(" ") || "School staff", requesterRole: row.member.role, studentName: row.student.fullName || row.student.admissionNo, reason: row.reason, publicKeyJwk: vaultDevicePublicJwkSchema.parse(row.recipientPublicKeyJwk), binding, encrypted }];
     });
   }, { isolationLevel: "Serializable" });
 }
@@ -94,8 +97,10 @@ export async function submitEncryptedContactDelivery(deviceId: string | null, va
   const actor = await requireMembership();
   if (!canApproveContactAccess(actor) || !canOwnSchoolVault(actor)) throw new ApiError(403, "Designated Principal authorization required.");
   await requireRecentAuthentication(actor);
-  await requireAuthorizedVaultDevice(actor, deviceId);
+  const device = await requireAuthorizedVaultDevice(actor, deviceId);
   return prisma.$transaction(async tx => {
+    const authorized = await requireCurrentVaultDevice(tx, actor, device.id);
+    if (authorized.keyVersion !== input.keyVersion) throw new ApiError(409, "Contact Vault key changed.");
     const now = new Date();
     const request = await tx.contactRevealRequest.findFirst({ where: { id: input.requestId, schoolId: actor.schoolId, status: "PENDING", expiresAt: { gt: now }, member: { isActive: true, contactAccessRequestsEnabled: true }, grant: { ...activeGrantWhere(now) } }, include: { student: { select: { encryptedData: { where: { category: "CONTACT" }, select: { keyVersion: true }, take: 1 } } } } });
     if (!request || request.student.encryptedData[0]?.keyVersion !== input.keyVersion) throw new ApiError(409, "Reveal request or Vault key changed.");
@@ -125,6 +130,8 @@ export async function consumeEncryptedContactDelivery(requestId: string) {
     if (changed.count !== 1) throw new ApiError(409, "Encrypted contact delivery was already consumed.");
     await auditContactEvent(tx, context, member, { action: "CONSUMED", decisionCode: "ONE_TIME_DELIVERY", studentId: request.studentId, requestId: request.id, grantId: request.grantId, field: request.field, reason: request.reason });
     const binding: ContactDeliveryBinding = { requestId: request.id, recipientMembershipId: request.membershipId, recipientSessionFingerprint: request.recipientSessionFingerprint, schoolId: request.schoolId, studentId: request.studentId, field: request.field, keyVersion: request.delivery.keyVersion, expiresAt: request.delivery.expiresAt.toISOString() };
+    // Preserve request/audit metadata, but remove the single-use encrypted payload.
+    await tx.contactEncryptedDelivery.deleteMany({ where: { schoolId: member.schoolId, requestId: request.id } });
     return { binding, wrappedKey: request.delivery.wrappedKey, ciphertext: request.delivery.ciphertext, nonce: request.delivery.nonce, bindingDigest: request.delivery.bindingDigest };
   }, { isolationLevel: "Serializable" });
   await maybeQueueContactAlert(context.schoolId, context.membershipId, "REVEALED");

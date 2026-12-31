@@ -13,7 +13,7 @@ test("Android refuses contact cache and offline queue and clears v3",()=>{
   const client=source("android/app/src/main/java/com/schooldb/mobile/network/AuthenticatedApiClient.kt");
   const cache=source("android/app/src/main/java/com/schooldb/mobile/network/ApiResponseCache.kt");
   assert.match(client,/if \(isContactSensitivePath\(path\)/);
-  assert.match(client,/if \(isContactAccessPath\(path\)\s*(?:\|\||\))/);
+  assert.match(client,/if \(isPrivateContactPath\(path\)\s*(?:\|\||\))/);
   assert.match(cache,/schooldb_api_cache_v3"\).deleteRecursively/);
   assert.match(cache,/containsContactValue\(payload\)/);
 });
@@ -92,12 +92,12 @@ test("legacy reveal denies inactive students and bounds finite grant display tim
 
 test("both preview clients honor the server reveal interval and subtract elapsed request time", () => {
   const web = source("src/features/contact-access/ContactAccessWorkspace.tsx");
-  const android = source("android/app/src/main/java/com/schooldb/mobile/privacy/ContactAccessPreviewPanel.kt");
+  const android = source("android/app/src/main/java/com/schooldb/mobile/privacy/ContactDeliveryClient.kt") + source("android/app/src/main/java/com/schooldb/mobile/privacy/ContactAccessPreviewPanel.kt");
   assert.ok(web.includes("performance.now()-startedAt"));
   assert.ok(web.includes("setTimeout(clear,remainingMs)"));
   assert.ok(web.includes("remainingMs<=0||document.hidden||!document.hasFocus()"));
   assert.ok(android.includes('optInt("hideAfterSeconds", 0)'));
-  assert.ok(android.includes("elapsedRealtime() - startedAt"));
+  assert.ok(android.includes("elapsedRealtime() - started"));
   assert.ok(android.includes("delay(remainingMs)"));
   assert.ok(android.includes("Lifecycle.State.RESUMED"));
 });

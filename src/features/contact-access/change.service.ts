@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { VAULT_ALGORITHM, VAULT_FORMAT_VERSION } from "@/features/privacy/vault-contract";
 import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
+import { requireCurrentVaultDevice } from "@/features/privacy/vault-authorization";
 import { requireAuthorizedVaultDevice } from "@/features/privacy/vault.service";
 import { nextVaultRevision } from "@/features/privacy/vault-revision";
 import { queuePrivacyEvent } from "@/features/notifications/privacy-events";
@@ -87,13 +88,17 @@ async function principalContext(deviceId: string | null) {
 
 export async function pendingContactChanges(deviceId: string | null) {
   const { actor, device } = await principalContext(deviceId);
-  return prisma.contactChangeRequest.findMany({ where: { schoolId: actor.schoolId, status: "PENDING", makerMembershipId: { not: actor.id }, envelopes: { some: { deviceId: device.id } } }, orderBy: { createdAt: "asc" }, take: 50, select: { id: true, studentId: true, field: true, operation: true, reason: true, expectedRecordUpdatedAt: true, createdAt: true, envelopes: { where: { deviceId: device.id }, select: { deviceId: true, wrappedKey: true, ciphertext: true, nonce: true, bindingDigest: true }, take: 1 }, student: { select: { encryptedData: { where: { category: "CONTACT" }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true, updatedAt: true }, take: 1 } } } } });
+  return prisma.$transaction(async tx => {
+    await requireCurrentVaultDevice(tx, actor, device.id);
+  return tx.contactChangeRequest.findMany({ where: { schoolId: actor.schoolId, status: "PENDING", makerMembershipId: { not: actor.id }, envelopes: { some: { deviceId: device.id } } }, orderBy: { createdAt: "asc" }, take: 50, select: { id: true, studentId: true, field: true, operation: true, reason: true, expectedRecordUpdatedAt: true, createdAt: true, envelopes: { where: { deviceId: device.id }, select: { deviceId: true, wrappedKey: true, ciphertext: true, nonce: true, bindingDigest: true }, take: 1 }, student: { select: { encryptedData: { where: { category: "CONTACT" }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true, updatedAt: true }, take: 1 } } } } });
+  }, { isolationLevel: "Serializable" });
 }
 
 export async function approveContactChange(deviceId: string | null, value: unknown) {
   const input = approveSchema.parse(value);
   const { actor, device } = await principalContext(deviceId);
   const result = await prisma.$transaction(async tx => {
+    await requireCurrentVaultDevice(tx, actor, device.id);
     const request = await tx.contactChangeRequest.findFirst({ where: { id: input.requestId, schoolId: actor.schoolId, status: "PENDING", makerMembershipId: { not: actor.id }, envelopes: { some: { deviceId: device.id } } } });
     if (!request) throw new ApiError(404, "Pending contact change request not found.");
     const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
@@ -115,6 +120,7 @@ export async function rejectContactChange(deviceId: string | null, value: unknow
   const input = decisionSchema.parse(value);
   const { actor, device } = await principalContext(deviceId);
   const result = await prisma.$transaction(async tx => {
+    await requireCurrentVaultDevice(tx, actor, device.id);
     const request = await tx.contactChangeRequest.findFirst({ where: { id: input.requestId, schoolId: actor.schoolId, status: "PENDING", makerMembershipId: { not: actor.id }, envelopes: { some: { deviceId: device.id } } }, select: { id: true, makerMembershipId: true, field: true, operation: true } });
     if (!request) throw new ApiError(404, "Pending contact change request not found.");
     const changed = await tx.contactChangeRequest.updateMany({ where: { id: request.id, schoolId: actor.schoolId, status: "PENDING", makerMembershipId: { not: actor.id } }, data: { status: "REJECTED", checkerMembershipId: actor.id, decisionReason: input.decisionReason, decidedAt: new Date() } });

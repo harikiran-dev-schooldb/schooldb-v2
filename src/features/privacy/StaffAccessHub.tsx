@@ -68,9 +68,10 @@ export function StaffAccessHub({
               Share student contacts safely — without sharing your Vault key
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Teachers and staff only see the contacts they request and you
-              approve. Every view is time-limited, recorded in the audit log,
-              and can be revoked in one click.
+              This workflow lets eligible teachers and staff request scoped,
+              audited contact reveals. You control approval, expiry and
+              revocation. Visibility of ordinary contact fields also depends on
+              your school&apos;s privacy policy and enforcement state.
             </p>
           </div>
         </div>
@@ -107,8 +108,8 @@ export function StaffAccessHub({
             <div>
               <p className="text-sm font-semibold">Audited &amp; revocable</p>
               <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                One-time reveals expire in 30 seconds. Turn off any staff
-                member&apos;s access anytime.
+                Controlled reveals expire in 30 seconds. Revoke future access
+                anytime; this cannot erase information already copied.
               </p>
             </div>
           </div>

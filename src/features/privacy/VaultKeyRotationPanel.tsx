@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { KeyRound, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
@@ -51,6 +51,18 @@ export function VaultKeyRotationPanel({ schoolSlug, approvedDeviceIds }: { schoo
   const [confirmActivate, setConfirmActivate] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
+
+  useEffect(() => {
+    const conceal = () => {
+      setShowCodes(false);
+      setRecoveryInputs({});
+    };
+    const hide = () => { if (document.hidden) conceal(); };
+    window.addEventListener("pagehide", conceal);
+    document.addEventListener("visibilitychange", hide);
+    return () => { window.removeEventListener("pagehide", conceal); document.removeEventListener("visibilitychange", hide); };
+  }, []);
+
   function headers(contentType = false) {
     if (!deviceId || !browserApproved) throw new Error("Use an approved Principal browser to manage key rotation. If this browser was just approved, refresh Privacy & Security.");
     return { ...(contentType ? { "Content-Type": "application/json" } : {}), "x-school-slug": schoolSlug, "x-vault-device-id": deviceId };
@@ -100,7 +112,7 @@ export function VaultKeyRotationPanel({ schoolSlug, approvedDeviceIds }: { schoo
         if (!match) throw new Error("Recovery copy label did not match. Cancel and restart rotation.");
         return { ...item, code: match.code, envelope: match.envelope };
       }));
-      setShowCodes(true);
+      setShowCodes(!document.hidden);
       setRecoveryInputs({});
       await loadStatus();
       toast.success("Pending key created. Save and verify both new recovery codes before re-encrypting records.");

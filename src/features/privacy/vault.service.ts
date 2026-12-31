@@ -2,6 +2,7 @@ import { createHash, createPublicKey, timingSafeEqual, type JsonWebKey as NodeJs
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 
+import { requireCurrentVaultPrincipal } from "./vault-authorization";
 import { canonicalPublicKeyJwk, VAULT_ALGORITHM, VAULT_FORMAT_VERSION } from "./vault-contract";
 import { approvalMatchesPendingDevice, approveVaultDeviceSchema, pendingRecoveryIdsMatch, regeneratePendingRecoverySchema, recoverVaultDeviceSchema, requestVaultDeviceSchema, rotateVaultRecoverySchema, vaultDevicePublicJwkSchema, vaultRecoveryEnvelopeSchema } from "./vault-device-enrollment-core";
 import { canOwnSchoolVault, requireRecentAuthentication } from "./privacy-policy";
@@ -65,6 +66,7 @@ export async function activateContactVault(actor: AuditActor, value: unknown) {
   const input = activateVaultSchema.parse(value);
   validateDevicePublicKey(input.device.publicKeyJwk, input.device.publicKeyFingerprint);
   return prisma.$transaction(async (tx) => {
+    await requireCurrentVaultPrincipal(tx, actor);
     if (await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { schoolId: true } })) throw new ApiError(409, "The school vault is already initialized.");
     const keyVersion = await tx.vaultKeyVersion.create({ data: { schoolId: actor.schoolId, category: "CONTACT", version: 1, status: "PENDING", keyVerifier: input.keyVerifier } });
     const device = await tx.vaultDevice.create({ data: { schoolId: actor.schoolId, userId: actor.userId, name: input.device.name, platform: input.device.platform, publicKeyJwk: input.device.publicKeyJwk, publicKeyFingerprint: input.device.publicKeyFingerprint, status: "APPROVED", approvedByUserId: actor.userId, approvedAt: new Date() } });
@@ -85,6 +87,7 @@ export async function requestVaultDevice(actor: AuditActor, value: unknown) {
   validateDevicePublicKey(input.publicKeyJwk, input.publicKeyFingerprint);
   try {
     return await prisma.$transaction(async (tx) => {
+    await requireCurrentVaultPrincipal(tx, actor);
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "Activate the school vault before adding another device.");
       const existing = await tx.vaultDevice.findUnique({ where: { schoolId_publicKeyFingerprint: { schoolId: actor.schoolId, publicKeyFingerprint: input.publicKeyFingerprint } }, select: { id: true, userId: true, status: true, revokedAt: true } });
@@ -110,6 +113,7 @@ export async function approveVaultDevice(actor: AuditActor, approverDeviceId: st
   const input = approveVaultDeviceSchema.parse(value);
   try {
     return await prisma.$transaction(async (tx) => {
+    await requireCurrentVaultPrincipal(tx, actor);
       const approver = await tx.vaultDevice.findFirst({ where: { id: approverDeviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
       if (!approver) throw new ApiError(403, "This browser is not authorized to approve vault devices.");
       if (approver.id === targetDeviceId) throw new ApiError(409, "A pending device cannot approve itself.");
@@ -166,6 +170,7 @@ export async function pendingVaultRecoveryOptions(actor: AuditActor, deviceId: s
   await requireRecentAuthentication(actor);
   if (!deviceId) throw new ApiError(401, "Use the browser that initialized this vault.");
   return prisma.$transaction(async tx => {
+    await requireCurrentVaultPrincipal(tx, actor);
     const {vault,envelope,recovery}=await pendingRecoveryContext(tx,actor,deviceId);
     return {keyVersion:vault.activeKeyVersion,recovery,wrappedKey:envelope.wrappedKey};
   },{isolationLevel:"Serializable"});
@@ -183,6 +188,7 @@ export async function regeneratePendingVaultRecovery(actor: AuditActor, deviceId
   if (!input.replacementRecoveryEnvelopes.every((item,index)=>recoveryProofMatches(item.proofCommitment,input.replacementProofs[index]))) throw new ApiError(400,"Both new recovery copies must be verified.");
   try {
     return await prisma.$transaction(async tx=>{
+    await requireCurrentVaultPrincipal(tx, actor);
       const {vault,key,device,recovery}=await pendingRecoveryContext(tx,actor,deviceId);
       if (vault.activeKeyVersion!==input.keyVersion || !constantTimeTextEqual(vault.keyVerifier,input.keyVerifier)) throw new ApiError(409,"The initial vault key did not match. Restart regeneration.");
       if (!pendingRecoveryIdsMatch(input.expectedRecoveryIds,recovery.map(item=>item.id))) throw new ApiError(409,"Recovery copies changed. Restart regeneration.");
@@ -228,6 +234,7 @@ export async function recoverVaultDevice(actor: AuditActor, value: unknown) {
   validateDevicePublicKey(input.device.publicKeyJwk, input.device.publicKeyFingerprint);
   try {
     return await prisma.$transaction(async (tx) => {
+    await requireCurrentVaultPrincipal(tx, actor);
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true, keyVerifier: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The school vault is not active.");
       if (vault.activeKeyVersion !== input.keyVersion) throw new ApiError(409, "The vault key changed. Restart recovery.");
@@ -276,6 +283,7 @@ export async function rotateVaultRecovery(actor: AuditActor, deviceId: string | 
   if (!input.replacementRecoveryEnvelopes.every((item, index) => recoveryProofMatches(item.proofCommitment, input.replacementProofs[index]))) throw new ApiError(400, "Verify both replacement recovery copies before replacing old copies.");
   try {
     return await prisma.$transaction(async (tx) => {
+    await requireCurrentVaultPrincipal(tx, actor);
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true, keyVerifier: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The school vault is not active.");
       if (await tx.vaultKeyVersion.findFirst({ where: { schoolId: actor.schoolId, category: "CONTACT", status: "PENDING" }, select: { id: true } })) throw new ApiError(409, "Finish or cancel the pending key rotation before replacing active recovery copies.");
@@ -307,6 +315,7 @@ export async function verifyRecoveryEnvelope(actor: AuditActor, value: unknown) 
   await requireRecentAuthentication(actor);
   const input = z.object({ recoveryEnvelopeId: z.string().min(1), keyVerifier: base64url.length(43), proof: base64url.length(43).optional() }).parse(value);
   return prisma.$transaction(async (tx) => {
+    await requireCurrentVaultPrincipal(tx, actor);
     const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId } });
     if (!vault) throw new ApiError(400, "Recovery verification failed.");
     if (vault.status === "LOCKED") throw new ApiError(409, "The vault is locked.");
@@ -355,6 +364,7 @@ export async function revokeVaultDevice(actor: AuditActor, deviceId: string) {
   await requireRecentAuthentication(actor);
   try {
     return await prisma.$transaction(async (tx) => {
+    await requireCurrentVaultPrincipal(tx, actor);
       const device = await tx.vaultDevice.findFirst({ where: { id: deviceId, schoolId: actor.schoolId }, select: { id: true, status: true, revokedAt: true } });
       if (!device) throw new ApiError(404, "Vault device not found.");
       if (device.status === "REVOKED") return { id: device.id, revoked: true };

@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Prisma, Role } from "@/generated/prisma/client";
 import { requireTenant, requireTeacherFeatureAccess } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
-import { contactAccessWorkspaceEnabled } from "./preview";
+import { contactAccessWorkspaceEnabled, contactPrivacyBoundaryActive } from "./preview";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -247,10 +247,12 @@ export async function revealLegacyContact(value: unknown) {
       await audit(tx, context, member, { action: "DENIED", reason: input.reason, field: input.field, decisionCode: "DENIED_STUDENT" });
       return { ok: false as const, status: 403 };
     }
-    const [privacy, grant, teacher] = await Promise.all([
+    const [privacy, grant, teacher, rollout, emergencyHold] = await Promise.all([
       tx.schoolPrivacyPolicy.findUnique({ where: { schoolId: member.schoolId }, select: { mode: true } }),
       tx.contactAccessGrant.findFirst({ where: { schoolId: member.schoolId, membershipId: member.id, ...activeGrantWhere(new Date()), request: { status: "APPROVED" } }, orderBy: { approvedAt: "desc" } }),
       member.role === "TEACHER" ? tx.teacher.findFirst({ where: { schoolId: member.schoolId, clerkId: context.clerkUserId, active: true }, select: { id: true, studentDetailsAccess: true } }) : Promise.resolve(null),
+      tx.schoolPrivacyRollout.findUnique({ where: { schoolId: member.schoolId }, select: { productionEnabled: true, state: true } }),
+      tx.privacyRolloutEvent.findFirst({ where: { schoolId: member.schoolId, toState: "EMERGENCY_PROTECTION_HOLD" }, select: { id: true } }),
     ]);
     const [allocations, assignments] = teacher ? await Promise.all([
       tx.teacherAllocation.findMany({ where: { schoolId: member.schoolId, teacherId: teacher.id, active: true, academicYear: { schoolId: member.schoolId, active: true }, class: { schoolId: member.schoolId, active: true }, section: { active: true, class: { schoolId: member.schoolId, active: true } } }, select: { academicYearId: true, classId: true, sectionId: true, section: { select: { classId: true } } } }),
@@ -258,7 +260,7 @@ export async function revealLegacyContact(value: unknown) {
     ]) : [[], []];
     const currentEnrollments = student.enrollments.filter(e => e.section.classId === e.classId && student.status === "ACTIVE").map(e => ({ ...e, academicYearActive: true }));
     const teacherAssignments = [...allocations, ...assignments].filter(a => a.section.classId === a.classId);
-    const decision = !canApproveContactAccess(member) && !hasModuleAccess(member, "STUDENTS", "VIEW") ? "DENIED_MODULE_ACCESS" : contactAccessDecision({ actor: member, studentSchoolId: student.schoolId, enrollments: currentEnrollments, assignments: teacherAssignments, activeTeacher: teacher?.studentDetailsAccess === true, grant, privacyMode: privacy?.mode ?? "STANDARD", hasEncryptedContact: student.encryptedData.length > 0, now: new Date() });
+    const decision = !canApproveContactAccess(member) && !hasModuleAccess(member, "STUDENTS", "VIEW") ? "DENIED_MODULE_ACCESS" : contactAccessDecision({ actor: member, studentSchoolId: student.schoolId, enrollments: currentEnrollments, assignments: teacherAssignments, activeTeacher: teacher?.studentDetailsAccess === true, grant, privacyMode: privacy?.mode ?? "STANDARD", privacyBoundaryActive: contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: privacy?.mode, productionEnabled: rollout?.productionEnabled, rolloutState: rollout?.state, emergencyHoldRecorded: emergencyHold !== null }), hasEncryptedContact: student.encryptedData.length > 0, now: new Date() });
     const enrollment = currentEnrollments.find(e => member.role === "TEACHER"
       ? teacherAssignments.some(a => a.academicYearId === e.academicYearId && a.classId === e.classId && a.sectionId === e.sectionId)
       : grant?.scope === "SELECTED" ? grant.classIds.includes(e.classId) || grant.sectionIds.includes(e.sectionId) : true);

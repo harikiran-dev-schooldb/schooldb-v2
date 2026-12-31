@@ -49,10 +49,10 @@ export function contactScopeDecision(input: ContactScopeInput) {
   return enrollments.some(e => grant.classIds.includes(e.classId) || grant.sectionIds.includes(e.sectionId)) ? "ALLOWED" as const : "DENIED_OFFICE_SCOPE" as const;
 }
 
-export function contactAccessDecision(input: ContactScopeInput & { privacyMode: string; hasEncryptedContact: boolean }) {
+export function contactAccessDecision(input: ContactScopeInput & { privacyMode: string; hasEncryptedContact: boolean; privacyBoundaryActive?: boolean }) {
   const { actor, studentSchoolId } = input;
   if (!actor.isActive || actor.schoolId !== studentSchoolId) return "DENIED_TENANT_OR_ACCOUNT" as const;
   // Scope eligibility never authorizes legacy plaintext for encrypted records.
-  if (input.privacyMode !== "STANDARD" || input.hasEncryptedContact) return "DENIED_VAULT_MEDIATION_REQUIRED" as const;
+  if (input.privacyBoundaryActive || input.privacyMode !== "STANDARD" || input.hasEncryptedContact) return "DENIED_VAULT_MEDIATION_REQUIRED" as const;
   return contactScopeDecision(input);
 }

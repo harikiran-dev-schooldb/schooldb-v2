@@ -149,7 +149,7 @@ function ContactAccessWorkspaceContent({
     catch (e) { if (currentScope.current === scopeKey) setError(e instanceof Error ? e.message : "Action failed."); }
     finally { if (currentScope.current === scopeKey) setBusy(false); }
   }
-  if (!data || data.schoolId !== school.id) return null;
+  if (!data || data.schoolId !== school.id) return error ? <Card><CardContent className="space-y-3 p-4"><p role="alert" className="text-sm text-destructive">{error}</p><Button variant="outline" onClick={() => void refresh()}>Retry contact access</Button></CardContent></Card> : null;
   const staffReady = data.staffPage ? data.staffPage.page === staffPage && data.staffPage.search === staffFilter : staffPage === 0 && !staffFilter;
   const pending = data.requests.filter(r => r.status === "PENDING");
   const active = data.grants.filter(g => g.state === "ACTIVE");
@@ -301,7 +301,7 @@ function RevealField({ studentId, field, label, claimReveal }: { studentId: stri
       if(await contactDeliveryBindingDigest(delivery.binding)!==delivery.bindingDigest)throw new Error("Encrypted contact delivery binding mismatch.");
       const value=await decryptContactDelivery({privateKey:pair.privateKey,binding:delivery.binding,wrappedKey:delivery.wrappedKey,ciphertext:delivery.ciphertext,nonce:delivery.nonce});
       const remainingMs=Math.min(30_000,new Date(delivery.binding.expiresAt).getTime()-Date.now());
-      if(remainingMs<=0||document.hidden||!document.hasFocus()){clear();return;}
+      if(abort.signal.aborted||remainingMs<=0||document.hidden||!document.hasFocus()){if(controller.current===abort)clear();return;}
       setPhone(value);timer.current=setTimeout(clear,remainingMs);
     }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:"Contact unavailable.");}finally{if(!abort.signal.aborted)setBusy(false);}
   }
