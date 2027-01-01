@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 
 import { normalizePostgresConnectionString } from "./postgres-connection-string";
+import { serverContactExtension } from "@/features/privacy/server-contact-extension";
 
 function positiveInteger(value: string | undefined, fallback: number) {
   const parsed = Number(value);
@@ -39,7 +40,7 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     adapter,
-  });
+  }).$extends(serverContactExtension) as unknown as PrismaClient;
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

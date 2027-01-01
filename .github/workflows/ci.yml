@@ -93,6 +93,8 @@ jobs:
         run: node scripts/verify-contact-access-foundation.mjs
       - name: Verify connected contact and Vault workflows
         run: node scripts/verify-contact-vault-flow.mjs
+      - name: Verify server-managed contact storage in a separate disposable database
+        run: node scripts/verify-server-contact-storage.mjs
       - name: Verify disposable database backup and restore
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}

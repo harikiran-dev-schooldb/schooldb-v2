@@ -3,6 +3,7 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { normalizeIndianMobile } from "@/features/auth/otp-identifiers";
 import { prisma } from "@/lib/prisma";
+import { registeredPhoneSql } from "@/features/privacy/server-contact-sql";
 
 export {
   emailHash,
@@ -62,7 +63,7 @@ export async function resolveOtpAccounts(schoolId: string, phone: string) {
     WHERE m."schoolId" = ${schoolId}
       AND m."isActive" = true
       AND m.role::text IN (${Prisma.join(STAFF_ROLES)})
-      AND RIGHT(regexp_replace(COALESCE(u.phone, ''), '[^0-9]', '', 'g'), 10) = ${phone}
+      AND ${registeredPhoneSql(Prisma.sql`u.phone`, "User", "phone", phone)}
   `);
 
   const matches = await prisma.$queryRaw<StudentPhoneMatch[]>(Prisma.sql`
@@ -73,10 +74,10 @@ export async function resolveOtpAccounts(schoolId: string, phone: string) {
     WHERE s."schoolId" = ${schoolId}
       AND s.status = 'ACTIVE'
       AND (
-        RIGHT(regexp_replace(COALESCE(s.phone, ''), '[^0-9]', '', 'g'), 10) = ${phone}
-        OR RIGHT(regexp_replace(COALESCE(s."fatherPhone", ''), '[^0-9]', '', 'g'), 10) = ${phone}
-        OR RIGHT(regexp_replace(COALESCE(s."motherPhone", ''), '[^0-9]', '', 'g'), 10) = ${phone}
-        OR RIGHT(regexp_replace(COALESCE(s."guardianPhone", ''), '[^0-9]', '', 'g'), 10) = ${phone}
+        ${registeredPhoneSql(Prisma.sql`s.phone`, "Student", "phone", phone)}
+        OR ${registeredPhoneSql(Prisma.sql`s."fatherPhone"`, "Student", "fatherPhone", phone)}
+        OR ${registeredPhoneSql(Prisma.sql`s."motherPhone"`, "Student", "motherPhone", phone)}
+        OR ${registeredPhoneSql(Prisma.sql`s."guardianPhone"`, "Student", "guardianPhone", phone)}
       )
   `);
 

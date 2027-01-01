@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
+import { registeredPhoneSql } from "@/features/privacy/server-contact-sql";
 import { normalizeIndianMobile } from "@/features/auth/otp";
 import { prisma } from "@/lib/prisma";
 import { isRouteAllowed,usesStrictModuleAccess } from "@/lib/route-access";
@@ -40,10 +41,10 @@ export async function searchParentSupportStudents(input: {
     WHERE s."schoolId" = ${school.id}
       AND s.status = 'ACTIVE'
       AND (
-        RIGHT(regexp_replace(COALESCE(s.phone, ''), '[^0-9]', '', 'g'), 10) = ${input.mobile}
-        OR RIGHT(regexp_replace(COALESCE(s."fatherPhone", ''), '[^0-9]', '', 'g'), 10) = ${input.mobile}
-        OR RIGHT(regexp_replace(COALESCE(s."motherPhone", ''), '[^0-9]', '', 'g'), 10) = ${input.mobile}
-        OR RIGHT(regexp_replace(COALESCE(s."guardianPhone", ''), '[^0-9]', '', 'g'), 10) = ${input.mobile}
+        ${registeredPhoneSql(Prisma.sql`s.phone`, "Student", "phone", input.mobile)}
+        OR ${registeredPhoneSql(Prisma.sql`s."fatherPhone"`, "Student", "fatherPhone", input.mobile)}
+        OR ${registeredPhoneSql(Prisma.sql`s."motherPhone"`, "Student", "motherPhone", input.mobile)}
+        OR ${registeredPhoneSql(Prisma.sql`s."guardianPhone"`, "Student", "guardianPhone", input.mobile)}
       )
   `);
   if (matches.length === 0) return [];

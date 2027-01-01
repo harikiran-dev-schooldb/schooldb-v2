@@ -50,8 +50,8 @@ export async function processAccountProvisioning(schoolId?: string) {
     let result: LoginProvisionResult;
     try {
       result = await provision(job);
-    } catch (error) {
-      console.error("ACCOUNT PROVISIONING FAILED", { jobId: job.id, error });
+    } catch {
+      console.error("ACCOUNT PROVISIONING FAILED", { jobId: job.id });
       result = { status: "FAILED", accounts: [], message: "Login setup could not complete. Retry or review account details." };
     }
     const outcome = provisionOutcome(result.status, job.attempts + 1, new Date());

@@ -6,7 +6,7 @@ import ts from 'typescript';
 
 export function registerContactFlowFixtures(root) {
   const source = path.join(root, 'src');
-  const mockAuth = `export async function requireMembership(){if(!globalThis.__contactFlowActor)throw new Error('Test actor missing');return globalThis.__contactFlowActor;} export const requireTenant=requireMembership; export const requirePermission=requireMembership; export async function requireTeacherFeatureAccess(){};`;
+  const mockAuth = `export async function requireMembership(){if(!globalThis.__contactFlowActor)throw new Error('Test actor missing');return globalThis.__contactFlowActor;} export const requireTenant=requireMembership; export const requirePermission=requireMembership; export async function requireRole(roles){const actor=await requireMembership();if(!roles.includes(actor.role))throw new Error('Test role denied');return actor;} export async function requireTeacherFeatureAccess(){};`;
   const policy = `export * from ${JSON.stringify(pathToFileURL(path.join(source,'features/privacy/privacy-policy-core.ts')).href)}; export { requireSensitiveSession as requireRecentAuthentication } from ${JSON.stringify(pathToFileURL(path.join(source,'lib/sensitive-session.ts')).href)}; export async function accountMigrationReadiness(){return {readyToDisableMobileOtp:false};}`;
   const mocks = new Map([
     [path.join(source,'lib/auth.ts'),mockAuth],

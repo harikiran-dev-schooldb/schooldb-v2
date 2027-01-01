@@ -7,6 +7,7 @@ import { ApiResponse } from "@/lib/response";
 import { writeAuditLog } from "@/lib/audit";
 import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
 import { requireAuthorizedVaultDevice } from "@/features/privacy/vault.service";
+import { revealContactResult } from "@/features/privacy/server-contact-transform";
 import { moduleContactCopySchema, moduleContactRefreshSchema, moduleContactReviewSchema, moduleContactScopeSchema, moduleContactFields, moduleContactFixtureAllowed, moduleContactPayload, moduleContactPreviewEnabled, MODULE_CONTACT_SOURCE_COLUMNS, type ModuleContactType } from "@/features/privacy/module-contact-core";
 
 async function handle(fn: () => Promise<Response>) {
@@ -52,7 +53,7 @@ async function sourceRecord(tx: Prisma.TransactionClient, schoolId: string, type
   const fields = Prisma.join(moduleContactFields(type).map(field => Prisma.raw('"' + field + '"')));
   const [source] = await tx.$queryRaw<Array<Record<string, unknown> & { updatedAt: Date }>>(Prisma.sql`SELECT "updatedAt", ${fields} FROM ${table} WHERE "schoolId" = ${schoolId} AND id = ${sourceId}`);
   if (!source) throw new ApiError(404, "Synthetic fixture not found in this school.");
-  return source;
+  return revealContactResult(type, source) as typeof source;
 }
 
 export async function GET(request: Request) {

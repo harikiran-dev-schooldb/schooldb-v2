@@ -25,8 +25,8 @@ async function loadClerkActivity(clerkUserIds: string[]) {
       }
     }
     return activity;
-  } catch (error) {
-    console.error("Unable to load Clerk activity for user analytics", error);
+  } catch {
+    console.error("Unable to load Clerk activity for user analytics");
     return null;
   }
 }

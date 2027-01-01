@@ -12,7 +12,7 @@ export function TeacherToolbar({ search, onSearch }: Props) {
     <CrudToolbar
       search={search}
       onSearch={onSearch}
-      placeholder="Name, ID, phone or email…"
+      placeholder="Name, ID, full phone or full email…"
     />
   );
 }

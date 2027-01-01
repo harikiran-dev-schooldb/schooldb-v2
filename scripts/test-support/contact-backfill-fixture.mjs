@@ -75,6 +75,55 @@ export async function verifyContactBackfill({prisma, principal, staff, school, o
     assert.equal(await prisma.encryptedStudentData.count({where:{schoolId:school.id}}),before);
     let report=await prisma.$transaction(tx=>readMigrationReadiness(tx,school.id));
     assert.equal(report.coverage.total,2010);assert.equal(report.coverage.matched,2009);assert.equal(report.coverage.failed,1);assert.equal(report.cutoverReady,false);
+    const rollout=await import('../../src/features/privacy/privacy-rollout.service.ts');
+    assert.equal((await rollout.privacyRolloutSnapshot(principal)).readiness.encryptedCopiesReconciled,false);
+    // Explicit synthetic Principal edit (separate from migration) resolves the
+    // deliberate conflict, proving that MATCH receipts really permit this one
+    // reconciliation gate; external release gates must remain false.
+    const studentRoute=await import('../../src/app/api/v1/vault/students/[id]/contact/route.ts');
+    const studentContext={params:Promise.resolve({id:student.id})};
+    const originalPayload=(await get('Student','',student.id)).body.data.records[0];
+    const matching=await encryptContactPayload({key,schoolId:school.id,recordId:prior.id,keyVersion:1,payload:originalPayload.payload});
+    const matchedSave=await studentRoute.PUT(new Request('http://localhost/contact',{method:'PUT',headers,body:JSON.stringify({...matching,expectedUpdatedAt:prior.updatedAt.toISOString()})}),studentContext);
+    assert.equal(matchedSave.status,200);
+    const matchedRecord=(await get('Student','',student.id)).body.data.records[0];
+    assert.equal((await write({action:'review',type:'Student',sourceId:student.id,id:prior.id,keyVersion:1,sourceUpdatedAt:matchedRecord.sourceUpdatedAt,recordUpdatedAt:matchedRecord.copy.updatedAt,outcome:'MATCH'})).status,200);
+    const ready=(await rollout.privacyRolloutSnapshot(principal)).readiness;
+    assert.equal(ready.encryptedCopiesReconciled,true);assert.equal(ready.independentSecurityReviewVerified,false);
+    const {decryptContactPayload:restorePayload}=await import('../../src/features/privacy/vault-crypto.ts');
+    const previousValue=await restorePayload({key,schoolId:school.id,recordId:prior.id,keyVersion:1,...prior});
+    const restore=await encryptContactPayload({key,schoolId:school.id,recordId:prior.id,keyVersion:1,payload:previousValue});
+    const restored=await studentRoute.PUT(new Request('http://localhost/contact',{method:'PUT',headers,body:JSON.stringify({...restore,expectedUpdatedAt:matchedRecord.copy.updatedAt})}),studentContext);assert.equal(restored.status,200);
+    assert.equal((await rollout.privacyRolloutSnapshot(principal)).readiness.encryptedCopiesReconciled,false);
+    const moduleRoute=await import('../../src/app/api/v1/vault/module-record/route.ts');
+    const moduleCrypto=await import('../../src/features/privacy/module-contact-crypto.ts');
+    const {MODULE_CONTACT_TYPES,moduleContactFields}=await import('../../src/features/privacy/module-contact-core.ts');
+    async function moduleRead(type,sourceId){const response=await moduleRoute.GET(new Request('http://localhost/api/v1/vault/module-record?'+new URLSearchParams({type,...(sourceId?{sourceId}:{})}),{headers}));return{status:response.status,body:await response.json(),cache:response.headers.get('Cache-Control')};}
+    async function moduleSave(value){const response=await moduleRoute.PUT(new Request('http://localhost/api/v1/vault/module-record',{method:'PUT',headers,body:JSON.stringify(value)}));return{status:response.status,body:await response.json()};}
+    for(const type of MODULE_CONTACT_TYPES){
+      const page=await moduleRead(type);assert.equal(page.status,200);assert.equal(page.cache,'private, no-store');
+      const sourceId=page.body.data.records[0].id;
+      const loaded=await moduleRead(type,sourceId);assert.equal(loaded.status,200);
+      const record=loaded.body.data;
+      const scope={schoolId:school.id,type,sourceId,recordId:record.id,keyVersion:1};
+      const original=await moduleCrypto.decryptModuleContact(key,scope,record);
+      const field=moduleContactFields(type)[0];const revised={...original,[field]:'  Encrypted-only edit  '};
+      const encrypted=await moduleCrypto.encryptModuleContact(key,scope,revised);
+      const input={type,sourceId,id:record.id,keyVersion:1,expectedUpdatedAt:record.updatedAt,...encrypted};
+      const saved=await moduleSave(input);assert.equal(saved.status,200);
+      assert.equal((await moduleSave(input)).status,409);
+      const readback=(await moduleRead(type,sourceId)).body.data;
+      assert.deepEqual(await moduleCrypto.decryptModuleContact(key,scope,readback),revised);
+      if(type==='Teacher'){
+        await prisma.teacher.update({where:{id:sourceId},data:Object.fromEntries(moduleContactFields(type).map(field=>[field,null]))});
+        const withoutPlaintext=(await moduleRead(type,sourceId)).body.data;
+        assert.deepEqual(await moduleCrypto.decryptModuleContact(key,scope,withoutPlaintext),revised);
+      }
+      globalThis.__contactFlowActor=staff;assert.equal((await moduleRead(type,sourceId)).status,403);globalThis.__contactFlowActor=principal;
+      globalThis.__contactFlowActor={...principal,schoolId:other.id};assert.ok([401,403].includes((await moduleRead(type,sourceId)).status));globalThis.__contactFlowActor=principal;
+    }
+    assert.equal((await rollout.privacyRolloutSnapshot(principal)).readiness.encryptedCopiesReconciled,false);
+    console.log('Encrypted module workspace: all 9 modules read/edit/readback, stale-update rejection, staff/school rejection, and Teacher reads with all original contact columns null passed.');
     await prisma.student.update({where:{id:seeds[0].id},data:{phone:'Changed after migration'}});
     report=await prisma.$transaction(tx=>readMigrationReadiness(tx,school.id));assert.ok(report.coverage.stale>=1);
     // Actual persisted migration output is decryptable by the normal web reader.

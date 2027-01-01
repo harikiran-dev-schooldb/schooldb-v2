@@ -18,6 +18,7 @@ import { contactAccessWorkspaceEnabled } from "@/features/contact-access/preview
 import { prisma } from "@/lib/prisma";
 import { establishSensitiveSession, requireSensitiveSession } from "@/lib/sensitive-session";
 import { privacyRolloutSnapshot } from "@/features/privacy/privacy-rollout.service";
+import { serverContactHealth } from "@/features/privacy/server-contact-health";
 
 export default async function PrivacySecurityPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
@@ -55,5 +56,6 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     modulePreviewEnabled={canOwnSchoolVault(actor) && moduleContactPreviewEnabled(process.env)}
     migrationPreviewEnabled={canOwnSchoolVault(actor) && contactMigrationPreviewEnabled(process.env)}
     contactBackfillEnabled={canOwnSchoolVault(actor) && contactBackfillEnabled(process.env, actor.schoolId)}
+    serverContactStorage={await serverContactHealth()}
   />;
 }

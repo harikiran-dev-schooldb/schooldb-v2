@@ -19,9 +19,17 @@ export async function readMigrationReadiness(tx:Prisma.TransactionClient,schoolI
       const table=Prisma.raw('"'+entry.table+'"');
       const present=Prisma.join(entry.fields.map(field=>Prisma.sql`s.${Prisma.raw('"'+field+'"')} IS NOT NULL`)," OR ");
       const student=entry.table==="Student";
-      const joins=student?Prisma.sql`LEFT JOIN "EncryptedStudentData" e ON e."schoolId"=s."schoolId" AND e."studentId"=s.id AND e.category='CONTACT'
-        LEFT JOIN "StudentContactMigrationReview" r ON r."schoolId"=e."schoolId" AND r."recordId"=e.id`
-        :Prisma.sql`LEFT JOIN "EncryptedModuleContact" e ON e."schoolId"=s."schoolId" AND e.${Prisma.raw('"'+MODULE_CONTACT_SOURCE_COLUMNS[entry.table as ModuleContactType]+'"')}=s.id`;
+      // Materialize tenant-scoped metadata before joining. This avoids repeated
+      // cross-school outer-join scans as the shared database accumulates copies.
+      const copies=student?Prisma.sql`WITH copies AS MATERIALIZED (
+        SELECT id,"studentId","keyVersion","formatVersion",algorithm,"updatedAt" FROM "EncryptedStudentData" WHERE "schoolId"=${schoolId} AND category='CONTACT'
+      ), reviews AS MATERIALIZED (
+        SELECT id,"recordId","sourceUpdatedAt","recordUpdatedAt","keyVersion",outcome FROM "StudentContactMigrationReview" WHERE "schoolId"=${schoolId}
+      )`:Prisma.sql`WITH copies AS MATERIALIZED (
+        SELECT id,${Prisma.raw('"'+MODULE_CONTACT_SOURCE_COLUMNS[entry.table as ModuleContactType]+'"')},"keyVersionId","formatVersion","sourceUpdatedAt","verifiedAt" FROM "EncryptedModuleContact" WHERE "schoolId"=${schoolId}
+      )`;
+      const joins=student?Prisma.sql`LEFT JOIN copies e ON e."studentId"=s.id LEFT JOIN reviews r ON r."recordId"=e.id`
+        :Prisma.sql`LEFT JOIN copies e ON e.${Prisma.raw('"'+MODULE_CONTACT_SOURCE_COLUMNS[entry.table as ModuleContactType]+'"')}=s.id`;
       const state=student?Prisma.sql`CASE WHEN e.id IS NULL THEN 'missing'
         WHEN ${activeVersion}::int IS NULL OR e."keyVersion" IS DISTINCT FROM ${activeVersion}::int OR e."formatVersion"<>1 OR e.algorithm<>'AES-256-GCM' THEN 'stale'
         WHEN r.id IS NULL THEN 'unverified'
@@ -31,6 +39,7 @@ export async function readMigrationReadiness(tx:Prisma.TransactionClient,schoolI
         WHEN ${activeId}::text IS NULL OR e."keyVersionId" IS DISTINCT FROM ${activeId}::text OR e."formatVersion"<>1 OR e."sourceUpdatedAt"<>s."updatedAt" THEN 'stale'
         WHEN e."verifiedAt" IS NULL THEN 'unverified' ELSE 'matched' END`;
       const [counts]=await tx.$queryRaw<MigrationCounts[]>(Prisma.sql`
+        ${copies}
         SELECT count(*)::int AS total,
           count(*) FILTER (WHERE state='missing')::int AS missing,
           count(*) FILTER (WHERE state='stale')::int AS stale,

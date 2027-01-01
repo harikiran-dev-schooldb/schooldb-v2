@@ -141,7 +141,7 @@ export const studentService = {
     const [students, total] = await Promise.all([
       studentRepository.list(where, {
         // Masked contacts have no visible sort value; do not order by hidden plaintext.
-        sortBy: privacyEnforced && query.sortBy === "phone" ? undefined : query.sortBy as StudentSortColumn | undefined,
+        sortBy: (privacyEnforced || process.env.SCHOOLDB_SERVER_CONTACT_KEYS) && query.sortBy === "phone" ? undefined : query.sortBy as StudentSortColumn | undefined,
         sortOrder: query.sortOrder,
         enrollmentWhere: { active: true, ...(query.classId ? { classId: query.classId } : {}), ...(query.sectionId ? { sectionId: query.sectionId } : {}), ...(classScope ? { class: classScope } : {}), ...(query.teacherScope ? { OR: query.teacherScope } : {}) },
         skip: (page - 1) * pageSize,

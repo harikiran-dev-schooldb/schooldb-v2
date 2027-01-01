@@ -14,6 +14,8 @@ await fs.writeFile(path.join(directory,'typescript-loader.cjs'),`const ts=requir
 await fs.writeFile(path.join(directory,'entry.tsx'),`
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {ContactBackfillPanel} from ${source('features/privacy/ContactBackfillPanel.tsx')};
+import {ModuleContactVault} from ${source('features/privacy/ModuleContactVault.tsx')};
+import {ServerContactStorageCard} from ${source('features/privacy/ServerContactStorageCard.tsx')};
 import {CONTACT_BACKFILL_TYPES} from ${source('features/privacy/contact-backfill-core.ts')};
 import {generateDeviceKeyPair,generateContactVaultKey,wrapVaultKeyForDevice} from ${source('features/privacy/vault-crypto.ts')};
 import {loadDeviceKeyPair,storeDeviceKeyPair} from ${source('features/privacy/vault-device-store.ts')};
@@ -29,6 +31,19 @@ window.fetch=async(raw,options={})=>{
 if(options.signal?.aborted)throw new DOMException('Aborted','AbortError');
 const url=new URL(raw,location.origin);let data;
 if(url.pathname==='/api/v1/vault/unlock')data={schoolId:'synthetic-school',keyVersion:1,wrappedKey};
+else if(url.pathname==='/api/v1/vault/module-record'){
+const type=options.method==='PUT'?JSON.parse(options.body).type:url.searchParams.get('type');
+const sourceId=options.method==='PUT'?JSON.parse(options.body).sourceId:url.searchParams.get('sourceId');
+if(!sourceId)data={schoolId:'synthetic-school',type,keyVersion:1,records:rows[type].map(row=>({id:row.sourceId})),nextCursor:null};
+else{
+const row=rows[type].find(row=>row.sourceId===sourceId);if(!row)throw new Error('Synthetic record missing');
+if(options.method==='PUT'){
+const input=JSON.parse(options.body);if((row.copy?.updatedAt||null)!==input.expectedUpdatedAt)return new Response(JSON.stringify({message:'Encrypted contact changed.'}),{status:409});
+row.copy={id:input.id,ciphertext:input.ciphertext,nonce:input.nonce,keyVersion:1,formatVersion:1,algorithm:'AES-256-GCM',updatedAt:new Date().toISOString()};stored[sourceId]={copy:row.copy,matched:false};localStorage.setItem('synthetic-copies',JSON.stringify(stored));
+}
+data={schoolId:'synthetic-school',type,sourceId,keyVersion:1,id:row.copy?.id||row.recordId,ciphertext:row.copy?.ciphertext||null,nonce:row.copy?.nonce||null,formatVersion:1,updatedAt:row.copy?.updatedAt||null};
+}
+}
 else if(url.pathname==='/api/v1/vault/contact-backfill'){
 if(options.method==='POST'){
 const input=JSON.parse(options.body);const row=rows[input.type].find(row=>row.sourceId===input.sourceId);
@@ -41,7 +56,7 @@ const coverage=report.reduce((total,row)=>{for(const field of ['total','matched'
 }else throw new Error('Synthetic UI cannot access this endpoint');
 return new Response(JSON.stringify({data}),{status:200,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store'}});
 };
-createRoot(document.getElementById('root')).render(<main><h1>Synthetic migration UI test</h1><p>Test contacts only · simulated API · actual browser encryption and component</p><ContactBackfillPanel schoolSlug='synthetic'/></main>);
+createRoot(document.getElementById('root')).render(<main><h1>Synthetic migration UI test</h1><p>Test contacts only · simulated API · actual browser encryption and component</p><ServerContactStorageCard health={{defaultMode:'SERVER_MANAGED',configured:true,phase:'ENFORCED',active:true,writesPaused:false}}/><ContactBackfillPanel schoolSlug='synthetic'/><ModuleContactVault schoolId='synthetic-school' schoolSlug='synthetic'/></main>);
 }main();
 `);
 const {webpack}=require('next/dist/compiled/webpack/webpack');

@@ -39,6 +39,8 @@ import { cn } from "@/lib/utils";
 import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
 import { ContactBackfillPanel } from "./ContactBackfillPanel";
+import { ServerContactStorageCard } from "./ServerContactStorageCard";
+import type { ServerContactHealth } from "./server-contact-health";
 import { DataRetentionPanel } from "./DataRetentionPanel";
 import { MigrationReadinessPanel } from "./MigrationReadinessPanel";
 import { ModuleContactPreviewPanel } from "./ModuleContactPreviewPanel";
@@ -320,6 +322,7 @@ export function PrivacySecurityCenter({
   initialRollout,
   migrationPreviewEnabled,
   contactBackfillEnabled = false,
+  serverContactStorage,
   modulePreviewEnabled,
   contactAccessEnabled,
   pendingCounts,
@@ -328,6 +331,7 @@ export function PrivacySecurityCenter({
   schoolSlug: string;
   migrationPreviewEnabled: boolean;
   contactBackfillEnabled?: boolean;
+  serverContactStorage?: ServerContactHealth;
   modulePreviewEnabled: boolean;
   contactAccessEnabled: boolean;
   pendingCounts?: { access: number; reveals: number; changes: number };
@@ -616,6 +620,7 @@ export function PrivacySecurityCenter({
       {/* OVERVIEW */}
       {activeTab === "overview" ? (
         <div className="space-y-5">
+          {serverContactStorage ? <ServerContactStorageCard health={serverContactStorage} /> : null}
           {/* Plain-English Hero */}
           <section className="relative overflow-hidden rounded-[26px] border border-primary/15 bg-gradient-to-br from-primary/[0.09] via-card to-emerald-500/[0.06] p-5 shadow-xs sm:p-6">
             <div
@@ -937,6 +942,7 @@ export function PrivacySecurityCenter({
                   />
                 ) : null}
                 {contactBackfillEnabled ? <ContactBackfillPanel key={`backfill:${schoolSlug}`} schoolSlug={schoolSlug} /> : null}
+                <a className="rounded-xl border p-4 text-sm font-medium underline" href={`/${schoolSlug}/privacy-security/contacts`}>Open encrypted school contacts</a>
               </div>
             </details>
           ) : null}

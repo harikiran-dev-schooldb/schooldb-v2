@@ -28,23 +28,33 @@ export function contactPrivacyBoundaryActive(input: {
 }
 
 export const CONTACT_PHONE_FIELDS = ["phone","alternatePhone","fatherPhone","motherPhone","guardianPhone"] as const;
+const CONTACT_VALUE_FIELDS = [
+  ...CONTACT_PHONE_FIELDS, "doctorPhone", "email", "fatherEmail", "motherEmail",
+  "address", "city", "district", "state", "pincode", "country", "mobile",
+  "driverPhone", "attendantPhone", "emergencyContact", "emergencyPhone", "physicianPhone", "parentPhone",
+] as const;
+// Compatibility name used by existing callers. The enforced boundary covers
+// contact emails/addresses and module contacts as well as phone numbers.
 export function redactContactPhones<T extends object>(record: T): T {
   const result = { ...record };
-  for (const field of [...CONTACT_PHONE_FIELDS, "doctorPhone"] as const) {
+  for (const field of CONTACT_VALUE_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(result, field)) Object.assign(result, { [field]: null });
   }
   return result;
 }
 
-/** JSON response projections may contain nested student records. Do not mutate
- * database objects or Decimal/Date instances during legacy phone redaction.
- * The five revealable fields and the medical contact are never returned here.
+/** JSON response projections may contain nested contact records. Do not mutate
+ * database objects or Decimal/Date instances during enforced contact redaction.
  */
-const RESPONSE_PHONE_FIELDS = new Set<string>([...CONTACT_PHONE_FIELDS, "doctorPhone"]);
+const RESPONSE_PHONE_FIELDS = new Set<string>(CONTACT_VALUE_FIELDS.filter(field => field !== "state"));
 export function redactContactPhonesDeep<T>(value: T): T {
   if (Array.isArray(value)) return value.map(item => redactContactPhonesDeep(item)) as T;
   if (value === null || typeof value !== "object") return value;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, RESPONSE_PHONE_FIELDS.has(key) ? null : redactContactPhonesDeep(item)])) as T;
+  const entries = Object.entries(value);
+  const contactRecord = entries.some(([key]) => RESPONSE_PHONE_FIELDS.has(key));
+  // A workflow's `state` is not a postal address. Redact postal state when it
+  // belongs to a contact-bearing object without erasing unrelated workflow state.
+  return Object.fromEntries(entries.map(([key, item]) => [key, RESPONSE_PHONE_FIELDS.has(key) || (key === "state" && contactRecord) ? null : redactContactPhonesDeep(item)])) as T;
 }

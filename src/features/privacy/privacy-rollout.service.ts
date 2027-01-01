@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSensitiveSession } from "@/lib/sensitive-session";
 import { canManageSchoolPrivacy } from "./privacy-policy";
 import { PRIVACY_ROLLOUT_STATES, PRODUCTION_PRIVACY_RELEASE_ENABLED, privacyRolloutDecision, type PrivacyReadiness } from "./privacy-rollout-core";
+import { readMigrationReadiness } from "./migration-readiness.service";
 
 type Actor = { id: string; schoolId: string; userId: string; role: string; designation: string | null };
 
@@ -17,23 +18,18 @@ const transitionSchema = z.object({
 }).strict();
 
 async function readiness(tx: Prisma.TransactionClient, schoolId: string): Promise<PrivacyReadiness> {
-  const [vault, recoveryCount, deviceCount, policy, pendingRotations, unverifiedStudent, unverifiedModule] = await Promise.all([
-    tx.schoolVault.findUnique({ where: { schoolId }, select: { status: true } }),
-    tx.vaultRecoveryEnvelope.count({ where: { schoolId, keyVersion: { status: "ACTIVE" }, verifiedAt: { not: null }, proofCommitment: { not: null } } }),
-    tx.vaultDevice.count({ where: { schoolId, status: "APPROVED", revokedAt: null } }),
+  const [report, policy] = await Promise.all([
+    readMigrationReadiness(tx, schoolId),
     tx.schoolPrivacyPolicy.findUnique({ where: { schoolId }, select: { contactMigrationStatus: true, accountMigrationStatus: true } }),
-    tx.vaultKeyVersion.count({ where: { schoolId, status: "PENDING" } }),
-    tx.studentContactMigrationReview.count({ where: { schoolId, outcome: { not: "VERIFIED" } } }),
-    tx.encryptedModuleContact.count({ where: { schoolId, verifiedAt: null } }),
   ]);
   return {
-    vaultActive: vault?.status === "ACTIVE",
-    recoveryVerified: recoveryCount >= 2,
-    trustedDeviceReady: deviceCount >= 1,
+    vaultActive: report.gates.vaultActive,
+    recoveryVerified: report.gates.verifiedRecoveries >= 2,
+    trustedDeviceReady: report.gates.approvedDevices >= 1,
     contactMigrationVerified: policy?.contactMigrationStatus === "VERIFIED",
-    accountMigrationReady: policy?.accountMigrationStatus === "READY" || policy?.accountMigrationStatus === "VERIFIED",
-    noPendingKeyRotation: pendingRotations === 0,
-    encryptedCopiesReconciled: unverifiedStudent === 0 && unverifiedModule === 0,
+    accountMigrationReady: report.gates.emailFallbackReady && (policy?.accountMigrationStatus === "READY" || policy?.accountMigrationStatus === "VERIFIED"),
+    noPendingKeyRotation: !report.gates.rotationPending,
+    encryptedCopiesReconciled: report.coverage.missing === 0 && report.coverage.stale === 0 && report.coverage.unverified === 0 && report.coverage.failed === 0,
     exposureAuditComplete: false,
     independentSecurityReviewVerified: false,
     backupRecoveryDrillVerified: false,

@@ -42,7 +42,7 @@ export async function POST(request: Request, { params }: Context) {
     if (!primaryEmail) throw new ApiError(400, "A verified Google or email identity is required.");
 
     const result = await prisma.$transaction(async (tx) => {
-      const existingEmail = await tx.user.findUnique({ where: { email: primaryEmail }, select: { id: true, clerkUserId: true } });
+      const existingEmail = await tx.user.findFirst({ where: { email: primaryEmail }, select: { id: true, clerkUserId: true } });
       if (existingEmail && existingEmail.clerkUserId !== clerkUserId) throw new ApiError(409, "This email is already linked to another SchoolDB identity.");
       const user = await tx.user.upsert({
         where: { clerkUserId },

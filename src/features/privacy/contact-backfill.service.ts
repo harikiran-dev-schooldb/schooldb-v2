@@ -9,6 +9,7 @@ import { SCHOOL_CONTACT_INVENTORY } from "./contact-inventory-core";
 import { MODULE_CONTACT_SOURCE_COLUMNS, type ModuleContactType } from "./module-contact-core";
 import { contactBackfillEnabled, type ContactBackfillType, type ContactBackfillInput } from "./contact-backfill-core";
 import type { requireMembership } from "@/lib/auth";
+import { revealContactResult } from "./server-contact-transform";
 
 type Actor = Awaited<ReturnType<typeof requireMembership>>;
 // All SQL identifiers come from the static, reviewed contact inventory.
@@ -37,11 +38,12 @@ async function source(tx: Prisma.TransactionClient, schoolId: string, type: Cont
     SELECT id, "updatedAt", ${columns} FROM ${table}
     WHERE "schoolId"=${schoolId} AND id=${sourceId} AND (${present})`);
   if (!row) throw new ApiError(404, "Contact source not found in this school.");
+  const decoded = revealContactResult(type, row) as typeof row;
   const payload: Record<string, string> = {};
   for (const field of fields) {
-    if (row[field] === null) continue;
-    if (typeof row[field] !== "string") throw new ApiError(409, "Unexpected contact source format. Original retained.");
-    payload[field] = row[field];
+    if (decoded[field] === null) continue;
+    if (typeof decoded[field] !== "string") throw new ApiError(409, "Unexpected contact source format. Original retained.");
+    payload[field] = decoded[field];
   }
   return { id: row.id, updatedAt: row.updatedAt, payload };
 }

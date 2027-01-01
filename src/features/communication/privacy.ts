@@ -52,11 +52,11 @@ export function isChannelAllowedByPrivacy(input: {
   // WhatsApp and SMS are strictly disabled outside STANDARD privacy mode.
   if (
     (channel === "WHATSAPP" || channel === "SMS") &&
-    privacyMode !== "STANDARD"
+    (privacyMode !== "STANDARD" || contactPrivacyEnforced)
   ) {
     return {
       allowed: false,
-      reason: `${channel} is disabled under ${privacyMode} privacy mode.`,
+      reason: `${channel} is disabled while school contact privacy is enforced.`,
     };
   }
 

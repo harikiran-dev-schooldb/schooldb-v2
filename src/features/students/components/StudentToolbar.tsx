@@ -81,7 +81,7 @@ export function StudentToolbar({
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-[200px] flex-1">
           <DataGridSearch
-            placeholder="Name, admission no. or phone…"
+            placeholder="Name, admission no. or full phone…"
             value={search}
             onSearch={onSearch}
           />

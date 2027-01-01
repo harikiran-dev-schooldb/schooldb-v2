@@ -5,7 +5,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import type { Role } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
-import { clerkErrorDetails, clerkErrorMessage } from "./clerk-error";
+import { clerkErrorLogSummary, clerkErrorMessage } from "./clerk-error";
 import {
   managedClerkPhoneIdentifier,
   type ManagedPhoneIdentifierMode,
@@ -519,7 +519,7 @@ export async function safelyProvisionStudentLogin(
     console.error("STUDENT LOGIN PROVISIONING ERROR", {
       studentId,
       schoolId,
-      ...clerkErrorDetails(error),
+      ...clerkErrorLogSummary(error),
     });
     return {
       status: "FAILED",
@@ -539,7 +539,7 @@ export async function safelyProvisionTeacherLogin(
     console.error("TEACHER LOGIN PROVISIONING ERROR", {
       teacherId,
       schoolId,
-      ...clerkErrorDetails(error),
+      ...clerkErrorLogSummary(error),
     });
     return {
       status: "FAILED",

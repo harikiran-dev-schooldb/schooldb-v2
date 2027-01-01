@@ -7,7 +7,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 
 object ApiResponseCache {
-    private const val DIRECTORY_NAME = "schooldb_api_cache_v4"
+    private const val DIRECTORY_NAME = "schooldb_api_cache_v5"
     private const val MAX_CACHE_BYTES = 12L * 1024 * 1024
     private const val MAX_CACHE_ENTRIES = 96
     private lateinit var directory: File
@@ -15,6 +15,7 @@ object ApiResponseCache {
     fun initialize(applicationContext: Context) {
         File(applicationContext.applicationContext.cacheDir, "schooldb_api_cache_v2").deleteRecursively()
         File(applicationContext.applicationContext.cacheDir, "schooldb_api_cache_v3").deleteRecursively()
+        File(applicationContext.applicationContext.cacheDir, "schooldb_api_cache_v4").deleteRecursively()
         directory = File(applicationContext.applicationContext.cacheDir, DIRECTORY_NAME)
         directory.mkdirs()
     }
@@ -114,7 +115,9 @@ internal fun containsContactValue(value: Any?): Boolean = when (value) {
         val normalized = key.lowercase().filter { it.isLetterOrDigit() }
         val contactKey = normalized.endsWith("phone") || normalized.endsWith("phonenumber") ||
             normalized.endsWith("mobile") || normalized.endsWith("mobilenumber") ||
-            normalized in setOf("emergencycontact", "guardiancontact", "parentcontact", "contactnumber")
+            normalized.endsWith("email") || normalized.endsWith("emailaddress") ||
+            normalized.endsWith("address") || normalized.startsWith("addressline") ||
+            normalized in setOf("replyto", "city", "district", "pincode", "country", "postalcode", "emergencycontact", "guardiancontact", "parentcontact", "contactnumber")
         val child = value.opt(key)
         (contactKey && child != null && child != JSONObject.NULL && child.toString().isNotBlank()) ||
             containsContactValue(child)

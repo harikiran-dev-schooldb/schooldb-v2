@@ -53,7 +53,7 @@ export async function GET() {
       }),
       prisma.communicationSenderIdentity.findMany({
         where: { OR: [{ schoolId: actor.schoolId }, { schoolId: null }] },
-        orderBy: [{ isDefault: "desc" }, { email: "asc" }],
+        orderBy: [{ isDefault: "desc" }, { displayName: "asc" }, { id: "asc" }],
       }),
       prisma.emailIntegration.findMany({
         where: { OR: [{ schoolId: actor.schoolId }, { schoolId: null }] },
@@ -95,31 +95,19 @@ export async function POST(request: Request) {
     const input = senderSchema.parse(await request.json());
     const identityCheck = validateGoogleWorkspaceSenderIdentity(input.email);
 
-    const saved = await prisma.communicationSenderIdentity.upsert({
-      where: {
-        schoolId_email: {
-          schoolId: actor.schoolId,
-          email: input.email.toLowerCase(),
-        },
-      },
-      create: {
+    const saved = await prisma.$transaction(async tx => {
+      const existing = await tx.communicationSenderIdentity.findFirst({ where: { schoolId: actor.schoolId, email: input.email.toLowerCase() }, select: { id: true } });
+      const values = {
+        displayName: input.displayName, replyTo: input.replyTo ?? null,
+        identityKind: identityCheck.identityKind, purpose: input.purpose ?? null, isDefault: input.isDefault,
+      };
+      return existing ? tx.communicationSenderIdentity.update({ where: { id: existing.id }, data: values }) : tx.communicationSenderIdentity.create({ data: {
         schoolId: actor.schoolId,
         email: input.email.toLowerCase(),
-        displayName: input.displayName,
-        replyTo: input.replyTo ?? null,
-        identityKind: identityCheck.identityKind,
-        purpose: input.purpose ?? null,
+        ...values,
         verified: false,
-        isDefault: input.isDefault,
-      },
-      update: {
-        displayName: input.displayName,
-        replyTo: input.replyTo ?? null,
-        identityKind: identityCheck.identityKind,
-        purpose: input.purpose ?? null,
-        isDefault: input.isDefault,
-      },
-    });
+      } });
+    }, { isolationLevel: "Serializable" });
 
     return ApiResponse.success({ sender: saved, identityCheck }, "Sender identity saved.");
   });

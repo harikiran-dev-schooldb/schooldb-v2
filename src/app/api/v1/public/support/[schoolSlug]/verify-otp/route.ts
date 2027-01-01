@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
+import { registeredPhoneSql } from "@/features/privacy/server-contact-sql";
 import {
   normalizeIndianMobile,
   otpHash,
@@ -96,10 +97,10 @@ export async function POST(request: Request, { params }: Context) {
         WHERE s."schoolId" = ${school.id}
           AND s.status = 'ACTIVE'
           AND (
-            RIGHT(regexp_replace(COALESCE(s.phone, ''), '[^0-9]', '', 'g'), 10) = ${phone}
-            OR RIGHT(regexp_replace(COALESCE(s."fatherPhone", ''), '[^0-9]', '', 'g'), 10) = ${phone}
-            OR RIGHT(regexp_replace(COALESCE(s."motherPhone", ''), '[^0-9]', '', 'g'), 10) = ${phone}
-            OR RIGHT(regexp_replace(COALESCE(s."guardianPhone", ''), '[^0-9]', '', 'g'), 10) = ${phone}
+            ${registeredPhoneSql(Prisma.sql`s.phone`, "Student", "phone", phone)}
+            OR ${registeredPhoneSql(Prisma.sql`s."fatherPhone"`, "Student", "fatherPhone", phone)}
+            OR ${registeredPhoneSql(Prisma.sql`s."motherPhone"`, "Student", "motherPhone", phone)}
+            OR ${registeredPhoneSql(Prisma.sql`s."guardianPhone"`, "Student", "guardianPhone", phone)}
           )
         LIMIT 1
       `);

@@ -91,7 +91,7 @@ export const schoolOnboardingService = {
         );
       }
 
-      const existingEmailUser = await tx.user.findUnique({
+      const existingEmailUser = await tx.user.findFirst({
         where: { email },
         select: { clerkUserId: true },
       });

@@ -2,6 +2,8 @@ import { requireCurrentTeacher, requireRole } from "@/lib/auth";
 import { apiHandler } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhones } from "@/features/contact-access/preview";
 
 export async function GET() {
   return apiHandler(async () => {
@@ -35,6 +37,7 @@ export async function GET() {
     );
     const subjectIds = new Set(allocations.map((item) => item.subjectId));
 
+    const profile = await contactPrivacyEnforced(membership.schoolId) ? redactContactPhones(teacher) : teacher;
     return ApiResponse.success({
       schoolName: membership.school.name,
       teacher: {
@@ -44,19 +47,19 @@ export async function GET() {
         gender: teacher.gender,
         dob: teacher.dob,
         joiningDate: teacher.joiningDate,
-        phone: teacher.phone,
-        alternatePhone: teacher.alternatePhone,
-        email: teacher.email,
+        phone: profile.phone,
+        alternatePhone: profile.alternatePhone,
+        email: profile.email,
         qualification: teacher.qualification,
         designation: teacher.designation,
         experience: teacher.experience,
         bloodGroup: teacher.bloodGroup,
         imageUrl: teacher.imageUrl,
-        address: teacher.address,
-        city: teacher.city,
-        district: teacher.district,
-        state: teacher.state,
-        pincode: teacher.pincode,
+        address: profile.address,
+        city: profile.city,
+        district: profile.district,
+        state: profile.state,
+        pincode: profile.pincode,
       },
       summary: {
         classCount: classKeys.size,

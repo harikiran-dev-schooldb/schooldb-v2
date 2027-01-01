@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { contactPrivacyBoundaryActive, redactContactPhones } from "../src/features/contact-access/preview.ts";
+import { contactPrivacyBoundaryActive, redactContactPhones, redactContactPhonesDeep } from "../src/features/contact-access/preview.ts";
 import { readFileSync } from "node:fs";
 const source = (path: string) => readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("contact masking never changes original phone values",()=>{
   const input={id:"s",phone:"1234567890",fatherPhone:"0987654321",motherPhone:"1122334455",guardianPhone:"3344556677",alternatePhone:"9988776655",name:"Student"};
   assert.deepEqual(redactContactPhones(input),{id:"s",phone:null,fatherPhone:null,motherPhone:null,guardianPhone:null,alternatePhone:null,name:"Student"});
   assert.equal(input.phone,"1234567890");
+});
+test("enforced contact projection masks email and postal/module fields without mutating sources or workflow state", () => {
+  const birthday = new Date("2012-01-01");
+  const source = { state: "OPEN", student: { id: "student", phone: "private", email: "private@example.invalid", address: "private", city: "private", state: "private", fatherEmail: "private@example.invalid", dob: birthday }, transport: { driverPhone: "private", attendantPhone: "private" } };
+  const safe = redactContactPhonesDeep(source);
+  assert.equal(safe.state, "OPEN"); assert.equal(safe.student.state, null); assert.equal(safe.student.email, null);
+  assert.equal(safe.student.address, null); assert.equal(safe.student.city, null); assert.equal(safe.student.fatherEmail, null);
+  assert.equal(safe.transport.driverPhone, null); assert.equal(safe.student.dob, birthday);
+  assert.equal(source.student.email, "private@example.invalid");
 });
 test("preview is explicitly disabled in production",()=>assert.match(source("src/features/contact-access/preview.ts"),/process.env.NODE_ENV !== "production"/));
 test("Android refuses contact cache and offline queue and clears v3",()=>{

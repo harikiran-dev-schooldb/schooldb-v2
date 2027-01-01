@@ -46,3 +46,12 @@ export function clerkErrorDetails(error: unknown) {
 export function clerkErrorMessage(error: unknown) {
   return clerkErrorDetails(error).message ?? null;
 }
+
+/** Provider errors may echo identifiers in messages/meta. Logs keep only codes. */
+export function clerkErrorLogSummary(error: unknown) {
+  const detail = clerkErrorDetails(error);
+  return {
+    code: detail.code && /^[a-z0-9_.-]{1,80}$/i.test(detail.code) ? detail.code : "provider_error",
+    status: typeof detail.status === "number" && detail.status >= 100 && detail.status <= 599 ? detail.status : undefined,
+  };
+}

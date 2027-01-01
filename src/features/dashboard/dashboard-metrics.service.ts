@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { contactValuePresentSql } from "@/features/privacy/server-contact-sql";
 
 import {
   buildTopAndLowestClasses,
@@ -289,17 +290,17 @@ export async function getDashboardComplianceSummary({
               OR NULLIF(btrim(COALESCE(s."guardianName", '')), '') IS NOT NULL
             )
             AND (
-              NULLIF(btrim(COALESCE(s."fatherPhone", '')), '') IS NOT NULL
-              OR NULLIF(btrim(COALESCE(s."motherPhone", '')), '') IS NOT NULL
-              OR NULLIF(btrim(COALESCE(s."guardianPhone", '')), '') IS NOT NULL
-              OR NULLIF(btrim(COALESCE(s."fatherEmail", '')), '') IS NOT NULL
-              OR NULLIF(btrim(COALESCE(s."motherEmail", '')), '') IS NOT NULL
-              OR NULLIF(btrim(COALESCE(s.email, '')), '') IS NOT NULL
+              ${contactValuePresentSql(Prisma.sql`s."fatherPhone"`, "Student", "fatherPhone")}
+              OR ${contactValuePresentSql(Prisma.sql`s."motherPhone"`, "Student", "motherPhone")}
+              OR ${contactValuePresentSql(Prisma.sql`s."guardianPhone"`, "Student", "guardianPhone")}
+              OR ${contactValuePresentSql(Prisma.sql`s."fatherEmail"`, "Student", "fatherEmail")}
+              OR ${contactValuePresentSql(Prisma.sql`s."motherEmail"`, "Student", "motherEmail")}
+              OR ${contactValuePresentSql(Prisma.sql`s.email`, "Student", "email")}
             )
-            AND NULLIF(btrim(COALESCE(s.address, '')), '') IS NOT NULL
-            AND NULLIF(btrim(COALESCE(s.city, '')), '') IS NOT NULL
-            AND NULLIF(btrim(COALESCE(s.state, '')), '') IS NOT NULL
-            AND NULLIF(btrim(COALESCE(s.pincode, '')), '') IS NOT NULL
+            AND ${contactValuePresentSql(Prisma.sql`s.address`, "Student", "address")}
+            AND ${contactValuePresentSql(Prisma.sql`s.city`, "Student", "city")}
+            AND ${contactValuePresentSql(Prisma.sql`s.state`, "Student", "state")}
+            AND ${contactValuePresentSql(Prisma.sql`s.pincode`, "Student", "pincode")}
             AND s."joinedDate" IS NOT NULL
             AND NULLIF(btrim(COALESCE(s.nationality, '')), '') IS NOT NULL
         )::int AS udise_core_ready,

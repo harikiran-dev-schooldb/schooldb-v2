@@ -1049,7 +1049,7 @@ model VisitorLog {
   id              String    @id @default(cuid())
   schoolId        String
   visitorName     String    @db.VarChar(160)
-  phone           String    @db.VarChar(24)
+  phone           String @db.Text
   purpose         String    @db.VarChar(300)
   personToMeet    String?   @db.VarChar(160)
   idProofType     String?   @db.VarChar(60)
@@ -1082,10 +1082,10 @@ model StudentHealthRecord {
   medicalConditions  String?  @db.VarChar(1000)
   medications        String?  @db.VarChar(1000)
   accessibilityNeeds String?  @db.VarChar(1000)
-  emergencyContact   String?  @db.VarChar(160)
-  emergencyPhone     String?  @db.VarChar(24)
+  emergencyContact   String? @db.Text
+  emergencyPhone     String? @db.Text
   physicianName      String?  @db.VarChar(160)
-  physicianPhone     String?  @db.VarChar(24)
+  physicianPhone     String? @db.Text
   insuranceDetails   String?  @db.VarChar(500)
   consentNotes       String?  @db.VarChar(1000)
   updatedBy          String
@@ -1169,7 +1169,7 @@ model PickupAuthorization {
   studentId      String
   authorizedName String    @db.VarChar(160)
   relationship   String    @db.VarChar(80)
-  phone          String    @db.VarChar(24)
+  phone          String @db.Text
   photoUrl       String?
   validFrom      DateTime  @db.Date
   validUntil     DateTime? @db.Date
@@ -4750,9 +4750,9 @@ model CommunicationProviderConfig {
 model CommunicationSenderIdentity {
   id           String   @id @default(cuid())
   schoolId     String?
-  email        String   @db.VarChar(254)
+  email        String @db.Text
   displayName  String   @db.VarChar(120)
-  replyTo      String?  @db.VarChar(254)
+  replyTo      String? @db.Text
   identityKind String   @default("ALIAS") @db.VarChar(32)
   purpose      String?  @db.VarChar(160)
   verified     Boolean  @default(false)
@@ -4827,7 +4827,7 @@ model CommunicationMessage {
   bodyText           String?                    @db.Text
   channels           String[]                   @default([])
   fallbackChannels   String[]                   @default([])
-  senderEmail        String?                    @db.VarChar(254)
+  senderEmail        String? @db.Text
   audienceSummary    String?                    @db.VarChar(240)
   audienceFilter     Json?
   privacyModeAtQueue String                     @default("STANDARD") @db.VarChar(32)
@@ -5030,7 +5030,7 @@ model EmailIntegration {
   schoolId        String?
   provider        CommunicationProviderType
   integrationType CommunicationEmailIntegrationType
-  mailboxEmail    String                            @db.VarChar(254)
+  mailboxEmail    String @db.Text
   displayName     String                            @db.VarChar(120)
   oauthSecretRef  String?                           @db.VarChar(120)
   scopes          String[]                          @default([])
@@ -5070,4 +5070,14 @@ model EmailThread {
   @@unique([provider, externalThreadId])
   @@index([schoolId, status, updatedAt(sort: Desc)])
   @@index([schoolId, supportTicketId])
+}
+
+model ServerContactEncryptionState {
+  id String @id @default("contacts")
+  phase String
+  activeKeyId String
+  lookupKeyCommitment String
+  verifiedAt DateTime?
+  verificationReport Json?
+  updatedAt DateTime @updatedAt
 }

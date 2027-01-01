@@ -9,7 +9,7 @@ export async function schoolContactInventory(schoolId: string) {
     const result: ContactInventoryRow[] = [];
     for (const entry of CONTACT_INVENTORY) {
       const table = Prisma.raw('"' + entry.table + '"');
-      const present = Prisma.join(entry.fields.map(field => Prisma.sql`t.${Prisma.raw('"' + field + '"')} IS NOT NULL`), " OR ");
+      const present = Prisma.join(entry.fields.map(field => Prisma.sql`(t.${Prisma.raw('"' + field + '"')} IS NOT NULL AND t.${Prisma.raw('"' + field + '"')} NOT LIKE 'sdbc1:%')`), " OR ");
       const tenant = entry.table === "User"
         ? Prisma.sql`EXISTS (SELECT 1 FROM "Membership" m WHERE m."userId" = t."id" AND m."schoolId" = ${schoolId})`
         : Prisma.sql`t."schoolId" = ${schoolId}`;

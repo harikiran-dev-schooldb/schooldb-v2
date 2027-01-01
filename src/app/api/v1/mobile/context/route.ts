@@ -5,6 +5,7 @@ import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
 import { canUnlockAttendance } from "@/features/attendance/policy";
 import { publicSchoolLogoUrl } from "@/lib/school-branding";
+import { serverContactHealth } from "@/features/privacy/server-contact-health";
 import {
   hasModuleAccess,
   isModuleEnabledForSchool,
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
       schoolSlug: membership.school.slug,
       role: membership.role,
       designation: membership.designation,
+      contactStorage: await serverContactHealth(),
       phone: membership.user.phone,
       email: membership.user.email,
       imageUrl: membership.user.imageUrl,

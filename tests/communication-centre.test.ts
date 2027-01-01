@@ -66,6 +66,10 @@ test("RBAC enforces all 10 communication permissions server-side", () => {
 });
 
 test("privacy modes always override automation rules and fallback channels", () => {
+  for (const channel of ["WHATSAPP", "SMS"] as const) {
+    assert.equal(isChannelAllowedByPrivacy({ privacyMode: "STANDARD", channel, contactPrivacyEnforced: true, containsSensitiveStudentData: false }).allowed, false);
+  }
+  assert.deepEqual(resolveAllowedChannelsWithFallback({ privacyMode: "STANDARD", preferredChannels: ["WHATSAPP"], fallbackChannels: ["SMS", "IN_APP"], smsEnabled: true, contactPrivacyEnforced: true }).allowed, ["IN_APP"]);
   assert.equal(
     isChannelAllowedByPrivacy({ privacyMode: "SCHOOL_ENCRYPTED", channel: "WHATSAPP" }).allowed,
     false,

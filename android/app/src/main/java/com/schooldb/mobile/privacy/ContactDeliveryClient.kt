@@ -15,7 +15,8 @@ internal suspend fun requestContactReveal(api: AuthenticatedApiClient, studentId
     val request = try {
         api.post("api/v1/contact-delivery", JSONObject().put("action", "request").put("input", input))
     } catch (error: ApiException) {
-        // Only the explicit no-encrypted-record response permits the legacy endpoint.
+        // Only an explicit absent school-held Vault record permits the authorized
+        // server reveal. Its stored contact can itself be server-encrypted.
         // Other authorization, network and validation errors never trigger a fallback.
         if (error.statusCode != 404) throw error
         val started = android.os.SystemClock.elapsedRealtime()

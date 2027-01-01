@@ -144,6 +144,7 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Contact privacy centre", style = MaterialTheme.typography.titleMedium)
             Text("School-scoped access · Live only", style = MaterialTheme.typography.bodySmall)
+            Text("Server-managed contacts use your authorised account access. School-held Vault contacts use approved-browser delivery. Storage encryption is active only after a verified deployment and migration.", style = MaterialTheme.typography.bodySmall)
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             if (!compact) OutlinedButton(onClick = { revision++ }) { Text("Refresh") }
             if (principal) {
@@ -152,6 +153,10 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
                     val uri = Uri.parse(BuildConfig.API_BASE_URL).buildUpon().appendPath(school).appendPath("privacy-security").build()
                     context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                 }) { Text("Open Contact Vault in web") }
+                OutlinedButton(onClick = {
+                    val uri = Uri.parse(BuildConfig.API_BASE_URL).buildUpon().appendPath(school).appendPath("privacy-security").appendPath("contacts").build()
+                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                }) { Text("Encrypted school contacts in web") }
                 val pending = requests.filter { it.optString("status") == "PENDING" }
                 Text("${pending.size} pending · ${grants.count { it.optString("state") == "ACTIVE" }} active grants")
                 pending.forEach { request ->
