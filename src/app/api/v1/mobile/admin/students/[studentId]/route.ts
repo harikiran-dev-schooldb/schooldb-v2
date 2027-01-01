@@ -1,4 +1,5 @@
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
+import { canApproveContactAccess, isContactRequester } from "@/features/contact-access/policy";
 import { redactContactPhones } from "@/features/contact-access/preview";
 import { hasPermission, PERMISSIONS } from "@/lib/access-control";
 import { apiHandler } from "@/lib/api";
@@ -158,9 +159,10 @@ export async function GET(
     const payable = installments.reduce((sum, item) => sum + Number(item.payableAmount), 0);
     const paid = installments.reduce((sum, item) => sum + Number(item.paidAmount), 0);
 
-    const preview = await contactPrivacyEnforced(membership.schoolId);
+    const preview = await studentContactReadRestricted(membership);
     return ApiResponse.success({
       contactPrivacyPreview: preview,
+      contactAccessAvailable: canApproveContactAccess(membership) || isContactRequester(membership),
       student: {
         ...(preview ? redactContactPhones(student) : student),
         enrollments: undefined,

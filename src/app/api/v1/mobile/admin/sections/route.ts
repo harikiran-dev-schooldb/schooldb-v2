@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
 import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 
 const PAGE_SIZE = 20;
 const VALID_SECTIONS = new Set([
@@ -123,7 +123,7 @@ export async function GET(request: Request) {
     const text = query ? { contains: query, mode: "insensitive" as const } : undefined;
     const skip = (page - 1) * PAGE_SIZE;
     const schoolId = membership.schoolId;
-    const privacyEnforced = section === "students" && await contactPrivacyEnforced(schoolId);
+    const privacyEnforced = section === "students" && await studentContactReadRestricted(membership);
     const status = searchParams.get("status") ?? "ALL";
     const years = YEAR_SECTIONS.has(section) ? await prisma.academicYear.findMany({
       where: { schoolId }, select: { id: true, name: true, active: true },

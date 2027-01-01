@@ -38,6 +38,7 @@ import { StudentOverallReport } from "./StudentOverallReport";
 import { useSchool } from "@/contexts/school-context";
 import { isMemberSchoolPathAllowed } from "@/lib/navigation-access";
 import { hasTeacherAccess } from "@/lib/teacher-access";
+import { canApproveContactAccess, isContactRequester } from "@/features/contact-access/policy";
 
 type Enrollment = {
   id: string;
@@ -267,7 +268,7 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
         <Link href={`/${school.slug}/students`}><ArrowLeft className="size-3.5 text-primary" /> Student directory</Link>
       </Button>
       <StudentProfileHeader student={student} actions={headerActions} />
-      {student.contactPrivacyPreview && <ProtectedStudentContacts studentId={studentId} />}
+      {(student.contactPrivacyPreview || canApproveContactAccess(membership) || isContactRequester(membership)) && <ProtectedStudentContacts studentId={studentId} />}
       <Tabs key={visibleTabs.map(tab => tab.value).join(":")} defaultValue={selectedTab} className="w-full">
         <div className="sticky top-0 z-10 -mx-1 bg-background/92 px-1 py-1.5 backdrop-blur-md">
           <div className="overflow-x-auto pb-0.5">

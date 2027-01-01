@@ -1,5 +1,5 @@
 import { sortRoster } from "@/lib/roster-order";
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 import { AttendanceSessionType, WeekDay } from "@/generated/prisma/client";
 import { requireCurrentTeacher, requireRole } from "@/lib/auth";
 import { apiHandler } from "@/lib/api";
@@ -279,7 +279,7 @@ export async function GET() {
       candidate.day !== null && timetable.some((entry) => entry.day === candidate.day),
     );
 
-    const privacyEnforced = await contactPrivacyEnforced(membership.schoolId);
+    const privacyEnforced = await studentContactReadRestricted(membership);
     const studentGroups = combinedScopes.map((allocation) => ({
       academicYearId: academicYear.id,
       classId: allocation.classId,
@@ -306,6 +306,7 @@ export async function GET() {
           status: enrollment.student.status,
           mobileNumber: privacyEnforced ? null : enrollment.student.phone,
           contactPrivacyPreview: privacyEnforced,
+          contactAccessAvailable: true,
           dateOfBirth: enrollment.student.dob.toISOString().slice(0, 10),
           parentName:
             enrollment.student.fatherName?.trim() ||

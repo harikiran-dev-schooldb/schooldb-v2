@@ -456,7 +456,7 @@ private fun StudentDetailSheet(
                     WorkspaceInsetDivider(startIndent = 0.dp)
                     StudentDetailRow("Date of birth", student.dateOfBirth?.let(::formatBirthDate) ?: "Not available")
                     WorkspaceInsetDivider(startIndent = 0.dp)
-                    if (student.contactPrivacyPreview) {
+                    if (student.contactPrivacyPreview || student.contactAccessAvailable) {
                         Box(Modifier.padding(vertical = 8.dp)) {
                             ProtectedContactPanel(student.studentId, compact = true)
                         }

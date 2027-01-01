@@ -289,7 +289,7 @@ export async function revealLegacyContact(value: unknown) {
     return { ok: true as const, field: input.field, phone, hideAfterSeconds };
   }, { isolationLevel: "Serializable" });
   await maybeQueueContactAlert(context.schoolId, context.membershipId, result.ok ? "REVEALED" : "DENIED");
-  if (!result.ok) throw new ApiError(result.status, result.status === 429 ? "Too many contact access attempts." : "Contact unavailable or access denied.");
+  if (!result.ok) throw new ApiError(result.status, result.status === 429 ? "Too many contact access attempts." : result.status === 404 ? "No number has been saved for this contact field. Ask the school office to add it." : "Contact unavailable or access denied.");
   return result;
 }
 

@@ -1,6 +1,13 @@
 import { prisma } from "@/lib/prisma";
 
 import { contactAccessPreviewEnabled, contactPrivacyBoundaryActive } from "./preview";
+import { isContactRequester, type Actor } from "./policy";
+
+// Ordinary responses never carry staff contacts, even while a scoped grant is
+// active. The separately audited, short-lived reveal is the only staff read path.
+export async function studentContactReadRestricted(actor: Actor) {
+  return !actor.isActive || isContactRequester(actor) || await contactPrivacyEnforced(actor.schoolId);
+}
 
 /**
  * Authoritative school boundary for every legacy contact path. This intentionally

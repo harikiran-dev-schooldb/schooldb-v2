@@ -26,6 +26,7 @@ import { refreshTable } from "@/lib/table-event";
 import { ManagedProfileImageUploader } from "@/features/settings/ManagedProfileImageUploader";
 import { canManageRosterProfileImages } from "@/features/settings/profile-image-policy";
 import { useSchool } from "@/contexts/school-context";
+import { isContactRequester } from "@/features/contact-access/policy";
 
 import {
   createStudentSchema,
@@ -230,7 +231,9 @@ function FormSection({
 }
 
 export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Props) {
-  const { role } = useSchool();
+  const { role, membership } = useSchool();
+  const contactsReadOnly = mode === "edit" && isContactRequester(membership);
+  const contactNames = new Set(["phone", "alternatePhone", "email", "address", "city", "district", "state", "pincode", "country", "fatherPhone", "fatherEmail", "motherPhone", "motherEmail", "guardianPhone", "doctorPhone"]);
   const canManageProfileImages = canManageRosterProfileImages(role);
   const [loading, setLoading] = useState(false);
   const [loadingStudent, setLoadingStudent] = useState(
@@ -263,6 +266,7 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
           <DateInput value={joinedDate ?? ""} className="h-11 bg-background" {...form.register("joinedDate")} />
         ) : <Input
           type={field.type ?? "text"}
+          readOnly={contactsReadOnly && contactNames.has(field.name)}
           min={field.type === "number" ? 0 : undefined}
           step={field.type === "number" ? "0.01" : undefined}
           placeholder={field.placeholder}
@@ -472,10 +476,11 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
         title="Contact & address"
         description="Student communication details and permanent address."
       >
+        {contactsReadOnly && <p className="text-sm text-muted-foreground">Use the protected contact controls to request access or a correction. Existing contact details are preserved when saving this profile.</p>}
         <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">
           {renderFields(contactFields.slice(0, 3))}
           <FormField label="Address" error={errorFor("address")} className="md:col-span-2">
-            <Textarea placeholder="Full residential address" {...form.register("address")} />
+            <Textarea readOnly={contactsReadOnly} placeholder="Full residential address" {...form.register("address")} />
           </FormField>
           {renderFields(contactFields.slice(3))}
         </div>
@@ -498,7 +503,7 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
             render={({ field }) => (
               <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 md:col-span-2">
                 <div><p className="text-sm font-semibold text-emerald-950">WhatsApp alerts approved</p><p className="mt-1 text-xs text-emerald-800/80">The family has agreed to receive attendance, homework, fee and result alerts on the registered number.</p></div>
-                <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Family approved WhatsApp alerts" />
+                <Switch disabled={contactsReadOnly} checked={field.value} onCheckedChange={field.onChange} aria-label="Family approved WhatsApp alerts" />
               </div>
             )}
           />

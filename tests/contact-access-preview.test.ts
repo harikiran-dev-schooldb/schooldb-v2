@@ -37,9 +37,9 @@ test("staff directory paging is bounded and tenant scoped",()=>{
 
 test("unmediated bulk student contact exports are blocked by the school privacy boundary before querying", () => {
   for (const [path, guard, query] of [
-    ["src/app/api/v1/reports/[schoolSlug]/students/route.ts", "contactPrivacyEnforced(tenant.schoolId)", "prisma.student.findMany"],
+    ["src/app/api/v1/reports/[schoolSlug]/students/route.ts", "studentContactReadRestricted(tenant)", "prisma.student.findMany"],
     ["src/features/students/services/student-comprehensive-report.service.ts", "contactPrivacyEnforced(schoolId)", "prisma.student.findFirst"],
-    ["src/app/api/v1/system/export/route.ts", "contactPrivacyEnforced(schoolId)", "prisma.student.findMany"],
+    ["src/app/api/v1/system/export/route.ts", "studentContactReadRestricted(membership)", "prisma.student.findMany"],
   ]) {
     const code = source(path);
     assert.ok(code.includes(guard), path);

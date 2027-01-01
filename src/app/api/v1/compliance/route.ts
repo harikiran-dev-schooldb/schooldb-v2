@@ -7,6 +7,7 @@ import {
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 
 const noticeSchema = z.object({
   enrollmentId: z.string().cuid(),
@@ -19,7 +20,7 @@ const noticeSchema = z.object({
 export async function GET() {
   return apiHandler(async () => {
     const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
-    return ApiResponse.success(await getComplianceOverview(actor.schoolId));
+    return ApiResponse.success(await getComplianceOverview(actor.schoolId, await studentContactReadRestricted(actor)));
   });
 }
 

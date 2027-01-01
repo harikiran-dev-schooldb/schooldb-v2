@@ -7,6 +7,8 @@ import { recordAuditLog } from "@/lib/audit";
 import { requireRole } from "@/lib/auth";
 import { safeReportFilename } from "@/lib/reports/excel";
 import { ApiResponse } from "@/lib/response";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
+import { ApiError } from "@/lib/errors";
 
 export const runtime = "nodejs";
 
@@ -16,6 +18,7 @@ export async function GET(
 ) {
   return apiHandler(async () => {
     const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
+    if (await studentContactReadRestricted(tenant)) throw new ApiError(403, "Complete contact-bearing reports are unavailable for this account. Use scoped contact reveals.");
     const { id } = await params;
     const report = await getStudentComprehensiveReport(id, tenant.schoolId);
 

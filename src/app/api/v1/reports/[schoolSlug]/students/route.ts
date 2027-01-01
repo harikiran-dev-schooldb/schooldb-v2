@@ -1,5 +1,5 @@
 import { sortRoster } from "@/lib/roster-order";
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 import { ApiResponse } from "@/lib/response";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { schoolSlug } = await params;
   const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
   // This bulk export contains unmediated student contact information.
-  if (await contactPrivacyEnforced(tenant.schoolId)) return ApiResponse.error("Student master export is unavailable while contact privacy is enforced.", 403);
+  if (await studentContactReadRestricted(tenant)) return ApiResponse.error("Student master export is unavailable while contact privacy is enforced.", 403);
   const q = request.nextUrl.searchParams;
   const search = q.get("search")?.trim() || undefined;
   const syllabusId = q.get("syllabusId") || undefined;

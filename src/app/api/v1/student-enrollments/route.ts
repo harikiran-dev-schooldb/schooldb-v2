@@ -1,4 +1,4 @@
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       sectionId,
     });
 
-    return ApiResponse.success(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(result) : result);
+    return ApiResponse.success(await studentContactReadRestricted(tenant) ? redactContactPhonesDeep(result) : result);
   });
 }
 
@@ -70,6 +70,6 @@ export async function POST(request: Request) {
       },
     });
 
-    return ApiResponse.success(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(enrollment) : enrollment);
+    return ApiResponse.success(await studentContactReadRestricted(tenant) ? redactContactPhonesDeep(enrollment) : enrollment);
   });
 }

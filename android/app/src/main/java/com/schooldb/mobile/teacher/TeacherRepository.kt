@@ -102,6 +102,7 @@ class TeacherRepository(
                                 status = item.optString("status", "ACTIVE"),
                                 mobileNumber = if (item.optBoolean("contactPrivacyPreview")) null else item.optNullableString("mobileNumber"),
                                 contactPrivacyPreview = item.optBoolean("contactPrivacyPreview"),
+                                contactAccessAvailable = item.optBoolean("contactAccessAvailable"),
                                 dateOfBirth = item.optNullableString("dateOfBirth"),
                                 parentName = item.optNullableString("parentName"),
                             ),

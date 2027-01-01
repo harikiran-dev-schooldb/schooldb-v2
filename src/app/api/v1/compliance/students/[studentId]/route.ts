@@ -4,6 +4,8 @@ import { updateComplianceStudentProfile } from "@/features/compliance/service";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
+import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 
 const nullableText = (max: number) => z.string().trim().max(max).transform((value) => value || null).nullable().optional();
 const nullableEmail = z.string().trim().max(320).refine(
@@ -42,8 +44,13 @@ export async function PATCH(
       context.params,
       request.json().then((body) => profileSchema.parse(body)),
     ]);
+    const restricted = await studentContactReadRestricted(actor);
+    if (restricted) {
+      for (const key of ["fatherPhone", "motherPhone", "guardianPhone", "fatherEmail", "motherEmail", "email", "address", "city", "state", "pincode"] as const) delete profile[key];
+    }
+    const student = await updateComplianceStudentProfile({ actor, studentId, profile });
     return ApiResponse.success(
-      await updateComplianceStudentProfile({ actor, studentId, profile }),
+      restricted ? redactContactPhonesDeep(student) : student,
       "Student compliance record updated.",
     );
   });

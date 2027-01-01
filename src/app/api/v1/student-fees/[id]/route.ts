@@ -1,4 +1,4 @@
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { studentFeeService } from "@/features/student-fees/services/student-fee.service";
 import { apiHandler } from "@/lib/api";
@@ -35,6 +35,6 @@ export async function GET(
       );
     }
 
-    return ApiResponse.success(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(fee) : fee);
+    return ApiResponse.success(await studentContactReadRestricted(tenant) ? redactContactPhonesDeep(fee) : fee);
   });
 }

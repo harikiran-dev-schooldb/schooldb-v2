@@ -1,4 +1,4 @@
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import { apiHandler } from "@/lib/api";
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     ]);
     const body = await validateBody(req, feePaymentSchema);
     const { payment, replayed } = await createIdempotentFeePayment(tenant.schoolId, tenant.userId, body, req.headers.get("Idempotency-Key"));
-    const safePayment = await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(payment) : payment;
+    const safePayment = await studentContactReadRestricted(tenant) ? redactContactPhonesDeep(payment) : payment;
     if (replayed) return ApiResponse.success(safePayment, "Payment was already recorded.", 200);
     await studentActivityService.create({
       schoolId: tenant.schoolId,

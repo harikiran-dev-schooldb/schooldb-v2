@@ -41,12 +41,13 @@ export const studentService = {
   async list(
     schoolId: string,
     query: ListQuery & {
+      protectContacts?: boolean;
       teacherScope?: Array<{ classId: string; sectionId: string }>;
     },
   ) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
-    const privacyEnforced = await contactPrivacyEnforced(schoolId);
+    const privacyEnforced = query.protectContacts === true || await contactPrivacyEnforced(schoolId);
     if (query.sortBy && !(STUDENT_SORT_COLUMNS as readonly string[]).includes(query.sortBy)) throw new ApiError(400, "Unsupported student sort column.");
 
     const classScope = query.branchId
@@ -298,7 +299,7 @@ export const studentService = {
   /* Update                                                                 */
   /* ---------------------------------------------------------------------- */
 
-  async update(id: string, schoolId: string, input: StudentFormOutput, performedByUserId?: string) {
+  async update(id: string, schoolId: string, input: StudentFormOutput, performedByUserId?: string, preserveContacts = false) {
     await assertPlaintextContactsAllowed(schoolId, input);
     const student = await studentRepository.findById(id, schoolId);
 
@@ -326,14 +327,18 @@ export const studentService = {
 
     const { dob, joinedDate, whatsappOptIn, phone, alternatePhone, fatherPhone, motherPhone, guardianPhone, ...studentData } = input;
     // A preview-masked edit form must never erase existing contact values.
-    const contactUpdates = await contactPrivacyEnforced(schoolId) ? {} : { phone, alternatePhone, fatherPhone, motherPhone, guardianPhone };
+    const contactsReadOnly = preserveContacts || await contactPrivacyEnforced(schoolId);
+    const contactUpdates = contactsReadOnly ? {} : { phone, alternatePhone, fatherPhone, motherPhone, guardianPhone };
+    if (contactsReadOnly) {
+      for (const field of protectedContactFields) delete (studentData as Record<string, unknown>)[field];
+    }
 
     const updated = await studentRepository.update(id, schoolId, {
       ...studentData,
       ...contactUpdates,
-      whatsappOptIn,
+      whatsappOptIn: contactsReadOnly ? student.whatsappOptIn : whatsappOptIn,
       whatsappOptInAt:
-        whatsappOptIn
+        contactsReadOnly ? student.whatsappOptInAt : whatsappOptIn
           ? student.whatsappOptInAt ?? new Date()
           : null,
       username: studentUsername(input.admissionNo),

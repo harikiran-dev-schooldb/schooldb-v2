@@ -26,7 +26,7 @@ test("sensitive session fingerprints bind the Clerk session and school", () => {
 
 test("sensitive authorization requires an exact bound unexpired event", () => {
   const source = readFileSync(new URL("../src/lib/sensitive-session.ts", import.meta.url), "utf8");
-  assert.match(source, /sessionFingerprint: fingerprint, expiresAt: \{ gt: new Date\(\) \}/);
+  assert.match(source, /sessionFingerprint: fingerprint,\s*expiresAt: \{ gt: new Date\(\) \}/);
   assert.match(source, /id: actor\.userId, clerkUserId: identity\.userId/);
 });
 

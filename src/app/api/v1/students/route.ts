@@ -1,4 +1,4 @@
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
 import { redactContactPhones } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requirePermission, requireRole, requireTeacherFeatureAccess, teacherClassScope } from "@/lib/auth";
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     });
 
     return ApiResponse.success(
-      await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhones(student) : student,
+      await studentContactReadRestricted(tenant) ? redactContactPhones(student) : student,
       `Student created successfully. ${student.loginAccess.message}`,
       201,
     );
@@ -102,6 +102,7 @@ export async function GET(req: Request) {
     }
 
     const students = await studentService.list(tenant.schoolId, {
+      protectContacts: await studentContactReadRestricted(tenant),
       sortBy: searchParams.get("sortBy") || undefined,
       sortOrder: searchParams.get("sortOrder") === "desc" ? "desc" : "asc",
       page,

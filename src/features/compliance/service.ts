@@ -172,8 +172,8 @@ async function complianceScope(schoolId: string) {
   };
 }
 
-export async function getComplianceOverview(schoolId: string) {
-  const contactPrivacyPreview = await contactPrivacyEnforced(schoolId);
+export async function getComplianceOverview(schoolId: string, protectContacts = false) {
+  const contactPrivacyPreview = protectContacts || await contactPrivacyEnforced(schoolId);
   const scope = await complianceScope(schoolId);
   if (!scope.academicYear) {
     return {

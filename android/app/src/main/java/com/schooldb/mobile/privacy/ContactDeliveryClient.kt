@@ -20,7 +20,12 @@ internal suspend fun requestContactReveal(api: AuthenticatedApiClient, studentId
         // Other authorization, network and validation errors never trigger a fallback.
         if (error.statusCode != 404) throw error
         val started = android.os.SystemClock.elapsedRealtime()
-        val data = api.post("api/v1/contact-access", JSONObject().put("action", "reveal").put("input", JSONObject().put("studentId", studentId).put("field", field).put("reason", reason)))
+        val data = try {
+            api.post("api/v1/contact-access", JSONObject().put("action", "reveal").put("input", JSONObject().put("studentId", studentId).put("field", field).put("reason", reason)))
+        } catch (legacyError: ApiException) {
+            if (legacyError.statusCode == 404) throw MissingContactValueException(field)
+            throw legacyError
+        }
         val seconds = data.optInt("hideAfterSeconds", 0)
         val remaining = if (seconds in 1..30) seconds * 1000L - (android.os.SystemClock.elapsedRealtime() - started) else 0L
         if (remaining <= 0) throw ApiException("Contact reveal expired. Try again.")

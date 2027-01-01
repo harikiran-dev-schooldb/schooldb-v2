@@ -140,6 +140,7 @@ internal data class AdminStudent(
     val results: List<StudentResult>,
     val yearlyPerformance: AdminYearlyPerformance?,
     val contactPrivacyPreview: Boolean = false,
+    val contactAccessAvailable: Boolean = false,
     val canReadAttendance: Boolean = true,
     val canReadFees: Boolean = true,
     val canReadResults: Boolean = true,
@@ -201,6 +202,7 @@ internal class AdminStudentViewModel : ViewModel() {
                     AdminStudentState(
                         student = AdminStudent(
                             contactPrivacyPreview = data.optBoolean("contactPrivacyPreview"),
+                            contactAccessAvailable = data.optBoolean("contactAccessAvailable"),
                             canReadAttendance = capabilities?.optBoolean("attendance") ?: true,
                             canReadFees = capabilities?.optBoolean("fees") ?: true,
                             canReadResults = capabilities?.optBoolean("results") ?: true,
@@ -539,8 +541,8 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                 ))
             }
             AdminStudentTab.FAMILY -> {
-                if (student.contactPrivacyPreview) item { ProtectedContactPanel(studentId) }
-                if (student.parents.isEmpty()) item { EmptyStudentCard("No parent contact has been added.") }
+                if (student.contactPrivacyPreview || student.contactAccessAvailable) item { ProtectedContactPanel(studentId) }
+                if (student.parents.isEmpty()) item { EmptyStudentCard("No parent or guardian profile has been added.") }
                 items(student.parents) { parent ->
                     StudentInfoCard(parent.name, Lucide.Users, listOf(
                         "Relationship" to parent.relationship,

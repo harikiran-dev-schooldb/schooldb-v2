@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {randomBytes,randomUUID} from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import pg from 'pg';
@@ -64,6 +66,15 @@ try{
   await prisma.businessDocument.create({data:{number:id(),kind:'TEST',customer:'Synthetic',contactEmail:'billing@example.invalid',description:'Synthetic',subtotalPaise:0,taxPaise:0,totalPaise:0,dueAt:new Date()}});
   const original=await raw.student.findUnique({where:{id:students[0].id}});
   const originalProfile=await prisma.schoolAdministrationProfile.findUnique({where:{schoolId:school.id}});
+  if(process.env.SCHOOLDB_CONTACT_REHEARSAL_CHECK==='true') {
+    const directory=await fs.mkdtemp(path.join(os.tmpdir(),'schooldb-rehearsal-script-fixture-'));
+    try {
+      execFileSync(process.execPath,['--experimental-strip-types',path.join(root,'scripts/rehearse-server-contact-storage.mjs'),directory],{cwd:root,env:{...process.env,REHEARSAL_LOCAL_SOURCE_URL:target.toString(),REHEARSAL_LOCAL_DATABASE_URL:originalUrl.toString()},stdio:'pipe'});
+      const result=JSON.parse(await fs.readFile(path.join(directory,'result.json'),'utf8'));
+      assert.equal(result.exactPreservation,true);assert.equal(result.encryptedDumpRestore,true);assert.equal(result.freshProcessRecoveredKeys,true);
+      console.log('Owner rehearsal script passed with the disposable 2,000-student source, full-table preservation and fresh-process encrypted restore. Not production-derived evidence.');
+    } finally { await fs.rm(directory,{recursive:true,force:true}); }
+  }
   await migration.prepareServerContactMigration(raw);
   const {serverContactHealth}=await import('../src/features/privacy/server-contact-health.ts');
   assert.equal((await serverContactHealth()).writesPaused,true);
@@ -118,18 +129,46 @@ try{
   const access=await import('../src/features/contact-access/service.ts');
   globalThis.__contactFlowActor=staff;
   await assert.rejects(access.revealLegacyContact({studentId:students[0].id,field:'phone',reason:'ATTENDANCE'}));
+  await assert.rejects(access.revealLegacyContact({studentId:students[0].id,field:'alternatePhone',reason:'ATTENDANCE'}),error=>error.status===403&&!error.message.includes('No number has been saved'));
+  // Ordinary staff responses must not contain a usable phone, even in Standard mode.
+  const profileRoute=await import('../src/app/api/v1/students/[id]/profile/route.ts');
+  const studentRoute=await import('../src/app/api/v1/students/[id]/route.ts');
+  const routeProps={params:Promise.resolve({id:students[0].id})};
+  for(const route of [profileRoute,studentRoute]){
+    const response=await route.GET(new Request('http://localhost/api/v1/students/'+students[0].id),routeProps);
+    assert.equal(response.status,200);
+    const json=await response.json();assert.equal(json.data.phone,null);
+    assert.ok(!JSON.stringify(json).includes(students[0].phone));
+  }
+  const {studentService}=await import('../src/features/students/services/student.service.ts');
+  assert.equal((await studentService.list(school.id,{protectContacts:true,search:students[0].phone})).total,0);
   const accessRequest=await access.requestContactAccess({scope:'SCHOOL_WIDE',classIds:[],sectionIds:[],purpose:'Synthetic attendance follow-up'});
   globalThis.__contactFlowActor=principal;
   const grant=await access.approveContactAccess(accessRequest.id,{scope:'SCHOOL_WIDE',classIds:[],sectionIds:[],expiresAt:new Date(Date.now()+3600_000).toISOString()});
   assert.equal(await raw.vaultDevice.count(),0);
   globalThis.__contactFlowActor=staff;
+  const approvedProfile=await profileRoute.GET(new Request('http://localhost/api/v1/students/'+students[0].id),routeProps);
+  assert.equal((await approvedProfile.json()).data.phone,null); // Grant never puts a phone in ordinary JSON.
+  const adminStudentRoute=await import('../src/app/api/v1/mobile/admin/students/[studentId]/route.ts');
+  const nativeProfile=await adminStudentRoute.GET(new Request('http://localhost/api/v1/mobile/admin/students/'+students[0].id),{params:Promise.resolve({studentId:students[0].id})});
+  assert.equal(nativeProfile.status,200);const nativeJson=await nativeProfile.json();
+  assert.equal(nativeJson.data.student.phone,null);assert.ok(!JSON.stringify(nativeJson).includes(students[0].phone));
   const contactApi=await import('../src/app/api/v1/contact-access/route.ts');
   const reveal=await contactApi.POST(new Request('http://localhost/api/v1/contact-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reveal',input:{studentId:students[0].id,field:'phone',reason:'ATTENDANCE'}})}));
   assert.equal(reveal.status,200);assert.equal(reveal.headers.get('Cache-Control'),'private, no-store');
   const revealed=(await reveal.json()).data;assert.equal(revealed.phone,students[0].phone);assert.ok(revealed.hideAfterSeconds<=30);
+  const missing=await contactApi.POST(new Request('http://localhost/api/v1/contact-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reveal',input:{studentId:students[0].id,field:'alternatePhone',reason:'ATTENDANCE'}})}));
+  assert.equal(missing.status,404);assert.equal(missing.headers.get('Cache-Control'),'private, no-store');
+  assert.match((await missing.json()).message,/No number has been saved for this contact field/);
+  assert.ok(await raw.contactAccessEvent.findFirst({where:{schoolId:school.id,studentId:students[0].id,field:'alternatePhone',decisionCode:'DENIED_NO_CONTACT'}}));
   globalThis.__contactFlowActor=principal;await access.revokeContactAccess(grant.id);
   globalThis.__contactFlowActor=staff;await assert.rejects(access.revealLegacyContact({studentId:students[0].id,field:'phone',reason:'ATTENDANCE'}));
   globalThis.__contactFlowActor=principal;
+  const principalProfile=await profileRoute.GET(new Request('http://localhost/api/v1/students/'+students[0].id),routeProps);
+  assert.equal((await principalProfile.json()).data.phone,students[0].phone);
+  await studentService.update(students[0].id,school.id,{admissionNo:students[0].admissionNo,fullName:'Synthetic edited',gender:'MALE',dob:'2012-01-01',joinedDate:'',phone:null,alternatePhone:null,email:null,status:'ACTIVE',whatsappOptIn:false},undefined,true);
+  const preservedStudent=await prisma.student.findUnique({where:{id:students[0].id}});
+  assert.equal(preservedStudent.phone,students[0].phone);assert.equal(preservedStudent.email,students[0].email);
   const nested=await prisma.user.findUnique({where:{id:user.id},include:{memberships:true}});assert.equal(nested.memberships[0].loginEmail,'principal@example.invalid');
   await prisma.user.update({where:{id:user.id},data:{memberships:{update:{where:{id:principal.id},data:{loginEmail:'updated@example.invalid'}}}}});
   assert.equal((await prisma.membership.findUnique({where:{id:principal.id}})).loginEmail,'updated@example.invalid');

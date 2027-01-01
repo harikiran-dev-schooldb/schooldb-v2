@@ -1,5 +1,5 @@
-import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
-import { redactContactPhones } from "@/features/contact-access/preview";
+import { studentContactReadRestricted } from "@/features/contact-access/enforcement";
+import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { NextRequest } from "next/server";
 
 import { ApiResponse } from "@/lib/response";
@@ -10,6 +10,7 @@ import { createStudentSchema } from "@/features/students/schemas/student.schema"
 import { studentService } from "@/features/students/services/student.service";
 import { recordAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { isContactRequester } from "@/features/contact-access/policy";
 
 export async function PUT(
   req: NextRequest,
@@ -25,7 +26,7 @@ export async function PUT(
     const data = createStudentSchema.parse(body);
     const { id } = await params;
 
-    const student = await studentService.update(id, tenant.schoolId, data, tenant.userId);
+    const student = await studentService.update(id, tenant.schoolId, data, tenant.userId, isContactRequester(tenant));
     await recordAuditLog({
       actor: tenant,
       module: "STUDENTS",
@@ -35,7 +36,7 @@ export async function PUT(
       summary: `Updated student ${student.fullName || student.admissionNo} (${student.admissionNo}).`,
     });
     return ApiResponse.success(
-      await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhones(student) : student,
+      await studentContactReadRestricted(tenant) ? redactContactPhonesDeep(student) : student,
       `Student updated successfully. ${student.loginAccess.message}`,
     );
   });
@@ -59,7 +60,7 @@ export async function GET(
       select: { id: true },
     });
     return ApiResponse.success({
-      ...(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhones(student) : student),
+      ...(await studentContactReadRestricted(tenant) ? redactContactPhonesDeep(student) : student),
       hasEncryptedContacts: Boolean(encryptedContact),
     });
   });
