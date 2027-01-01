@@ -11,6 +11,7 @@
     "db:migrate:deploy": "node scripts/deploy-migrations.mjs",
     "db:migrate:local": "node scripts/migrate-local.mjs",
     "contacts:storage": "node --experimental-strip-types scripts/migrate-server-contacts.mjs",
+    "contacts:recovery": "node --experimental-strip-types scripts/verify-server-contact-recovery.mjs",
     "start": "next start",
     "check:conflicts": "node scripts/check-conflict-markers.mjs",
     "security:secrets": "node scripts/scan-secrets.mjs",

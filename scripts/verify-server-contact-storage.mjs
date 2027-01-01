@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import pg from 'pg';
 import {isDeepStrictEqual} from 'node:util';
 import {registerContactFlowFixtures} from './test-support/contact-flow-loader.mjs';
+import {verifySyntheticContactRecovery} from './test-support/server-contact-recovery-fixture.mjs';
 
 const originalUrl=new URL(process.env.DATABASE_URL||'postgresql://invalid');
 if(process.env.CI!=='true'||!['localhost','127.0.0.1'].includes(originalUrl.hostname))throw new Error('Server contact verification requires disposable localhost CI PostgreSQL.');
@@ -80,6 +81,7 @@ try{
   await migration.enforceServerContactStorage(raw,report.manifest,evidence);
   process.env.SCHOOLDB_SERVER_CONTACT_ENCRYPTION_ENABLED='true';process.env.SCHOOLDB_SERVER_CONTACT_ENCRYPTION_STRICT='true';
   assert.equal((await serverContactHealth()).active,true);
+  await verifySyntheticContactRecovery({admin,target,report,root});
   const loaded=await prisma.student.findUnique({where:{id:students[0].id}});
   if(!isDeepStrictEqual(loaded,original))console.log('Synthetic roundtrip mismatched field names:',Object.keys(original).filter(field=>!isDeepStrictEqual(loaded[field],original[field])).join(','));
   assert.deepEqual(loaded,original);

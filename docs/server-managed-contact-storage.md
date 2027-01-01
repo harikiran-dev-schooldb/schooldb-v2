@@ -1,5 +1,7 @@
 # Server-managed contact storage
 
+Latest production preflight: [2027-01-01 activation blockers and verification evidence](reviews/server-contact-production-preflight-2027-01-01.md). Production activation remains blocked; the isolated recovery branch is not an encrypted-data recovery certification.
+
 Implemented against `3951b9da` plus the local Vault hardening and this change. The default storage model is server-managed application encryption. Activation is deliberately separate from implementation: no production keys, deployment, data migration or enforcement were created by this task.
 
 ## Behavior and scope
@@ -69,6 +71,16 @@ Do not delete the migration state or flip flags as a rollback shortcut. Retain t
 Predeploy all required decryption keys, retain the independent lookup key, and use a new active encryption-key ID in the maintenance tool. Repeat prepare → migrate → verify → enforce during a coordinated window, then deploy the matching active-key selection. Old clients fail writes until they match the active database key. The primary data is re-encrypted and independently checked; old backups still require their original keys. Lookup-key rotation is not part of this operation.
 
 ## Verification recorded for this implementation
+
+### Independent-process backup and recovered-key check
+
+`npm run contacts:recovery -- /private/path/backup-manifest.json` verifies an isolated restored database without changing storage state. Supply `RESTORE_VERIFY_DATABASE_URL`, the recovered data-key ring/active ID and independent lookup key through the approved secret-management workflow. The command does not automatically load the repository `.env`. If source `DATABASE_URL`/`DIRECT_DATABASE_URL` are supplied, it rejects the same database, including the common pooled/direct hostname variant. For a remote restored branch, also set `SCHOOLDB_CONTACT_RECOVERY_TARGET` to its exact `hostname/pathname`; this is a target acknowledgement, not proof that it is an isolated restore.
+
+The manifest file must contain the `manifest` from the matching backup's verification record. Generate/capture the manifest and backup under a coordinated write fence or consistent snapshot; a manifest from a different point in time cannot validate a live-changing backup. The verifier runs a repeatable-read, read-only transaction, checks every covered stored contact with recovered keys, checks the manifest and leaves MIGRATING/ENFORCED unchanged. It prints model counts and verification metadata, never contacts or keys. A failed check is not permission to reset the phase or bypass the guard. Full backup verification must also cover schema, non-contact records, optional school-held Vault recovery and external integrations separately.
+
+The disposable 2,000-student fixture now performs an actual encrypted `pg_dump`/`pg_restore`, then starts new Node processes without inherited contact keys. Only the separately supplied ephemeral recovered key file passes. Missing keys, wrong data keys, wrong lookup keys, wrong manifests and source-target reuse fail. The restored ENFORCED state remains unchanged. Local verification passed; CI now includes this check using its existing PostgreSQL container. This proves recovery mechanics with synthetic data, not production secret custody, provider recovery objectives or an independent security assessment.
+
+The local fixture requires compatible `pg_dump` and `pg_restore` on PATH, or explicit `PG_DUMP_BIN`/`PG_RESTORE_BIN` paths. CI uses `POSTGRES_CONTAINER` to invoke those utilities inside the matching PostgreSQL service container. Temporary recovery files are private, outside the repository, and removed after the fixture.
 
 - 2,000 synthetic students and fixtures in every covered model passed conversion, independent readback and exact source/timestamp preservation in a separately created local database. Interruption/resume and no-op reruns passed; the database was removed after the fixture.
 - The fixture passed phone/email OTP account resolution, normalized uniqueness, nested writes/read relations, cross-school filtering, transaction rollback, disabled-writer rejection, manifest/evidence enforcement, blank-value quality checks, health state and encryption-key rotation.

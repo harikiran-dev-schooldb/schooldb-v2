@@ -97,8 +97,9 @@ export async function migrateServerContactBatch(db: Db, model: string, after = "
   }, { isolationLevel: "Serializable", timeout: 30000 });
 }
 
-async function verify(tx: Prisma.TransactionClient) {
-  await state(tx);
+async function verify(tx: Prisma.TransactionClient, requireMigrating = true) {
+  const current = await state(tx, requireMigrating);
+  if (!["MIGRATING", "ENFORCED"].includes(current.phase)) throw new Error("Contact storage is not ready for verification.");
   const ring = contactKeyring();
   const digest = createHmac("sha256", ring.lookup).update("schooldb:server-contact-manifest:v1");
   const models: Array<{ model: string; records: number; encryptedFields: number }> = [];
@@ -127,6 +128,17 @@ async function verify(tx: Prisma.TransactionClient) {
 }
 export async function verifyServerContactMigration(db: Db) {
   return db.$transaction(tx => verify(tx), { isolationLevel: "RepeatableRead", timeout: 120000 });
+}
+// Recovery inspection never changes phase or relaxes the restored write guard.
+// The expected manifest must come from the matching backup's release record.
+export async function verifyServerContactRecovery(db: Db, expectedManifest: string) {
+  if (!/^[a-f0-9]{64}$/.test(expectedManifest)) throw new Error("A matching backup verification manifest is required.");
+  return db.$transaction(async tx => {
+    await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+    const report = await verify(tx, false);
+    if (report.manifest !== expectedManifest) throw new Error("Recovered contacts do not match the backup manifest.");
+    return { ...report, recoveryVerified: true };
+  }, { isolationLevel: "RepeatableRead", timeout: 120000 });
 }
 export async function enforceServerContactStorage(db: Db, expectedManifest: string, evidence: { clientVerificationReference: string; keyRecoveryReference: string; restoreDrillReference: string; securityReviewReference: string }) {
   if (!/^[a-f0-9]{64}$/.test(expectedManifest) || !evidence || ["clientVerificationReference", "keyRecoveryReference", "restoreDrillReference", "securityReviewReference"].some(key => typeof evidence[key as keyof typeof evidence] !== "string" || evidence[key as keyof typeof evidence].trim().length < 10)) throw new Error("Verified manifest and externally reviewed client/key/restore/security evidence references required.");
