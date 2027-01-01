@@ -9,7 +9,7 @@ import { contactAccessWorkspaceEnabled, contactPrivacyBoundaryActive } from "./p
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { sensitiveSessionFingerprint } from "@/lib/sensitive-session";
+import { establishSensitiveSession, sensitiveSessionFingerprint } from "@/lib/sensitive-session";
 import { queuePrivacyEvent } from "@/features/notifications/privacy-events";
 import { CONTACT_FIELDS, VIEW_REASONS, canApproveContactAccess, contactAccessDecision, isContactRequester, validContactScope, type ScopeSelection } from "./policy";
 
@@ -45,6 +45,7 @@ async function authenticatedContext(): Promise<Context> {
   if (!contactAccessWorkspaceEnabled(membership.schoolId)) throw new ApiError(404, "Contact access unavailable.");
   if (!canApproveContactAccess(membership) && (!isContactRequester(membership) || !hasModuleAccess(membership, "STUDENTS", "VIEW"))) throw new ApiError(403, "Student directory access required.");
   if (membership.role === "TEACHER") await requireTeacherFeatureAccess("STUDENTS");
+  if (canApproveContactAccess(membership)) await establishSensitiveSession(membership);
   const agent = requestHeaders.get("user-agent");
   return {
     schoolId: membership.schoolId, membershipId: membership.id, userId: membership.userId, clerkUserId: identity.userId,

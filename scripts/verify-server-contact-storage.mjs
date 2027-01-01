@@ -99,7 +99,20 @@ try{
   assert.ok((await otp.resolveEmailOtpAccounts(school.id,'principal@example.invalid')).some(account=>account.role==='SCHOOL_ADMIN'));
   // Routine server-managed reveal needs approval, not an online Principal device.
   const {sensitiveSessionFingerprint}=await import('../src/lib/sensitive-session-core.ts');
-  await prisma.authenticationEvent.create({data:{schoolId:school.id,userId:user.id,method:'EMAIL_OTP',sessionFingerprint:sensitiveSessionFingerprint(school.id,'synthetic-session'),expiresAt:new Date(Date.now()+600_000)}});
+  const freshProof=await prisma.authenticationEvent.create({data:{schoolId:school.id,userId:user.id,method:'EMAIL_OTP',expiresAt:new Date(Date.now()+600_000)}});
+  const principalApi=await import('../src/app/api/v1/contact-access/route.ts');
+  globalThis.__contactFlowSessionCreatedAt=Date.now()-3_600_000;
+  assert.equal((await principalApi.GET(new Request('http://localhost/api/v1/contact-access'))).status,200);
+  assert.equal((await prisma.authenticationEvent.findUnique({where:{id:freshProof.id}})).sessionFingerprint,null);
+  globalThis.__contactFlowSessionCreatedAt=Date.now();globalThis.__contactFlowSessionLookupFails=true;
+  assert.equal((await principalApi.GET(new Request('http://localhost/api/v1/contact-access'))).status,200);
+  assert.equal((await prisma.authenticationEvent.findUnique({where:{id:freshProof.id}})).sessionFingerprint,null);
+  delete globalThis.__contactFlowSessionLookupFails;
+  assert.equal((await principalApi.GET(new Request('http://localhost/api/v1/contact-access'))).status,200);
+  const boundProof=await prisma.authenticationEvent.findUnique({where:{id:freshProof.id}});
+  assert.equal(boundProof.sessionFingerprint,sensitiveSessionFingerprint(school.id,'synthetic-session'));
+  assert.equal(boundProof.expiresAt.getTime(),freshProof.expiresAt.getTime());
+  delete globalThis.__contactFlowSessionCreatedAt;
   const staffUser=await prisma.user.create({data:{clerkUserId:'fixture-'+id(),email:'staff@example.invalid'}});
   const staff=await prisma.membership.create({data:{schoolId:school.id,userId:staffUser.id,role:'RECEPTIONIST'},include:{user:true,school:true}});
   const access=await import('../src/features/contact-access/service.ts');

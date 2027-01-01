@@ -17,7 +17,7 @@ export function registerContactFlowFixtures(root) {
   const virtual = (text) => ({url:'data:text/javascript,'+encodeURIComponent(text),shortCircuit:true});
   registerHooks({
     resolve(specifier,context,next) {
-      if(specifier==='@clerk/nextjs/server')return virtual(`export async function auth(){const a=globalThis.__contactFlowActor;return {userId:a?.user.clerkUserId,sessionId:'synthetic-session'};}`);
+      if(specifier==='@clerk/nextjs/server')return virtual(`export async function auth(){const a=globalThis.__contactFlowActor;return {userId:a?.user.clerkUserId,sessionId:'synthetic-session'};} export async function clerkClient(){return {sessions:{async getSession(){if(globalThis.__contactFlowSessionLookupFails)throw new Error('Synthetic unavailable session provider');return {userId:globalThis.__contactFlowActor?.user.clerkUserId,status:'active',createdAt:globalThis.__contactFlowSessionCreatedAt??Date.now()};}}};}`);
       if(specifier==='next/server')return next('next/server.js',context);
       if(specifier==='next/headers')return virtual('export async function headers(){return new Headers({"user-agent":"SchoolDB synthetic fixture"});}');
       let target;
