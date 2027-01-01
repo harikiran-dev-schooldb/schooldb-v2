@@ -2,7 +2,7 @@
 
 Latest production preflight: [2027-01-01 activation blockers and verification evidence](reviews/server-contact-production-preflight-2027-01-01.md). Production activation remains blocked; the isolated recovery branch is not an encrypted-data recovery certification.
 
-Implemented against `3951b9da` plus the local Vault hardening and this change. The default storage model is server-managed application encryption. Activation is deliberately separate from implementation: no production keys, deployment, data migration or enforcement were created by this task.
+Implemented against `3951b9da` plus the local Vault hardening and this change. The default storage model is server-managed application encryption. Activation is deliberately separate from implementation. See the latest preflight report for subsequent key provisioning and backup work; those steps do not activate encryption or prove production data migration.
 
 ## Behavior and scope
 
