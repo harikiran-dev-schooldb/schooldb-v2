@@ -58,7 +58,7 @@ try {
   await feePlanRepository.update(a.plan.id,a.schoolId,metadata);
   assert.equal(await prisma.feePlanCustomInstallment.count({where:{feePlanItemId:a.item.id}}),1);
   await assert.rejects(feePlanRepository.update(a.plan.id,a.schoolId,{...metadata,items:[{...metadata.items[0],amount:201}]}));
-  const input={studentEnrollmentId:a.enrollment.id,allocations:[{studentFeeInstallmentId:a.installment.id,amount:25.25}],paymentDate:"2026-07-01",paymentMode:"CASH"};
+  const input={studentEnrollmentId:a.enrollment.id,allocations:[{studentFeeInstallmentId:a.installment.id,amount:25.25}],paymentDate:"2026-07-01",paymentMode:"CASH",remarks:"Partial term payment"};
   const key=randomUUID();
   const [first,second]=await Promise.all([createIdempotentFeePayment(a.schoolId,actor,input,key),createIdempotentFeePayment(a.schoolId,actor,input,key)]);
   assert.equal(first.payment.id,second.payment.id);
