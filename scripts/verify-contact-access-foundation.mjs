@@ -18,7 +18,7 @@ try {
   for (const school of [a,b]) await client.query('INSERT INTO "School" (id,name,slug,"updatedAt") VALUES ($1,$1,$1,now())',[school]);
   for (const id of [user,principalUser]) await client.query('INSERT INTO "User" (id,"clerkUserId",email,"updatedAt") VALUES ($1,$1,$2,now())',[id,id+"@example.invalid"]);
   await client.query(`INSERT INTO "Membership" (id,"userId","schoolId",role,"updatedAt") VALUES ($1,$2,$3,'TEACHER',now())`,[staff,user,a]);
-  await client.query(`INSERT INTO "Membership" (id,"userId","schoolId",role,designation,"updatedAt") VALUES ($1,$2,$3,'SCHOOL_ADMIN','Principal',now())`,[principal,principalUser,a]);
+  await client.query(`INSERT INTO "Membership" (id,"userId","schoolId",role,designation,"isPrivacyAuthority","updatedAt") VALUES ($1,$2,$3,'SCHOOL_ADMIN','Principal',true,now())`,[principal,principalUser,a]);
   const requestSql = `INSERT INTO "ContactAccessRequest" (id,"schoolId","membershipId",purpose,scope) VALUES ($1,$2,$3,'Synthetic attendance','ASSIGNED_CLASSES')`;
   await rejected(requestSql,[randomUUID(),b,staff],"23503");
   // A disabled or inactive staff account must not create a request even

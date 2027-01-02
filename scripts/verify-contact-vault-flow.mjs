@@ -27,13 +27,13 @@ async function deny(operation,status){await assert.rejects(operation,e=>status?e
 try {
   const school=await prisma.school.create({data:{name:'Synthetic Contact Flow',slug:'contact-fixture-'+id()}});
   const other=await prisma.school.create({data:{name:'Other Synthetic School',slug:'contact-fixture-'+id()}});
-  async function actor(role,designation=null){
+  async function actor(role,designation=null,isPrivacyAuthority=false){
     const user=await prisma.user.create({data:{clerkUserId:'fixture-'+id(),email:id()+'@example.invalid'}});
-    const member=await prisma.membership.create({data:{userId:user.id,schoolId:school.id,role,designation},include:{user:true,school:true}});
+    const member=await prisma.membership.create({data:{userId:user.id,schoolId:school.id,role,designation,isPrivacyAuthority},include:{user:true,school:true}});
     await prisma.authenticationEvent.create({data:{schoolId:school.id,userId:user.id,method:'EMAIL_OTP',sessionFingerprint:sensitiveSessionFingerprint(school.id,'synthetic-session'),expiresAt:new Date(Date.now()+600_000)}});
     return member;
   }
-  const principal=await actor('SCHOOL_ADMIN','Principal'), staff=await actor('RECEPTIONIST');
+  const principal=await actor('SCHOOL_ADMIN','Principal',true), staff=await actor('RECEPTIONIST');
   const syllabus=await prisma.syllabus.create({data:{schoolId:school.id,name:'Synthetic'}});
   const branch=await prisma.academicBranch.create({data:{schoolId:school.id,syllabusId:syllabus.id,name:'Synthetic'}});
   const klass=await prisma.class.create({data:{schoolId:school.id,branchId:branch.id,name:'Synthetic'}});
