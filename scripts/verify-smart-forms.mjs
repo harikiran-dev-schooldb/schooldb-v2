@@ -91,7 +91,7 @@ try {
   const newSection = await prisma.section.create({data:{classId:newClass.id,name:"A"}});
   await prisma.feePlan.update({where:{id:lifecycle.plan.id},data:{appliesToAllClasses:false,classes:{create:{classId:oldClass.id}}}});
   await prisma.feePlan.create({data:{schoolId:lifecycle.schoolId,academicYearId:lifecycle.enrollment.academicYearId,name:"Corrected plan",appliesToAllClasses:false,classes:{create:{classId:newClass.id}},items:{create:{feeCategoryId:lifecycle.item.feeCategoryId,frequency:"CUSTOM",amount:300,installments:{create:{name:"Term 1",amount:300,dueDate:date,sequence:1}}}}}});
-  const posted = await createIdempotentFeePayment(lifecycle.schoolId,lifecycleActor.id,{studentEnrollmentId:lifecycle.enrollment.id,allocations:[{studentFeeInstallmentId:lifecycle.installment.id,amount:80}],paymentDate:"2026-07-01",paymentMode:"CASH"},randomUUID());
+  const posted = await createIdempotentFeePayment(lifecycle.schoolId,lifecycleActor.id,{studentEnrollmentId:lifecycle.enrollment.id,allocations:[{studentFeeInstallmentId:lifecycle.installment.id,amount:80}],paymentDate:"2026-07-01",paymentMode:"CASH",remarks:"Partial term payment"},randomUUID());
   const preview = await studentEnrollmentService.previewClassChange(lifecycle.enrollment.id,lifecycle.schoolId,newClass.id);
   assert.equal(preview.canChange,true,JSON.stringify(preview.blockers));
   assert.equal(preview.paidCorrection.transferredPaise,8000);
