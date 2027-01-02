@@ -30,6 +30,8 @@ type Props = {
 type Student = {
   studentId: string;
   rollNo: number | null;
+  class?: { name: string; displayOrder?: number } | null;
+  section?: { name: string; displayOrder?: number } | null;
   admissionNo: string;
   fullName: string;
   total: number;
@@ -427,15 +429,15 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
                   <thead>
                     <tr className="border-b bg-muted/40 text-left">
                       <th className="px-5 py-3 font-medium text-muted-foreground">
-                        Student
-                      </th>
-
-                      <th className="px-4 py-3 font-medium text-muted-foreground">
                         Roll No
                       </th>
 
                       <th className="px-4 py-3 font-medium text-muted-foreground">
-                        Admission No
+                        Student
+                      </th>
+
+                      <th className="px-4 py-3 font-medium text-muted-foreground">
+                        Class &amp; Sec
                       </th>
 
                       <th className="px-4 py-3 text-center font-medium text-muted-foreground">
@@ -473,7 +475,11 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
                         key={student.studentId}
                         className="border-b transition-colors last:border-0 hover:bg-muted/30"
                       >
-                        <td className="px-5 py-4">
+                        <td className="px-5 py-4 text-muted-foreground tabular-nums">
+                          {student.rollNo ?? "-"}
+                        </td>
+
+                        <td className="px-4 py-4">
                           <button
                             type="button"
                             onClick={() => openStudent(student.studentId)}
@@ -483,18 +489,21 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
                               {student.fullName.charAt(0).toUpperCase()}
                             </div>
 
-                            <span className="font-medium group-hover:text-primary group-hover:underline">
-                              {student.fullName}
-                            </span>
+                            <div className="min-w-0">
+                              <span className="block font-medium group-hover:text-primary group-hover:underline">
+                                {student.fullName}
+                              </span>
+                              <span className="block font-mono text-xs text-muted-foreground">
+                                {student.admissionNo}
+                              </span>
+                            </div>
                           </button>
                         </td>
 
-                        <td className="px-4 py-4 text-muted-foreground">
-                          {student.rollNo ?? "-"}
-                        </td>
-
-                        <td className="px-4 py-4 font-mono text-xs text-muted-foreground">
-                          {student.admissionNo}
+                        <td className="px-4 py-4 whitespace-nowrap text-muted-foreground">
+                          {[student.class?.name, student.section?.name]
+                            .filter(Boolean)
+                            .join(" · ") || "-"}
                         </td>
 
                         <td className="px-4 py-4 text-center">
