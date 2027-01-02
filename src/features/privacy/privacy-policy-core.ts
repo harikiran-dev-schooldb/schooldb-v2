@@ -25,20 +25,62 @@ export const NEW_SCHOOL_PRIVACY_DEFAULTS: PrivacyPolicyRecord = {
   mobileOtpEnabled: false,
 };
 
+/**
+ * Display helper only. Designation strings MUST NEVER be used as an
+ * authorization source for privacy governance or Contact Vault ownership.
+ */
 export function normalizeDesignation(value: string | null | undefined) {
   return (value ?? "").normalize("NFKC").trim().replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "").toUpperCase();
 }
 
+/** Display helper only — non-authoritative for security decisions (CV-01). */
 export function isPrincipalDesignation(value: string | null | undefined) {
   return normalizeDesignation(value) === "PRINCIPAL";
 }
 
-export function canManageSchoolPrivacy(actor: { role: string; designation?: string | null }) {
-  return actor.role === "SUPER_ADMIN" || (actor.role === "SCHOOL_ADMIN" && isPrincipalDesignation(actor.designation));
+export type PrivacyAuthorityActor = {
+  role: string;
+  designation?: string | null;
+  isActive?: boolean | null;
+  isPrivacyAuthority?: boolean | null;
+};
+
+/**
+ * Platform-level privacy configuration and non-sensitive operational status
+ * (e.g., global feature flags, onboarding preflight). Never grants school
+ * Contact Vault ownership or contact-request approval authority (CV-02).
+ */
+export function canConfigurePlatformPrivacy(actor: {
+  role: string;
+  isActive?: boolean | null;
+}) {
+  return actor.isActive !== false && actor.role === "SUPER_ADMIN";
 }
 
-export function canOwnSchoolVault(actor: { role: string; designation?: string | null }) {
-  return actor.role === "SCHOOL_ADMIN" && isPrincipalDesignation(actor.designation);
+/**
+ * School-controlled privacy governance authority (CV-01 & CV-02).
+ * Strictly requires an active SCHOOL_ADMIN explicitly holding
+ * `isPrivacyAuthority === true`. Neither SUPER_ADMIN nor a display designation
+ * named "Principal" confers this authority.
+ */
+export function canManageSchoolPrivacy(actor: PrivacyAuthorityActor) {
+  return (
+    actor.isActive !== false &&
+    actor.role === "SCHOOL_ADMIN" &&
+    actor.isPrivacyAuthority === true
+  );
+}
+
+/**
+ * School-controlled cryptographic Contact Vault ownership (CV-01 & CV-02).
+ * Strictly requires an active SCHOOL_ADMIN with explicit `isPrivacyAuthority`.
+ */
+export function canOwnSchoolVault(actor: PrivacyAuthorityActor) {
+  return (
+    actor.isActive !== false &&
+    actor.role === "SCHOOL_ADMIN" &&
+    actor.isPrivacyAuthority === true
+  );
 }
 
 export function platformMobileOtpEnabled() {

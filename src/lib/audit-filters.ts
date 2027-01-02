@@ -3,8 +3,8 @@ import { AUDIT_ACTIONS, AUDIT_MODULES } from "@/lib/audit";
 import { auditDateBoundary, SENSITIVE_AUDIT_ACTIONS } from "@/lib/audit-review";
 
 export const AUDIT_STAFF_ROLES = ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ACCOUNTANT", "RECEPTIONIST"] as const;
-export const AUDIT_ACTOR_ROLES = [...AUDIT_STAFF_ROLES, "SYSTEM"] as const;
-export type AuditFilters = { q?: string; actor?: string; actorId?: string; role?: string; module?: string; action?: string; from?: string; to?: string; sensitive?: string; page?: string };
+export const AUDIT_ACTOR_ROLES = [...AUDIT_STAFF_ROLES, "PARENT", "STUDENT", "SYSTEM"] as const;
+export type AuditFilters = { q?: string; actor?: string; actorId?: string; role?: string; module?: string; action?: string; from?: string; to?: string; sensitive?: string; page?: string; designation?: string; outcome?: string; correlationId?: string };
 export function auditWhere(schoolId: string, filters: AuditFilters): Prisma.AuditLogWhereInput {
   const q = filters.q?.trim().slice(0, 200);
   const actor = filters.actor?.trim().slice(0, 200);
@@ -15,6 +15,9 @@ export function auditWhere(schoolId: string, filters: AuditFilters): Prisma.Audi
   const role = AUDIT_ACTOR_ROLES.find(value => value === filters.role);
   return {
     schoolId,
+    ...(filters.designation ? { actorDesignation: { contains: filters.designation.slice(0, 128), mode: "insensitive" as const } } : {}),
+    ...(filters.correlationId ? { correlationId: filters.correlationId.slice(0, 128) } : {}),
+    ...(["SUCCESS", "DENIED", "UNCERTAIN"].includes(filters.outcome ?? "") ? { outcome: filters.outcome } : {}),
     ...(selectedModule ? { module: selectedModule } : {}),
     ...(role ? { actorRole: role } : {}),
     ...(filters.actorId ? { actorUserId: filters.actorId.slice(0, 128) } : {}),
@@ -34,7 +37,7 @@ export function auditWhere(schoolId: string, filters: AuditFilters): Prisma.Audi
 
 export function auditQuery(filters: AuditFilters, page?: number) {
   const query = new URLSearchParams();
-  for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive"] as const) {
+  for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive", "designation", "outcome", "correlationId"] as const) {
     const value = filters[key];
     if (value) query.set(key, value);
   }

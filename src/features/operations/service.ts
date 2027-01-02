@@ -1,3 +1,7 @@
+import { Prisma } from "@/generated/prisma/client";
+import { financeGovernance } from "@/features/finance-governance/service";
+import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { ApiError } from "@/lib/errors";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
@@ -24,7 +28,7 @@ const optionalText = (max = 500) => z.string().trim().max(max).optional().transf
 const moneyMap = z.record(z.string().trim().min(1).max(60), z.coerce.number().min(0).max(10_000_000)).default({});
 
 function total(values: Record<string, number>) {
-  return Object.values(values).reduce((sum, value) => sum + value, 0);
+  return Object.values(values).reduce((sum, value) => sum.plus(value), new Prisma.Decimal(0)).toDecimalPlaces(2);
 }
 
 function code(prefix: string) {
@@ -305,7 +309,7 @@ export async function decideStaffLeave(schoolId: string, userId: string, value: 
 export async function saveSalaryStructure(schoolId: string, userId: string, value: unknown) {
   const input = z.object({ teacherId: z.string().min(1), effectiveFrom: dateValue, basicSalary: z.coerce.number().positive().max(10_000_000), allowances: moneyMap, deductions: moneyMap }).parse(value);
   await teacherInSchool(schoolId, input.teacherId);
-  return prisma.$transaction(async (tx) => {
+  return runSerializableTransaction(async (tx) => {
     await tx.salaryStructure.updateMany({ where: { schoolId, teacherId: input.teacherId, active: true }, data: { active: false } });
     return tx.salaryStructure.upsert({
       where: { teacherId_effectiveFrom: { teacherId: input.teacherId, effectiveFrom: input.effectiveFrom } },
@@ -317,15 +321,20 @@ export async function saveSalaryStructure(schoolId: string, userId: string, valu
 
 export async function runPayroll(schoolId: string, userId: string, value: unknown) {
   const input = z.object({ year: z.coerce.number().int().min(2020).max(2100), month: z.coerce.number().int().min(1).max(12), notes: optionalText(1000) }).parse(value);
-  const structures = await prisma.salaryStructure.findMany({ where: { schoolId, active: true }, include: { teacher: { select: { id: true, active: true } } } });
+  return runSerializableTransaction(async (tx) => {
+  const existing = await tx.payrollRun.findUnique({ where: { schoolId_year_month: { schoolId, year: input.year, month: input.month } } });
+  if (existing?.status === "PAID") throw new ApiError(409, "Paid payroll runs cannot be prepared again.");
+  const structures = await tx.salaryStructure.findMany({ where: { schoolId, active: true, effectiveFrom: { lt: new Date(Date.UTC(input.year, input.month, 1)) }, teacher: { schoolId, active: true } }, orderBy: [{ effectiveFrom: "desc" }, { updatedAt: "desc" }], include: { teacher: { select: { id: true, active: true } } } });
   if (!structures.length) throw new Error("Add at least one active salary structure before running payroll.");
-  return prisma.$transaction(async (tx) => {
     const run = await tx.payrollRun.upsert({
       where: { schoolId_year_month: { schoolId, year: input.year, month: input.month } },
       update: { notes: input.notes, processedBy: userId },
       create: { schoolId, ...input, processedBy: userId },
     });
-    for (const structure of structures.filter((item) => item.teacher.active)) {
+    const preparedTeachers = new Set<string>();
+    for (const structure of structures) {
+      if (preparedTeachers.has(structure.teacherId)) continue;
+      preparedTeachers.add(structure.teacherId);
       const existingEntry = await tx.payrollEntry.findUnique({
         where: { payrollRunId_teacherId: { payrollRunId: run.id, teacherId: structure.teacherId } },
         select: { paymentStatus: true },
@@ -335,29 +344,21 @@ export async function runPayroll(schoolId: string, userId: string, value: unknow
       if (existingEntry?.paymentStatus === "PAID") continue;
       const allowances = structure.allowances as Record<string, number>;
       const deductions = structure.deductions as Record<string, number>;
-      const basic = Number(structure.basicSalary);
+      const basic = structure.basicSalary;
       const allowanceTotal = total(allowances);
       const deductionTotal = total(deductions);
       await tx.payrollEntry.upsert({
         where: { payrollRunId_teacherId: { payrollRunId: run.id, teacherId: structure.teacherId } },
-        update: { basicSalary: basic, allowanceTotal, deductionTotal, grossSalary: basic + allowanceTotal, netSalary: Math.max(0, basic + allowanceTotal - deductionTotal), breakdown: { allowances, deductions } },
-        create: { schoolId, payrollRunId: run.id, teacherId: structure.teacherId, basicSalary: basic, allowanceTotal, deductionTotal, grossSalary: basic + allowanceTotal, netSalary: Math.max(0, basic + allowanceTotal - deductionTotal), breakdown: { allowances, deductions } },
+        update: { basicSalary: basic, allowanceTotal, deductionTotal, grossSalary: basic.plus(allowanceTotal), netSalary: Prisma.Decimal.max(0, basic.plus(allowanceTotal).minus(deductionTotal)), breakdown: { allowances, deductions } },
+        create: { schoolId, payrollRunId: run.id, teacherId: structure.teacherId, basicSalary: basic, allowanceTotal, deductionTotal, grossSalary: basic.plus(allowanceTotal), netSalary: Prisma.Decimal.max(0, basic.plus(allowanceTotal).minus(deductionTotal)), breakdown: { allowances, deductions } },
       });
     }
     return tx.payrollRun.update({ where: { id: run.id }, data: { status: "PROCESSED", processedAt: new Date() }, include: { entries: true } });
   });
 }
 
-export async function markPayrollPaid(schoolId: string, value: unknown) {
-  const input = z.object({ entryId: z.string().min(1), paymentMode: z.string().trim().min(2).max(40), paymentRef: optionalText(120) }).parse(value);
-  const entry = await prisma.payrollEntry.findFirst({ where: { id: input.entryId, schoolId }, select: { id: true, payrollRunId: true } });
-  if (!entry) throw new Error("Payroll entry not found.");
-  return prisma.$transaction(async (tx) => {
-    const updated = await tx.payrollEntry.update({ where: { id: entry.id }, data: { paymentStatus: "PAID", paymentMode: input.paymentMode, paymentRef: input.paymentRef, paidAt: new Date() } });
-    const pending = await tx.payrollEntry.count({ where: { payrollRunId: entry.payrollRunId, paymentStatus: { not: "PAID" } } });
-    if (!pending) await tx.payrollRun.update({ where: { id: entry.payrollRunId }, data: { status: "PAID", paidAt: new Date() } });
-    return updated;
-  });
+export async function markPayrollPaid(schoolId: string, userId: string, value: unknown) {
+  return financeGovernance.submitPayrollPayment({ schoolId, userId }, value);
 }
 
 export async function checkInVisitor(

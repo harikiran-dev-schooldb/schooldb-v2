@@ -11,16 +11,19 @@ export async function requireCurrentVaultDevice(
   const [membership, device, vault] = await Promise.all([
     tx.membership.findFirst({
       where: { ...(actor.id ? { id: actor.id } : {}), schoolId: actor.schoolId, userId: actor.userId, isActive: true },
-      select: { role: true, designation: true },
+      select: { id: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true, authorizationVersion: true },
     }),
     tx.vaultDevice.findFirst({
       where: { id: deviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null },
       select: { id: true },
     }),
-    tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } }),
+    tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true, ownerMembershipId: true } }),
   ]);
   if (!membership || !canOwnSchoolVault(membership) || !device) throw new ApiError(403, "Principal or Vault device authorization changed. Lock and sign in again.");
   if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
+  if (!vault.ownerMembershipId || vault.ownerMembershipId !== membership.id) {
+    throw new ApiError(403, "Contact Vault ownership is missing or does not match the current Privacy Authority.");
+  }
   const key = await tx.vaultKeyVersion.findUnique({
     where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } },
     select: { id: true, status: true },
@@ -32,6 +35,19 @@ export async function requireCurrentVaultDevice(
 }
 
 export async function requireCurrentVaultPrincipal(tx: Prisma.TransactionClient, actor: { schoolId: string; userId: string }) {
-  const membership = await tx.membership.findFirst({ where: { schoolId: actor.schoolId, userId: actor.userId, isActive: true }, select: { role: true, designation: true } });
+  const [membership, vault] = await Promise.all([
+    tx.membership.findFirst({
+      where: { schoolId: actor.schoolId, userId: actor.userId, isActive: true },
+      select: { id: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true },
+    }),
+    tx.schoolVault.findUnique({
+      where: { schoolId: actor.schoolId },
+      select: { status: true, ownerMembershipId: true },
+    }),
+  ]);
   if (!membership || !canOwnSchoolVault(membership)) throw new ApiError(403, "Principal authorization changed. Sign in again.");
+  if (vault && vault.status === "ACTIVE" && (!vault.ownerMembershipId || vault.ownerMembershipId !== membership.id)) {
+    throw new ApiError(403, "Contact Vault ownership is missing or does not match the current Privacy Authority.");
+  }
+  return membership;
 }

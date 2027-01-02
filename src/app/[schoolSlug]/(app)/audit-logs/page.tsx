@@ -57,7 +57,7 @@ function pageHref(schoolSlug: string, values: AuditFilters, page: number) {
 export default async function AuditLogsPage({ params, searchParams }: Props) {
   const [{ schoolSlug }, raw] = await Promise.all([params, searchParams]);
   const filters: AuditFilters = {};
-  for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive", "page"] as const) {
+  for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive", "page", "designation", "outcome", "correlationId"] as const) {
     const value = raw[key];
     if (typeof value === "string") filters[key] = value;
   }
@@ -94,7 +94,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
 
   const preserved = filters;
   const hasFilters = Boolean(
-    filters.q?.trim() ||
+    filters.designation || filters.outcome || filters.correlationId || filters.q?.trim() ||
       filters.actor?.trim() ||
       filters.actorId ||
       filters.role ||
@@ -224,6 +224,41 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
             />
           </label>
           <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+            Designation
+            <Input
+              name="designation"
+              defaultValue={filters.designation}
+              maxLength={128}
+              placeholder="Any designation"
+              className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]"
+            />
+          </label>
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+            Correlation ID
+            <Input
+              name="correlationId"
+              defaultValue={filters.correlationId}
+              maxLength={128}
+              placeholder="Request ID"
+              className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]"
+            />
+          </label>
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+            Outcome
+            <FormSelect
+              name="outcome"
+              ariaLabel="Outcome"
+              defaultValue={filters.outcome ?? ""}
+              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              options={[
+                { value: "", label: "All outcomes" },
+                { value: "SUCCESS", label: "Success" },
+                { value: "DENIED", label: "Denied" },
+                { value: "UNCERTAIN", label: "Uncertain" },
+              ]}
+            />
+          </label>
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
             From
             <Input name="from" type="date" defaultValue={filters.from} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]" />
           </label>
@@ -288,13 +323,36 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">{log.actorUserId ? <Link className="hover:underline" href={pageHref(schoolSlug, { ...filters, actor: undefined, actorId: log.actorUserId }, 1)}>{log.actorName}</Link> : log.actorName}</p>
                   <p className="mt-1 truncate text-xs text-muted-foreground">
-                    {humanize(log.actorRole)}
+                    {humanize(log.actorRole)}{log.actorDesignation ? ` · ${log.actorDesignation}` : ""}
                   </p>
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold leading-6">
                     {log.summary}
                   </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+                        log.outcome === "DENIED"
+                          ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                          : log.outcome === "UNCERTAIN"
+                            ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                      }`}
+                    >
+                      {humanize(log.outcome)}
+                    </span>
+                    {log.correlationId ? (
+                      <span className="break-all rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                        {log.correlationId}
+                      </span>
+                    ) : null}
+                    {log.approvalRef ? (
+                      <span className="break-all rounded-md border border-primary/20 bg-primary/5 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                        Approval {log.approvalRef}
+                      </span>
+                    ) : null}
+                  </div>
                   {change && <p className="mt-1 text-xs text-muted-foreground">Before: {change.before} → After: {change.after}</p>}
                   {log.action.startsWith("DB_") && <p className="mt-1 text-xs text-muted-foreground">Database-level evidence; no human actor is attributed. A separate application event may describe the same operation.</p>}
                   {log.action === "SESSION_OBSERVED" && <p className="mt-1 text-xs text-muted-foreground">Authenticated workspace access, not a new password or OTP verification.</p>}

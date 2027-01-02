@@ -65,58 +65,18 @@ export async function POST(request: Request) {
       throw new Error("A school with this URL already exists.");
     }
 
-    const school = await prisma.school.create({
-      data: {
-        name,
-        slug,
-        privacyPolicy: {
-          create: { googleSignInEnabled: true, emailOtpEnabled: true, mobileOtpEnabled: false },
-        },
-      },
-    });
-
-    try {
+    const school = await prisma.$transaction(async tx => {
+      const created = await tx.school.create({ data: { name, slug, privacyPolicy: { create: { googleSignInEnabled: true, emailOtpEnabled: true, mobileOtpEnabled: false } } } });
       const reviewSlug = process.env.PLAY_REVIEW_SCHOOL_SLUG?.trim();
-      const playReviewUser = reviewSlug === slug && /^(?:demo|testing)(?:-|$)/.test(slug)
-        ? await prisma.user.findFirst({ where: { phone: "9999999999" }, select: { id: true } })
-        : null;
-
-      await prisma.$transaction([
-        prisma.membership.create({
-          data: {
-            userId: membership.userId,
-            schoolId: school.id,
-            role: "SUPER_ADMIN",
-            isActive: true,
-          },
-        }),
-        ...(playReviewUser && playReviewUser.id !== membership.userId
-          ? [
-              prisma.membership.upsert({
-                where: {
-                  userId_schoolId: {
-                    userId: playReviewUser.id,
-                    schoolId: school.id,
-                  },
-                },
-                update: {
-                  role: "SCHOOL_ADMIN",
-                  isActive: true,
-                },
-                create: {
-                  userId: playReviewUser.id,
-                  schoolId: school.id,
-                  role: "SCHOOL_ADMIN",
-                  isActive: true,
-                },
-              }),
-            ]
-          : []),
-      ]);
-    } catch (error) {
-      await prisma.school.delete({ where: { id: school.id } }).catch(() => undefined);
-      throw error;
-    }
+      const playReviewUser = reviewSlug === slug && /^(?:demo|testing)(?:-|$)/.test(slug) ? await tx.user.findFirst({ where: { phone: "9999999999" }, select: { id: true } }) : null;
+      await tx.membership.create({ data: { userId: membership.userId, schoolId: created.id, role: "SUPER_ADMIN", isActive: true } });
+      if (playReviewUser && playReviewUser.id !== membership.userId) await tx.membership.upsert({
+        where: { userId_schoolId: { userId: playReviewUser.id, schoolId: created.id } },
+        update: { role: "SCHOOL_ADMIN", isActive: true },
+        create: { userId: playReviewUser.id, schoolId: created.id, role: "SCHOOL_ADMIN", isActive: true },
+      });
+      return created;
+    });
 
     return ApiResponse.success(
       { school },

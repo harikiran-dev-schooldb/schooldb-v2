@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
 import {
   Dialog,
@@ -64,6 +65,7 @@ export function VoidPaymentDialog({
         throw new Error(result.message || `Failed to ${cashfree ? "refund" : "void"} payment.`);
       }
 
+      toast.success(result.message || "Payment adjustment submitted for independent approval.");
       setReason("");
 
       onOpenChange(false);
@@ -96,12 +98,12 @@ export function VoidPaymentDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{cashfree ? "Refund Cashfree Payment" : "Void Payment"}</DialogTitle>
+          <DialogTitle>{cashfree ? "Refund Cashfree Payment" : "Request Payment Reversal"}</DialogTitle>
 
           <DialogDescription>
             {cashfree ? "Request a Cashfree refund for" : "Void payment receipt"}{" "}
             <span className="font-medium">{receiptNo}</span>. Fee balances will
-            be reversed only after the {cashfree ? "gateway confirms the refund" : "void is recorded"}.
+            be reversed only after independent approval{cashfree ? " and gateway confirmation" : ""}.
           </DialogDescription>
         </DialogHeader>
 
@@ -142,8 +144,8 @@ export function VoidPaymentDialog({
             disabled={loading || reason.trim().length < 3}
           >
             {loading
-              ? cashfree ? "Requesting refund..." : "Voiding..."
-              : cashfree ? "Request Refund" : "Void Payment"}
+              ? cashfree ? "Requesting refund..." : "Requesting reversal..."
+              : cashfree ? "Request Refund" : "Request Payment Reversal"}
           </Button>
         </DialogFooter>
       </DialogContent>

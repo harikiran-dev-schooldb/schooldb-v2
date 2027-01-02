@@ -4,7 +4,7 @@ import { ApiResponse } from "@/lib/response";
 import { NextRequest, NextResponse } from "next/server";
 
 import { StudentStatus } from "@/generated/prisma/client";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
 import { EXPORT_QUERY_ROW_LIMIT, exportRowLimitResponse } from "@/lib/reports/limits";

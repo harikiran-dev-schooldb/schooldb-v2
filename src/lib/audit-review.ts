@@ -1,5 +1,5 @@
 // Pure helpers shared by the audit page and export.
-export const SENSITIVE_AUDIT_ACTIONS = ["DELETE", "DB_DELETE", "VOID", "DISABLE", "REFUND_REQUESTED", "EXPORT", "CORRECT", "UNLOCK"] as const;
+export const SENSITIVE_AUDIT_ACTIONS = ["DELETE", "DB_DELETE", "VOID", "DISABLE", "REFUND_REQUESTED", "EXPORT", "CORRECT", "UNLOCK", "APPROVED", "REJECTED", "CANCELLED", "AUTHORIZATION_DENIED", "REFUND_CONFIRMED", "REFUND_DISPATCH_UNCERTAIN", "FINANCIAL_EXPORT_REQUESTED"] as const;
 
 export function auditDateBoundary(value?: string, end = false) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;

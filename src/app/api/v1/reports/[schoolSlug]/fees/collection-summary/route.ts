@@ -1,6 +1,8 @@
+import { apiHandler } from "@/lib/api";
+import { requireSynchronousFinancialExport } from "@/features/finance-governance/export-access";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, reportDateRange, safeReportFilename } from "@/lib/reports/excel";
 import { exportRowLimitResponse } from "@/lib/reports/limits";
@@ -8,8 +10,10 @@ import { exportRowLimitResponse } from "@/lib/reports/limits";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ schoolSlug: string }> }) {
+  return apiHandler(async () => {
   const { schoolSlug } = await params;
   const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  await requireSynchronousFinancialExport(schoolSlug);
   const q = request.nextUrl.searchParams;
   const academicYearId = q.get("academicYearId") || undefined;
   const installmentName = q.get("installmentName")?.trim() || undefined;
@@ -51,4 +55,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const modeSheet=workbook.addWorksheet("Payment Modes");modeSheet.addRow([school.name]);modeSheet.mergeCells("A1:B1");modeSheet.addRow(["Fee Collection Summary - Payment Modes"]);modeSheet.mergeCells("A2:B2");modeSheet.addRow([`Academic Year: ${year.name} | ${reportDateRange(fromDate,toDate)}`]);modeSheet.mergeCells("A3:B3");modeSheet.addRow([]);modeSheet.addRow(["Payment Mode","Collected Amount"]);for(const [mode,amount] of modes)modeSheet.addRow([mode.replaceAll("_"," "),amount]);modeSheet.getRow(5).font={bold:true};modeSheet.getColumn(2).numFmt="₹#,##0.00";modeSheet.columns=[{width:24},{width:20}];
   const buffer=await workbook.xlsx.writeBuffer();
   return new NextResponse(Buffer.from(buffer),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename="${safeReportFilename(school.name)}-fee-collection-summary-${safeReportFilename(year.name)}.xlsx"`,"Cache-Control":"no-store"}});
+
+  });
 }

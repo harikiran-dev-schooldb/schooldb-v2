@@ -52,7 +52,7 @@ async function approvedPrincipalDevices(db: Pick<Prisma.TransactionClient, "vaul
   });
   const owners = await db.membership.findMany({
     where: { schoolId, isActive: true, userId: { in: devices.map((item) => item.userId) } },
-    select: { userId: true, role: true, designation: true },
+    select: { userId: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true },
   });
   return devices.filter((device) => owners.some((owner) => owner.userId === device.userId && canOwnSchoolVault(owner)));
 }

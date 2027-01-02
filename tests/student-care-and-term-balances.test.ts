@@ -4,10 +4,21 @@ import { readFileSync } from "node:fs";
 import { canReviewStudentConcern, canSubmitStudentConcern } from "../src/features/students/confidential-care-policy.ts";
 import { matchesStudentTermStatus, studentTermBalances } from "../src/features/reports/student-term-balances.ts";
 
-test("confidential care reviewer is a designated principal or super admin, never delegated staff", () => {
-  assert.equal(canReviewStudentConcern({ role: "SCHOOL_ADMIN", designation: "Principal" }), true);
-  assert.equal(canReviewStudentConcern({ role: "SUPER_ADMIN" }), true);
-  for (const actor of [{ role: "SCHOOL_ADMIN", designation: "Vice Principal" }, { role: "SCHOOL_ADMIN" }, { role: "TEACHER", designation: "Principal" }, { role: "ACCOUNTANT" }, { role: "RECEPTIONIST" }, { role: "PARENT" }, { role: "STUDENT" }]) assert.equal(canReviewStudentConcern(actor), false);
+test("confidential care reviewer is the school's designated privacy authority, never delegated staff or designation-only", () => {
+  assert.equal(
+    canReviewStudentConcern({ role: "SCHOOL_ADMIN", designation: "Principal", isPrivacyAuthority: true }),
+    true,
+  );
+  assert.equal(
+    canReviewStudentConcern({ role: "SCHOOL_ADMIN", designation: "Director", isPrivacyAuthority: true }),
+    true,
+  );
+  assert.equal(
+    canReviewStudentConcern({ role: "SCHOOL_ADMIN", designation: "Principal", isPrivacyAuthority: false }),
+    false,
+  );
+  assert.equal(canReviewStudentConcern({ role: "SUPER_ADMIN", isPrivacyAuthority: true }), false);
+  for (const actor of [{ role: "SCHOOL_ADMIN", designation: "Vice Principal" }, { role: "SCHOOL_ADMIN" }, { role: "TEACHER", designation: "Principal", isPrivacyAuthority: true }, { role: "ACCOUNTANT" }, { role: "RECEPTIONIST" }, { role: "PARENT" }, { role: "STUDENT" }]) assert.equal(canReviewStudentConcern(actor), false);
   assert.equal(canSubmitStudentConcern({ role: "TEACHER" }), true);
   assert.equal(canSubmitStudentConcern({ role: "RECEPTIONIST" }), true);
   assert.equal(canSubmitStudentConcern({ role: "STUDENT" }), false);

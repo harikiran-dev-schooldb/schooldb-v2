@@ -20,7 +20,9 @@ export const PERMISSIONS = {
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
-  SUPER_ADMIN: Object.values(PERMISSIONS),
+  SUPER_ADMIN: Object.values(PERMISSIONS).filter(
+    (permission) => permission !== PERMISSIONS.MANAGE_SCHOOL_PRIVACY,
+  ),
   SCHOOL_ADMIN: Object.values(PERMISSIONS).filter(
     (permission) => permission !== PERMISSIONS.MANAGE_SCHOOL_PRIVACY,
   ),

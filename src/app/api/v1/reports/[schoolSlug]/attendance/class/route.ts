@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { attendanceService } from "@/features/attendance/services/attendance.service";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, reportDateRange, safeReportFilename } from "@/lib/reports/excel";
 import { exportRowLimitResponse } from "@/lib/reports/limits";

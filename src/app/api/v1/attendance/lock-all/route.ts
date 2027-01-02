@@ -1,5 +1,5 @@
 import { apiHandler } from "@/lib/api";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 import { after } from "next/server";
 
@@ -9,7 +9,7 @@ import { processAutomatedCampaign, queueAttendanceSessionAlert } from "@/feature
 
 export async function POST(req: Request) {
   return apiHandler(async () => {
-    const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
+    const tenant = await requireRoleStrict(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
     const body = await req.json();
     const { academicYearId, attendanceDate } = body;
 

@@ -1,3 +1,7 @@
+import { ApiError } from "./errors";
+import { auditDeniedActor, markAuditDenialRecorded } from "./audit-context";
+import { sanitizeAuditMetadata, sanitizeAuditText } from "./audit-sanitization";
+import { auditCorrelationId } from "./audit-context";
 import type { Prisma } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -42,6 +46,12 @@ export const AUDIT_ACTIONS = [
   "DB_INSERT",
   "DB_UPDATE",
   "DB_DELETE",
+  "AUTHORIZATION_DENIED",
+  "APPROVED",
+  "REJECTED",
+  "CANCELLED",
+  "REFUND_CONFIRMED",
+  "REFUND_DISPATCH_UNCERTAIN",
 ] as const;
 
 export type AuditModule = (typeof AUDIT_MODULES)[number];
@@ -67,6 +77,8 @@ type AuditInput = {
   entityId?: string | null;
   summary: string;
   metadata?: Prisma.InputJsonValue;
+  approvalRef?: string;
+  outcome?: "SUCCESS" | "DENIED" | "UNCERTAIN";
 };
 
 function actorDisplayName(actor: AuditActor) {
@@ -85,12 +97,16 @@ export function writeAuditLog(db: Pick<Prisma.TransactionClient, "auditLog">, in
       actorUserId: input.actor.userId,
       actorName: actorDisplayName(input.actor),
       actorRole: input.actor.role,
+      actorDesignation: input.actor.designation,
+      approvalRef: input.approvalRef,
+      outcome: input.outcome ?? "SUCCESS",
+      correlationId: auditCorrelationId(),
       module: input.module,
       action: input.action,
       entityType: input.entityType,
       entityId: input.entityId || null,
-      summary: input.summary,
-      ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
+      summary: sanitizeAuditText(input.summary),
+      ...(input.metadata === undefined ? {} : { metadata: sanitizeAuditMetadata(input.metadata) as Prisma.InputJsonValue }),
     },
     select: { id: true },
   });
@@ -103,14 +119,20 @@ export function writeAuditLog(db: Pick<Prisma.TransactionClient, "auditLog">, in
 export async function recordAuditLog(input: AuditInput) {
   try {
     await writeAuditLog(prisma, input);
-  } catch (error) {
+  } catch {
     console.error("AUDIT LOG WRITE FAILED", {
       schoolId: input.actor.schoolId,
       module: input.module,
       action: input.action,
       entityType: input.entityType,
       entityId: input.entityId,
-      error,
     });
   }
+}
+
+export async function recordKnownAuthorizationDenial(error: unknown) {
+  const actor = error instanceof ApiError && error.status === 403 ? auditDeniedActor() : undefined;
+  if (!actor) return;
+  await recordAuditLog({ actor, module: "SYSTEM", action: "AUTHORIZATION_DENIED", entityType: "AUTHORIZATION", summary: "Authenticated server operation denied.", outcome: "DENIED" });
+  markAuditDenialRecorded();
 }

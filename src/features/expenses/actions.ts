@@ -1,119 +1,37 @@
 "use server";
-
+import { withAuditContext } from "@/lib/audit-context";
+import { recordKnownAuthorizationDenial } from "@/lib/audit";
+import { ZodError } from "zod";
+import { ApiError } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
+import { requireRoleStrict } from "@/lib/auth";
+import { financeGovernance } from "@/features/finance-governance/service";
+import { voidExpenseSchema } from "./schema";
 
-import {
-  expenseInputSchema,
-  voidExpenseSchema,
-} from "@/features/expenses/schema";
-import { recordAuditLog } from "@/lib/audit";
-import { requireRole } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-
-export type ExpenseActionState = {
-  error: string;
-  success: boolean;
-};
-
-export async function createExpense(
-  schoolSlug: string,
-  _previous: ExpenseActionState,
-  formData: FormData,
-): Promise<ExpenseActionState> {
-  const membership = await requireRole(
-    ["SUPER_ADMIN", "SCHOOL_ADMIN", "ACCOUNTANT"],
-    schoolSlug,
-  );
-  const parsed = expenseInputSchema.safeParse(Object.fromEntries(formData));
-
-  if (!parsed.success) {
-    return {
-      error: parsed.error.issues[0]?.message || "Check the expense details.",
-      success: false,
-    };
-  }
-
-  const input = parsed.data;
-  const expense = await prisma.expense.create({
-    data: {
-      schoolId: membership.schoolId,
-      category: input.category,
-      description: input.description,
-      vendor: input.vendor,
-      amount: input.amount,
-      expenseDate: new Date(`${input.expenseDate}T00:00:00.000Z`),
-      paymentMode: input.paymentMode,
-      referenceNo: input.referenceNo,
-      remarks: input.remarks,
-      recordedBy: membership.userId,
-    },
-    select: { id: true, amount: true, description: true, category: true },
-  });
-
-  await recordAuditLog({
-    actor: membership,
-    module: "FEES",
-    action: "CREATE",
-    entityType: "EXPENSE",
-    entityId: expense.id,
-    summary: `Recorded ₹${Number(expense.amount).toLocaleString("en-IN")} expense for ${expense.description}.`,
-    metadata: { amount: Number(expense.amount), category: expense.category },
-  });
-
-  revalidatePath(`/${schoolSlug}/expenses`);
-  return { error: "", success: true };
+export type ExpenseActionState = { error: string; success: boolean; message?: string };
+function actionFailure(error: unknown): ExpenseActionState {
+  if (error instanceof ZodError) return { error: error.issues[0]?.message ?? "Check the expense details.", success: false };
+  if (error instanceof ApiError && [400, 409].includes(error.status)) return { error: error.message, success: false };
+  throw error;
 }
-
-export async function voidExpense(
-  schoolSlug: string,
-  expenseId: string,
-  _previous: ExpenseActionState,
-  formData: FormData,
-): Promise<ExpenseActionState> {
-  const membership = await requireRole(
-    ["SUPER_ADMIN", "SCHOOL_ADMIN", "ACCOUNTANT"],
-    schoolSlug,
-  );
-  const parsed = voidExpenseSchema.safeParse(Object.fromEntries(formData));
-
-  if (!parsed.success) {
-    return {
-      error: "Enter a reason before voiding this expense.",
-      success: false,
-    };
-  }
-
-  const result = await prisma.expense.updateMany({
-    where: {
-      id: expenseId,
-      schoolId: membership.schoolId,
-      status: "POSTED",
-    },
-    data: {
-      status: "VOID",
-      voidedAt: new Date(),
-      voidedBy: membership.userId,
-      voidReason: parsed.data.reason,
-    },
-  });
-
-  if (result.count === 0) {
-    return {
-      error: "This expense was not found or is already void.",
-      success: false,
-    };
-  }
-
-  await recordAuditLog({
-    actor: membership,
-    module: "FEES",
-    action: "VOID",
-    entityType: "EXPENSE",
-    entityId: expenseId,
-    summary: `Voided an expense: ${parsed.data.reason}.`,
-    metadata: { reason: parsed.data.reason },
-  });
-
+export async function createExpense(schoolSlug: string, _previous: ExpenseActionState, formData: FormData): Promise<ExpenseActionState> {
+  return withAuditContext(async () => {
+  const actor = await requireRoleStrict(["SCHOOL_ADMIN", "ACCOUNTANT"], schoolSlug);
+  try {
+  const result = await financeGovernance.submitExpense(actor, Object.fromEntries(formData), String(formData.get("requestId") ?? ""));
   revalidatePath(`/${schoolSlug}/expenses`);
-  return { error: "", success: true };
+  return { error: "", success: true, message: result.approvalRequired ? "Expense submitted for independent approval." : "Expense recorded or already approved." };
+  } catch (error) { await recordKnownAuthorizationDenial(error); return actionFailure(error); }
+  });
+}
+export async function voidExpense(schoolSlug: string, expenseId: string, _previous: ExpenseActionState, formData: FormData): Promise<ExpenseActionState> {
+  return withAuditContext(async () => {
+  const actor = await requireRoleStrict(["SCHOOL_ADMIN", "ACCOUNTANT"], schoolSlug);
+  try {
+  const { reason } = voidExpenseSchema.parse(Object.fromEntries(formData));
+  await financeGovernance.submitExpenseVoid(actor, expenseId, reason);
+  revalidatePath(`/${schoolSlug}/expenses`);
+  return { error: "", success: true, message: "Expense reversal submitted for independent approval." };
+  } catch (error) { await recordKnownAuthorizationDenial(error); return actionFailure(error); }
+  });
 }

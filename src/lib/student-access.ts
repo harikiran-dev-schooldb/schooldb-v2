@@ -13,7 +13,7 @@ function studentSelect(schoolId: string) {
   imageUrl: true,
   status: true,
   enrollments: {
-    where: { active: true, schoolId },
+    where: { active: true, schoolId, academicYear: { schoolId }, class: { schoolId }, section: { class: { schoolId } } },
     orderBy: { updatedAt: "desc" as const },
     take: 1,
     select: {

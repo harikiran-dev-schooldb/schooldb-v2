@@ -107,7 +107,7 @@ export const classTeacherService = {
     schoolId: string,
     input: ClassTeacherAssignmentInput,
   ) {
-    await this.get(id, schoolId);
+    const existing = await this.get(id, schoolId);
     await validateRelations(schoolId, input);
     const duplicate = await prisma.classTeacherAssignment.findFirst({
       where: {
@@ -122,10 +122,43 @@ export const classTeacherService = {
     if (duplicate) {
       throw new Error("This class and section already has a class teacher for the selected academic year.");
     }
-    return prisma.classTeacherAssignment.update({
-      where: { id, schoolId },
-      data: { ...input, remarks: input.remarks || null },
-      include,
+    const removedTeacherId =
+      existing.teacherId !== input.teacherId || (existing.active && input.active === false)
+        ? existing.teacherId
+        : null;
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.classTeacherAssignment.update({
+        where: { id, schoolId },
+        data: { ...input, remarks: input.remarks || null },
+        include,
+      });
+      if (removedTeacherId) {
+        const teacher = await tx.teacher.findFirst({
+          where: { id: removedTeacherId, schoolId },
+          select: { clerkId: true },
+        });
+        if (teacher?.clerkId) {
+          const member = await tx.membership.findFirst({
+            where: { schoolId, isActive: true, user: { clerkUserId: teacher.clerkId } },
+            select: { id: true, userId: true },
+          });
+          if (member) {
+            const { revokeStaffAuthorizations } = await import("@/lib/authorization/revocation");
+            await revokeStaffAuthorizations(tx, {
+              schoolId,
+              targetMembershipId: member.id,
+              targetUserId: member.userId,
+              reason: "TEACHER_ASSIGNMENT_REMOVED",
+              actor: { schoolId, userId: member.userId, role: "SCHOOL_ADMIN", user: {} },
+              revokeContactGrants: true,
+              expireSensitiveSessions: false,
+              revokeVaultDevices: false,
+              revokePrivacyAuthority: false,
+            });
+          }
+        }
+      }
+      return updated;
     });
   },
 };

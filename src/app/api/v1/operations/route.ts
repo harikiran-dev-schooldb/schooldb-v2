@@ -1,3 +1,5 @@
+import { requireSynchronousFinancialExport } from "@/features/finance-governance/export-access";
+import { ApiError } from "@/lib/errors";
 import { z } from "zod";
 
 import {
@@ -21,7 +23,7 @@ import {
   updatePickup,
 } from "@/features/operations/service";
 import { apiHandler } from "@/lib/api";
-import { requireRole } from "@/lib/auth";
+import { requireRole, requireRoleStrict } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 import { prisma } from "@/lib/prisma";
 import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
@@ -41,7 +43,9 @@ export async function POST(request: Request) {
   return apiHandler(async () => {
     const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN", "ACCOUNTANT", "RECEPTIONIST"]);
     const input = schema.parse(await request.json());
-    const actionModule: StaffPermissionModule = input.action === "CHECK_IN_VISITOR" || input.action === "CHECK_OUT_VISITOR"
+    if (["SAVE_SALARY", "RUN_PAYROLL"].includes(input.action) && membership.role !== "SCHOOL_ADMIN") throw new ApiError(403, "School administrator required for payroll configuration.");
+    if (input.action === "MARK_PAYROLL_PAID" && !["SCHOOL_ADMIN", "ACCOUNTANT"].includes(membership.role)) throw new ApiError(403, "School finance staff required.");
+    const actionModule: StaffPermissionModule = input.action === "MARK_PAYROLL_PAID" ? "FEES" : input.action === "CHECK_IN_VISITOR" || input.action === "CHECK_OUT_VISITOR"
       ? "FRONT_OFFICE"
       : input.action === "SAVE_HEALTH_RECORD" || input.action === "LOG_HEALTH_VISIT"
         ? "FRONT_OFFICE"
@@ -69,7 +73,7 @@ export async function POST(request: Request) {
           : input.action === "DECIDE_STAFF_LEAVE" ? decideStaffLeave(...args)
           : input.action === "SAVE_SALARY" ? saveSalaryStructure(...args)
           : input.action === "RUN_PAYROLL" ? runPayroll(...args)
-          : input.action === "MARK_PAYROLL_PAID" ? markPayrollPaid(membership.schoolId, input.data)
+          : input.action === "MARK_PAYROLL_PAID" ? markPayrollPaid(...args)
           : input.action === "CHECK_IN_VISITOR" ? checkInVisitor(...args, mutationId)
           : input.action === "CHECK_OUT_VISITOR" ? checkOutVisitor(membership.schoolId, input.data)
           : input.action === "SAVE_HEALTH_RECORD" ? saveHealthRecord(...args)
@@ -83,10 +87,11 @@ export async function POST(request: Request) {
       },
     );
 
+    const approvalRequired = mutation.data && typeof mutation.data === "object" && "approvalRequired" in mutation.data && mutation.data.approvalRequired;
     return ApiResponse.success(
       mutation.data,
-      mutation.replayed ? "Offline change was already synchronized." : "Saved successfully.",
-      mutation.replayed ? 200 : 201,
+      approvalRequired ? "Payroll payment submitted for independent approval." : mutation.replayed ? "Offline change was already synchronized." : "Saved successfully.",
+      approvalRequired ? 202 : mutation.replayed ? 200 : 201,
     );
   });
 }
@@ -146,11 +151,15 @@ export async function GET(request: Request) {
       });
       return ApiResponse.success({ date, attendance }, "Staff attendance loaded.");
     }
+    if (url.searchParams.get("kind") === "payroll-report") {
+      await requireRoleStrict(["SCHOOL_ADMIN" ]);
+      await requireSynchronousFinancialExport();
+    }
     if (url.searchParams.get("kind") !== "payroll-report") return ApiResponse.error("Unknown report.", 400);
     const year = Number(url.searchParams.get("year") || new Date().getFullYear());
     const month = Number(url.searchParams.get("month") || new Date().getMonth() + 1);
     const entries = await prisma.payrollEntry.findMany({
-      where: { schoolId: membership.schoolId, payrollRun: { year, month } },
+      where: { schoolId: membership.schoolId, payrollRun: { year, month, schoolId: membership.schoolId }, teacher: { schoolId: membership.schoolId } },
       orderBy: { teacher: { fullName: "asc" } },
       include: { teacher: { select: { employeeId: true, fullName: true } } },
     });

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireTenant } from "@/lib/auth";
 import { writeAuditLog } from "@/lib/audit";
+import { revokeStaffAuthorizations } from "@/lib/authorization/revocation";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireSensitiveSession } from "@/lib/sensitive-session";
@@ -22,7 +23,7 @@ export async function emergencyRevokeStaffAccess(value: unknown) {
   const target = await prisma.$transaction(async (tx) => {
     const principal = await tx.membership.findFirst({
       where: { id: actor.id, schoolId: actor.schoolId, userId: actor.userId, isActive: true },
-      select: { role: true, designation: true },
+      select: { role: true, designation: true, isActive: true, isPrivacyAuthority: true },
     });
     if (!principal || !canOwnSchoolVault(principal)) throw new ApiError(403, "Principal authorization changed.");
     const member = await tx.membership.findFirst({
@@ -32,6 +33,8 @@ export async function emergencyRevokeStaffAccess(value: unknown) {
         userId: true,
         role: true,
         designation: true,
+        isActive: true,
+        isPrivacyAuthority: true,
         user: { select: { clerkUserId: true } },
       },
     });
@@ -44,32 +47,15 @@ export async function emergencyRevokeStaffAccess(value: unknown) {
       data: { isActive: false, contactAccessRequestsEnabled: false },
     });
     if (changed.count !== 1) throw new ApiError(409, "Staff membership changed. Refresh and retry.");
-    await Promise.all([
-      tx.contactAccessGrant.updateMany({
-        where: { schoolId: actor.schoolId, membershipId: member.id, revokedAt: null },
-        data: { revokedAt: now, revokedBy: actor.id },
-      }),
-      tx.contactAccessRequest.updateMany({
-        where: { schoolId: actor.schoolId, membershipId: member.id, status: "PENDING" },
-        data: { status: "REJECTED", resolvedAt: now, resolvedBy: actor.id },
-      }),
-      tx.contactRevealRequest.updateMany({
-        where: { schoolId: actor.schoolId, membershipId: member.id, status: { in: ["PENDING", "DELIVERED"] } },
-        data: { status: "REVOKED" },
-      }),
-      tx.contactChangeRequest.updateMany({
-        where: { schoolId: actor.schoolId, makerMembershipId: member.id, status: "PENDING" },
-        data: { status: "CANCELLED", checkerMembershipId: actor.id, decisionReason: input.reason, decidedAt: now },
-      }),
-      tx.authenticationEvent.updateMany({
-        where: { schoolId: actor.schoolId, userId: member.userId, expiresAt: { gt: now } },
-        data: { expiresAt: now },
-      }),
-      tx.vaultDevice.updateMany({
-        where: { schoolId: actor.schoolId, userId: member.userId, revokedAt: null },
-        data: { status: "REVOKED", revokedAt: now },
-      }),
-    ]);
+    await revokeStaffAuthorizations(tx, {
+      schoolId: actor.schoolId,
+      targetMembershipId: member.id,
+      targetUserId: member.userId,
+      reason: "EMERGENCY_REVOCATION",
+      actor,
+      detail: input.reason,
+      now,
+    });
     await writeAuditLog(tx, {
       actor,
       module: "SYSTEM",

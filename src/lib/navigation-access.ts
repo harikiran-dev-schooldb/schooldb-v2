@@ -23,6 +23,9 @@ const ALWAYS_VISIBLE_MEMBER_ROUTES = new Set([
 ]);
 
 const ROLE_ONLY_MEMBER_ROUTES = new Map<string, Set<string>>([
+  ["reports", new Set(["SCHOOL_ADMIN", "SUPER_ADMIN"])],
+  ["management-analytics", new Set(["SCHOOL_ADMIN", "SUPER_ADMIN"])],
+  ["fees/approvals", new Set(["SCHOOL_ADMIN", "ACCOUNTANT"])],
   ["teacher/profile", new Set(["TEACHER"])],
   ["schools/route-access", new Set(["SUPER_ADMIN"])],
 ]);

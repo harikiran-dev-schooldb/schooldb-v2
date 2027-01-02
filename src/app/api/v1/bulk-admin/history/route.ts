@@ -31,7 +31,7 @@ export async function GET() {
         })
       : [];
     const rolledBack = new Set(rollbacks.map((r) => r.entityId));
-    return ApiResponse.success(imports.filter(item=>canAccessAdminImport(member,item.entityType,false)).map((item) => ({ id:item.id, entityType:item.entityType, summary:item.summary, actorName:item.actorName, createdAt:item.createdAt, rollbackAvailable: !rolledBack.has(item.id) && Boolean((item.metadata as ImportMetadata | null)?.rollbackAvailable) })));
+    return ApiResponse.success(imports.filter(item=>canAccessAdminImport(member,item.entityType,false)).map((item) => ({ id:item.id, entityType:item.entityType, summary:item.summary, actorName:item.actorName, createdAt:item.createdAt, rollbackAvailable: !rolledBack.has(item.id) && item.entityType !== "expenses" && Boolean((item.metadata as ImportMetadata | null)?.rollbackAvailable) })));
   });
 }
 
@@ -48,6 +48,7 @@ export async function DELETE(request: Request) {
       const metadata=entry.metadata as ImportMetadata|null;
       const kind=metadata?.kind??entry.entityType;
       if(kind!==entry.entityType||!canAccessAdminImport(member,kind,true))throw new ApiError(403,"Rollback is not enabled for this school.");
+      if (kind === "expenses") throw new ApiError(409, "Financial history is retained. Request individual expense reversals instead.");
       const ids=metadata?.createdIds;
       if(!Array.isArray(ids)||!ids.length||ids.length>1000||ids.some(id=>typeof id!=="string"||!id)||new Set(ids).size!==ids.length||!metadata?.rollbackAvailable)throw new ApiError(409,"This import cannot be safely rolled back.");
       // Refuse the entire rollback if a record has since changed or disappeared.
@@ -57,7 +58,6 @@ export async function DELETE(request: Request) {
       if(kind==="inventory"&&await tx.inventoryMovement.count({where:{itemId:{in:ids}}})>0)throw new ApiError(409,"Imported assets have stock movements. Review them individually; nothing was removed.");
       let count=0;
       if(kind==="inventory")count=(await tx.inventoryItem.deleteMany({where})).count;
-      if(kind==="expenses")count=(await tx.expense.deleteMany({where})).count;
       if(kind==="calendar")count=(await tx.schoolCalendarEvent.deleteMany({where})).count;
       if(kind==="parent-links")count=(await tx.parentStudentLink.deleteMany({where})).count;
       if(kind==="salary-structures")count=(await tx.salaryStructure.deleteMany({where})).count;

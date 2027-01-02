@@ -1,3 +1,5 @@
+import { hasConflictingProviderRefund } from "../cashfree-refund-contract";
+import { dispatchApprovedRefund } from "@/features/finance-governance/refund-dispatch";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
@@ -9,7 +11,9 @@ import {
   formatGatewayPaymentRemarks,
   validatePartialTermPaymentPolicy,
 } from "@/features/fee-payments/partial-payment-policy";
-import { feePaymentService } from "@/features/fee-payments/services/fee-payment.service";
+import { reconcileRefundInTransaction } from "../refund-reconciliation-core";
+import { financeGovernance } from "@/features/finance-governance/service";
+import type { FinanceActor } from "@/features/finance-governance/access";
 import { notifyFeePayment } from "@/features/notifications/events";
 import { confirmedCashfreePaymentReference } from "../cashfree-settlement-policy";
 import {
@@ -74,17 +78,6 @@ function cashfreePublicToken(orderId: string) {
     .digest("base64url");
 }
 
-function providerRefundId() {
-  return `SDB-REF-${Date.now()}-${randomBytes(5).toString("hex")}`;
-}
-
-function refundStatus(value: string) {
-  if (value === "SUCCESS") return "SUCCESS" as const;
-  if (value === "CANCELLED") return "CANCELLED" as const;
-  if (value === "FAILED") return "FAILED" as const;
-  return "PENDING" as const;
-}
-
 async function applyProviderRefund(
   order: {
     id: string;
@@ -98,64 +91,10 @@ async function applyProviderRefund(
     status_description?: string;
     refund_arn?: string;
     processed_at?: string;
+    refund_amount?: number;
   },
 ) {
-  const status = refundStatus(provider.refund_status);
-  const refund = await prisma.cashfreeRefund.update({
-    where: { providerRefundId: provider.refund_id },
-    data: {
-      status,
-      cashfreeRefundId: provider.cf_refund_id || undefined,
-      statusDescription: provider.status_description?.slice(0, 500) || null,
-      refundArn: provider.refund_arn || null,
-      processedAt: provider.processed_at ? new Date(provider.processed_at) : status === "SUCCESS" ? new Date() : null,
-      lastReconciledAt: new Date(),
-    },
-  });
-
-  if (status === "SUCCESS" && order.feePaymentId) {
-    const payment = await prisma.feePayment.findUnique({
-      where: { id: order.feePaymentId },
-      select: {
-        status: true,
-        receiptNo: true,
-        studentEnrollment: { select: { id: true, studentId: true } },
-      },
-    });
-    if (payment?.status === "SUCCESS") {
-      await feePaymentService.refund(
-        order.schoolId,
-        order.feePaymentId,
-        refund.reason,
-        refund.initiatedByUserId,
-      );
-      try {
-        await prisma.studentActivity.create({
-          data: {
-            schoolId: order.schoolId,
-            studentId: payment.studentEnrollment.studentId,
-            enrollmentId: payment.studentEnrollment.id,
-            performedByUserId: refund.initiatedByUserId,
-            type: "FEE_PAYMENT_REFUNDED",
-            title: "Online fee payment refunded",
-            description: `${payment.receiptNo}: ${refund.reason}`,
-            sourceType: "CASHFREE_REFUND",
-            sourceId: refund.id,
-            metadata: {
-              receiptNo: payment.receiptNo,
-              refundId: refund.providerRefundId,
-              refundArn: refund.refundArn,
-              amount: Number(refund.amount),
-            },
-          },
-        });
-      } catch (error) {
-        console.error("Cashfree refund activity write failed", error);
-      }
-    }
-  }
-
-  return refund;
+  return runSerializableTransaction(tx => reconcileRefundInTransaction(tx, order, provider));
 }
 
 export const cashfreePaymentService = {
@@ -683,67 +622,27 @@ export const cashfreePaymentService = {
     return settledOrder;
   },
 
-  async initiateRefund({
-    schoolId,
-    feePaymentId,
-    reason,
-    initiatedByUserId,
-  }: {
-    schoolId: string;
-    feePaymentId: string;
-    reason: string;
-    initiatedByUserId: string;
-  }) {
-    const order = await prisma.cashfreePaymentOrder.findFirst({
-      where: { schoolId, feePaymentId, status: "PAID" },
-      include: { refunds: { orderBy: { createdAt: "desc" } } },
+  async initiateRefund(actor: FinanceActor, approvalRequestId: string) {
+    return dispatchApprovedRefund(financeGovernance, actor, approvalRequestId, async refund => {
+      let observed;
+      try { observed = await getCashfreeOrderRefunds(refund.order.providerOrderId); }
+      catch { throw new ApiError(502, "Refund state could not be verified. Reconcile before retrying."); }
+      if (hasConflictingProviderRefund(observed, refund.providerRefundId)) throw new ApiError(409, "Another gateway refund requires reconciliation before this command can be sent.");
+      const known = observed.find(item => item.refund_id === refund.providerRefundId);
+      let provider;
+      try {
+        provider = known ?? await createCashfreeRefund({ orderId: refund.order.providerOrderId, refundId: refund.providerRefundId, amount: Number(refund.amount), note: refund.reason });
+      } catch {
+        throw new ApiError(502, "Refund submission could not be verified. Reconcile the existing refund before retrying.");
+      }
+      return applyProviderRefund(refund.order, provider);
     });
-    if (!order) throw new ApiError(404, "Cashfree payment order not found.");
-
-    const completed = order.refunds.find((refund) => refund.status === "SUCCESS");
-    if (completed) return completed;
-
-    let refund = order.refunds.find((item) => item.status === "PENDING");
-    if (!refund) {
-      refund = await prisma.cashfreeRefund.create({
-        data: {
-          schoolId,
-          orderId: order.id,
-          feePaymentId,
-          providerRefundId: providerRefundId(),
-          amount: order.amount,
-          reason,
-          initiatedByUserId,
-        },
-      });
-    }
-
-    try {
-      const provider = await createCashfreeRefund({
-        orderId: order.providerOrderId,
-        refundId: refund.providerRefundId,
-        amount: Number(refund.amount),
-        note: refund.reason,
-      });
-      return applyProviderRefund(order, provider);
-    } catch (error) {
-      await prisma.cashfreeRefund.update({
-        where: { id: refund.id },
-        data: {
-          statusDescription: error instanceof Error ? error.message.slice(0, 500) : "Refund request failed",
-          lastReconciledAt: new Date(),
-        },
-      });
-      throw error;
-    }
   },
 
   async reconcileOrder(providerOrderIdValue: string) {
     const order = await this.verifyAndSettle(providerOrderIdValue);
     const providerRefunds = await getCashfreeOrderRefunds(providerOrderIdValue);
-    const matchedRefundIds = new Set<string>();
     for (const provider of providerRefunds) {
-      matchedRefundIds.add(provider.refund_id);
       const local = await prisma.cashfreeRefund.findUnique({
         where: { providerRefundId: provider.refund_id },
         select: { id: true },
@@ -751,19 +650,8 @@ export const cashfreePaymentService = {
       if (local) await applyProviderRefund(order, provider);
     }
 
-    const pendingLocalRefunds = await prisma.cashfreeRefund.findMany({
-      where: { orderId: order.id, status: "PENDING" },
-    });
-    for (const refund of pendingLocalRefunds) {
-      if (matchedRefundIds.has(refund.providerRefundId)) continue;
-      const provider = await createCashfreeRefund({
-        orderId: order.providerOrderId,
-        refundId: refund.providerRefundId,
-        amount: Number(refund.amount),
-        note: refund.reason,
-      });
-      await applyProviderRefund(order, provider);
-    }
+    // Reconciliation only observes provider state. New or retry submissions must
+    // use the approved, live-authorized dispatch path (including scheduled jobs).
     return prisma.cashfreePaymentOrder.findUniqueOrThrow({
       where: { id: order.id },
       include: { refunds: { orderBy: { createdAt: "desc" } } },

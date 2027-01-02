@@ -46,8 +46,8 @@ export async function POST(request: Request) {
     });
 
     return ApiResponse.success(
-      { id: job.id, status: job.status },
-      "Your report is being prepared.",
+      { id: job.id, status: job.status, approvalRequired: job.approvalRequired },
+      job.approvalRequired ? "Financial export submitted for independent approval." : "Your report is being prepared.",
       202,
     );
   });

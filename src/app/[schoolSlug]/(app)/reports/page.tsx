@@ -9,7 +9,7 @@ import { ReportStudio } from "@/features/reports/ReportStudio";
 import { PrincipalBriefing } from "@/features/reports/PrincipalBriefing";
 import { STUDIO_CATALOG, type StudioKind } from "@/features/reports/studio-core";
 import { getReportsPageData } from "@/features/reports/service";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 
 type Props = {
   params: Promise<{ schoolSlug: string }>;

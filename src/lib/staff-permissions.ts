@@ -210,7 +210,6 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/operations", read: ["STAFF", "FRONT_OFFICE", "INVENTORY", "REPORTS"], write: ["STAFF", "FRONT_OFFICE", "INVENTORY"] },
   { prefix: "/api/v1/dashboard", read: ["DASHBOARD"] },
   { prefix: "/api/v1/payment-settings/direct-upi", read: ["FEES"], write: ["FEES"] },
-  { prefix: "/api/v1/payment-settings/online-gateways", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/payment-settings/partial-payments", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/payment-settings/virtual-account", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/online-payments/cashfree/staff", read: ["FEES"], write: ["FEES"] },
@@ -237,6 +236,36 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
 
 export function encodeStaffPermission(module: StaffPermissionModule, level: Exclude<StaffAccessLevel, "NONE">) {
   return `${module}:${level}`;
+}
+
+export function parseStaffPermission(
+  entry: string,
+): { module: StaffPermissionModule; level: Exclude<StaffAccessLevel, "NONE"> } | null {
+  if (typeof entry !== "string") return null;
+  const [module, level] = entry.split(":");
+  if (!MODULE_KEYS.has(module) || !["VIEW", "MANAGE"].includes(level)) {
+    return null;
+  }
+  return {
+    module: module as StaffPermissionModule,
+    level: level as Exclude<StaffAccessLevel, "NONE">,
+  };
+}
+
+export function getDefaultStaffPermissions(role: string): string[] {
+  if (role === "SUPER_ADMIN" || role === "SCHOOL_ADMIN") {
+    return STAFF_PERMISSION_MODULES.map((m) => encodeStaffPermission(m.key, "MANAGE"));
+  }
+  const defaults = DEFAULT_ROLE_LEVELS[role];
+  if (!defaults) return [];
+  return Object.entries(defaults)
+    .filter(([, level]) => level === "VIEW" || level === "MANAGE")
+    .map(([module, level]) =>
+      encodeStaffPermission(
+        module as StaffPermissionModule,
+        level as Exclude<StaffAccessLevel, "NONE">,
+      ),
+    );
 }
 
 export function normalizeStaffPermissions(value: unknown) {
@@ -365,6 +394,7 @@ const SELF_SERVICE_API_PREFIXES = [
 ] as const;
 
 const ROLE_ONLY_API_PREFIXES = [
+  "/api/v1/finance-governance",
   "/api/v1/jarvis/ask",
   "/api/v1/jarvis/speak",
   "/api/v1/privacy/pending-count",
@@ -383,6 +413,7 @@ const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/compliance",
   "/api/v1/onboarding",
   "/api/v1/parent-registration",
+  "/api/v1/payment-settings/online-gateways",
   "/api/v1/privacy-policy",
   "/api/v1/school-setup",
   "/api/v1/schools",
@@ -397,6 +428,28 @@ const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/system",
   "/api/v1/vault",
 ] as const;
+
+/**
+ * Sensitive sub-endpoints that live under delegated module URL prefixes but
+ * must NEVER be bypassed by custom module permissions (`CV-03`).
+ */
+export const NON_DELEGABLE_API_PREFIXES = [
+  "/api/v1/payment-settings/online-gateways",
+  "/api/v1/payment-settings/direct-upi",
+  "/api/v1/payment-settings/partial-payments",
+  "/api/v1/payment-settings/virtual-account",
+  "/api/v1/students/logins/bulk",
+  "/api/v1/admissions/governance",
+  "/api/v1/admissions/settings",
+  "/api/v1/attendance/lock-all",
+] as const;
+
+export function isNonDelegableApiPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return NON_DELEGABLE_API_PREFIXES.some((prefix) =>
+    matchesApiPrefix(pathname, prefix),
+  );
+}
 
 export function classifyApiRequestPath(pathname: string): ApiAccessClassification {
   if (pathname.startsWith("/api/v1/public/") || pathname.startsWith("/api/v1/webhooks/")) return "PUBLIC";
