@@ -37,7 +37,7 @@ try{
   const school=await prisma.school.create({data:{name:'Synthetic server storage',slug:'storage-'+id()}});
   const other=await prisma.school.create({data:{name:'Other synthetic storage',slug:'storage-'+id()}});
   const user=await prisma.user.create({data:{clerkUserId:'fixture-'+id(),email:'principal@example.invalid',phone:'9000000001',firstName:'Synthetic'}});
-  const principal=await prisma.membership.create({data:{schoolId:school.id,userId:user.id,role:'SCHOOL_ADMIN',designation:'Principal',loginEmail:'principal@example.invalid',loginEmailManaged:true,loginEmailVerifiedAt:new Date()},include:{user:true,school:true}});
+  const principal=await prisma.membership.create({data:{schoolId:school.id,userId:user.id,role:'SCHOOL_ADMIN',designation:'Principal',isPrivacyAuthority:true,loginEmail:'principal@example.invalid',loginEmailManaged:true,loginEmailVerifiedAt:new Date()},include:{user:true,school:true}});
   globalThis.__contactFlowActor=principal;
   const syllabus=await prisma.syllabus.create({data:{schoolId:school.id,name:'Synthetic'}});
   const branch=await prisma.academicBranch.create({data:{schoolId:school.id,syllabusId:syllabus.id,name:'Synthetic'}});
