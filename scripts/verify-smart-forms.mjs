@@ -28,7 +28,7 @@ const { createIdempotentFeePayment, resolvePendingFeePayment } = await import(".
 const date = new Date("2026-07-01");
 const actor = randomUUID();
 async function fixture() {
-  const school = await prisma.school.create({data:{name:"CI Smart Forms",slug:"ci-forms-"+randomUUID()}});
+  const school = await prisma.school.create({data:{name:"CI Smart Forms",slug:"ci-forms-"+randomUUID(),allowPartialTermPayments:true}});
   const schoolId = school.id;
   const syllabus = await prisma.syllabus.create({data:{schoolId,name:"CI syllabus"}});
   const branch = await prisma.academicBranch.create({data:{schoolId,syllabusId:syllabus.id,name:"CI branch"}});
