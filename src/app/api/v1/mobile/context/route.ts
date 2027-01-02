@@ -1,6 +1,10 @@
 import { auth } from "@clerk/nextjs/server";
 import { observeStaffSession } from "@/lib/staff-session-audit";
-import { currentTeacherAccess, requireMembership } from "@/lib/auth";
+import {
+  currentTeacherAccess,
+  getEffectivePermissionsForMembership,
+  requireMembership,
+} from "@/lib/auth";
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
 import { canUnlockAttendance } from "@/features/attendance/policy";
@@ -29,6 +33,14 @@ export async function GET(request: Request) {
       membership.school.updatedAt,
     );
 
+    const effective = getEffectivePermissionsForMembership(membership);
+    const effectiveMembership = {
+      role: membership.role,
+      customPermissionsEnabled:
+        membership.customPermissionsEnabled || Boolean(effective.templateId),
+      permissions: effective.modulePermissions,
+    };
+
     return ApiResponse.success({
       userName: fullName || membership.user.email,
       schoolName: membership.school.name,
@@ -37,7 +49,14 @@ export async function GET(request: Request) {
         : null,
       schoolSlug: membership.school.slug,
       role: membership.role,
-      designation: membership.designation,
+      designation: membership.schoolDesignation?.name ?? membership.designation,
+      // Additive Phase 4 fields (strictly backward-compatible for Android/web clients)
+      designationId: membership.designationId ?? null,
+      permissionTemplateId: effective.templateId,
+      permissionTemplateName: effective.templateName,
+      effectivePermissionSource: effective.source,
+      actionPermissions: effective.actionPermissions,
+      dataScope: effective.dataScope,
       contactStorage: await serverContactHealth(),
       phone: membership.user.phone,
       email: membership.user.email,
@@ -45,7 +64,7 @@ export async function GET(request: Request) {
       permissions: {
         canUnlockAttendance: canUnlockAttendance(
           membership.role,
-          membership.designation,
+          membership.schoolDesignation?.name ?? membership.designation,
         ),
       },
       teacherAccess: access
@@ -61,10 +80,10 @@ export async function GET(request: Request) {
           }
         : null,
       staffModules: STAFF_PERMISSION_MODULES
-        .filter((module) => isModuleEnabledForSchool(membership.school,module.key)&&hasModuleAccess(membership, module.key, "VIEW"))
+        .filter((module) => isModuleEnabledForSchool(membership.school, module.key) && hasModuleAccess(effectiveMembership, module.key, "VIEW"))
         .map((module) => module.key),
       staffManagedModules: STAFF_PERMISSION_MODULES
-        .filter((module) => isModuleEnabledForSchool(membership.school,module.key)&&hasModuleAccess(membership, module.key, "MANAGE"))
+        .filter((module) => isModuleEnabledForSchool(membership.school, module.key) && hasModuleAccess(effectiveMembership, module.key, "MANAGE"))
         .map((module) => module.key),
     });
   });

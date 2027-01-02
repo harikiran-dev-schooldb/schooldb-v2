@@ -74,6 +74,8 @@ export const CONTACT_MODEL_RELATIONS: Record<string, Record<string, string>> = {
     "libraryCategories": "LibraryCategory",
     "libraryLoans": "LibraryLoan",
     "memberships": "Membership",
+    "designations": "SchoolDesignation",
+    "permissionTemplates": "PermissionTemplate",
     "otpChallenges": "OtpChallenge",
     "parentStudentLinks": "ParentStudentLink",
     "periods": "Period",
@@ -279,13 +281,26 @@ export const CONTACT_MODEL_RELATIONS: Record<string, Record<string, string>> = {
   "SchoolCalendarEvent": {
     "school": "School"
   },
+  "PermissionTemplate": {
+    "school": "School",
+    "designations": "SchoolDesignation",
+    "memberships": "Membership"
+  },
+  "SchoolDesignation": {
+    "school": "School",
+    "permissionTemplate": "PermissionTemplate",
+    "memberships": "Membership"
+  },
   "Membership": {
     "school": "School",
     "user": "User",
+    "schoolDesignation": "SchoolDesignation",
+    "permissionTemplate": "PermissionTemplate",
     "contactAccessRequests": "ContactAccessRequest",
     "contactAccessGrants": "ContactAccessGrant",
     "contactRevealRequests": "ContactRevealRequest",
-    "contactChangeRequests": "ContactChangeRequest"
+    "contactChangeRequests": "ContactChangeRequest",
+    "ownedVaults": "SchoolVault"
   },
   "AuditLog": {
     "actor": "User",
@@ -335,7 +350,8 @@ export const CONTACT_MODEL_RELATIONS: Record<string, Record<string, string>> = {
     "school": "School"
   },
   "SchoolVault": {
-    "school": "School"
+    "school": "School",
+    "ownerMembership": "Membership"
   },
   "VaultKeyVersion": {
     "school": "School",
@@ -810,6 +826,7 @@ export const CONTACT_MODEL_RELATIONS: Record<string, Record<string, string>> = {
     "studentEnrollment": "StudentEnrollment"
   },
   "CashfreeRefund": {
+    "approvalRequest": "GovernanceRequest",
     "school": "School",
     "order": "CashfreePaymentOrder",
     "feePayment": "FeePayment"
@@ -1028,6 +1045,7 @@ export const CONTACT_MODEL_RELATIONS: Record<string, Record<string, string>> = {
     "school": "School"
   },
   "GovernanceRequest": {
+    "cashfreeRefunds": "CashfreeRefund",
     "school": "School"
   },
   "ConfidentialStudentConcern": {

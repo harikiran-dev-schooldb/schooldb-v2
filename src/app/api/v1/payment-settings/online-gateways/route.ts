@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { apiHandler } from "@/lib/api";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
 
@@ -17,7 +17,7 @@ const onlineGatewaysSettingsSchema = z.object({
 export async function POST(request: Request) {
   return apiHandler(async () => {
     const input = onlineGatewaysSettingsSchema.parse(await request.json());
-    const membership = await requireRole(["SUPER_ADMIN"], input.schoolSlug);
+    const membership = await requireRoleStrict(["SUPER_ADMIN"], input.schoolSlug);
 
     const school = await prisma.school.update({
       where: { id: membership.schoolId },

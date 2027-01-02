@@ -1,3 +1,5 @@
+import { financeGovernance } from "@/features/finance-governance/service";
+import { assertExportAccess } from "@/features/reports/export-policy";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
@@ -25,6 +27,9 @@ export async function GET(_request: Request, { params }: Props) {
     if (job.filters && typeof job.filters === "object" && !Array.isArray(job.filters) && "studio" in job.filters) {
       assertStudioAccess(membership, studioConfigSchema.parse(job.filters.studio).kind);
     }
+    const config = job.filters && typeof job.filters === "object" && !Array.isArray(job.filters) && "studio" in job.filters ? studioConfigSchema.parse(job.filters.studio) : null;
+    assertExportAccess(membership, !config || config.kind === "fees" || config.kind === "management");
+    if ((!config || config.kind === "fees" || config.kind === "management") && !(await financeGovernance.ensureExportApproval({ schoolId: membership.schoolId, userId: membership.userId }, id))) throw new ApiError(403, "Independent export approval required.");
     if (job.expiresAt && job.expiresAt <= new Date()) {
       throw new ApiError(410, "This report export has expired. Please create it again.");
     }

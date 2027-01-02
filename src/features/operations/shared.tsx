@@ -130,8 +130,8 @@ export function useOperationMutation() {
   ) {
     startTransition(async () => {
       try {
-        await operationRequest(action, data);
-        toast.success(options?.success ?? "Saved successfully.");
+        const result = await operationRequest(action, data);
+        toast.success(result?.approvalRequired ? "Payroll payment submitted for independent approval." : options?.success ?? "Saved successfully.");
         options?.after?.();
         router.refresh();
       } catch (error) {

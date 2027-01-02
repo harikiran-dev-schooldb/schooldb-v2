@@ -1,7 +1,9 @@
+import { apiHandler } from "@/lib/api";
+import { requireSynchronousFinancialExport } from "@/features/finance-governance/export-access";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { writeAuditLog } from "@/lib/audit";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
 import { studentTermBalances, matchesStudentTermStatus, STUDENT_TERM_STATUSES, type StudentTermStatus } from "@/features/reports/student-term-balances";
@@ -10,8 +12,10 @@ import { EXPORT_QUERY_ROW_LIMIT, exportRowLimitResponse } from "@/lib/reports/li
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ schoolSlug: string }> }) {
+  return apiHandler(async () => {
   const { schoolSlug } = await params;
   const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  await requireSynchronousFinancialExport(schoolSlug);
   const q = request.nextUrl.searchParams;
   const academicYearId = q.get("academicYearId") || undefined;
   const installmentName = q.get("installmentName")?.trim() || undefined;
@@ -85,4 +89,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   studentSheet.views = [{state:"frozen",ySplit:3}];
   const buffer=await workbook.xlsx.writeBuffer();
   return new NextResponse(Buffer.from(buffer),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename="${safeReportFilename(school.name)}-fee-term-summary-${safeReportFilename(year.name)}.xlsx"`,"Cache-Control":"no-store"}});
+
+  });
 }

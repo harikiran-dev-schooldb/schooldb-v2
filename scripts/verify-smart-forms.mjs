@@ -28,7 +28,7 @@ const { createIdempotentFeePayment, resolvePendingFeePayment } = await import(".
 const date = new Date("2026-07-01");
 const actor = randomUUID();
 async function fixture() {
-  const school = await prisma.school.create({data:{name:"CI Smart Forms",slug:"ci-forms-"+randomUUID()}});
+  const school = await prisma.school.create({data:{name:"CI Smart Forms",slug:"ci-forms-"+randomUUID(),allowPartialTermPayments:true}});
   const schoolId = school.id;
   const syllabus = await prisma.syllabus.create({data:{schoolId,name:"CI syllabus"}});
   const branch = await prisma.academicBranch.create({data:{schoolId,syllabusId:syllabus.id,name:"CI branch"}});
@@ -58,7 +58,7 @@ try {
   await feePlanRepository.update(a.plan.id,a.schoolId,metadata);
   assert.equal(await prisma.feePlanCustomInstallment.count({where:{feePlanItemId:a.item.id}}),1);
   await assert.rejects(feePlanRepository.update(a.plan.id,a.schoolId,{...metadata,items:[{...metadata.items[0],amount:201}]}));
-  const input={studentEnrollmentId:a.enrollment.id,allocations:[{studentFeeInstallmentId:a.installment.id,amount:25.25}],paymentDate:"2026-07-01",paymentMode:"CASH"};
+  const input={studentEnrollmentId:a.enrollment.id,allocations:[{studentFeeInstallmentId:a.installment.id,amount:25.25}],paymentDate:"2026-07-01",paymentMode:"CASH",remarks:"Partial term payment"};
   const key=randomUUID();
   const [first,second]=await Promise.all([createIdempotentFeePayment(a.schoolId,actor,input,key),createIdempotentFeePayment(a.schoolId,actor,input,key)]);
   assert.equal(first.payment.id,second.payment.id);
@@ -91,7 +91,7 @@ try {
   const newSection = await prisma.section.create({data:{classId:newClass.id,name:"A"}});
   await prisma.feePlan.update({where:{id:lifecycle.plan.id},data:{appliesToAllClasses:false,classes:{create:{classId:oldClass.id}}}});
   await prisma.feePlan.create({data:{schoolId:lifecycle.schoolId,academicYearId:lifecycle.enrollment.academicYearId,name:"Corrected plan",appliesToAllClasses:false,classes:{create:{classId:newClass.id}},items:{create:{feeCategoryId:lifecycle.item.feeCategoryId,frequency:"CUSTOM",amount:300,installments:{create:{name:"Term 1",amount:300,dueDate:date,sequence:1}}}}}});
-  const posted = await createIdempotentFeePayment(lifecycle.schoolId,lifecycleActor.id,{studentEnrollmentId:lifecycle.enrollment.id,allocations:[{studentFeeInstallmentId:lifecycle.installment.id,amount:80}],paymentDate:"2026-07-01",paymentMode:"CASH"},randomUUID());
+  const posted = await createIdempotentFeePayment(lifecycle.schoolId,lifecycleActor.id,{studentEnrollmentId:lifecycle.enrollment.id,allocations:[{studentFeeInstallmentId:lifecycle.installment.id,amount:80}],paymentDate:"2026-07-01",paymentMode:"CASH",remarks:"Partial term payment"},randomUUID());
   const preview = await studentEnrollmentService.previewClassChange(lifecycle.enrollment.id,lifecycle.schoolId,newClass.id);
   assert.equal(preview.canChange,true,JSON.stringify(preview.blockers));
   assert.equal(preview.paidCorrection.transferredPaise,8000);

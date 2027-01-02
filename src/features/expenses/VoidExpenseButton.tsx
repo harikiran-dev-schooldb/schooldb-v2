@@ -28,7 +28,16 @@ export function VoidExpenseButton({
     { error: "", success: false },
   );
 
-  if (state.success) return null;
+  if (state.success) {
+    return (
+      <span
+        role="status"
+        className="inline-flex items-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+      >
+        Reversal awaiting independent approval
+      </span>
+    );
+  }
 
   return (
     <>
@@ -50,7 +59,7 @@ export function VoidExpenseButton({
           <AlertDialogHeader>
             <AlertDialogTitle>Void this expense?</AlertDialogTitle>
             <AlertDialogDescription>
-              The entry remains in the audit trail but is excluded from totals.
+              The entry remains posted until an independent administrator approves its reversal.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <form action={action} className="space-y-4">
@@ -72,7 +81,7 @@ export function VoidExpenseButton({
             <AlertDialogFooter>
               <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
               <Button variant="destructive" disabled={pending}>
-                {pending ? "Voiding…" : "Void expense"}
+                {pending ? "Voiding…" : "Request expense reversal"}
               </Button>
             </AlertDialogFooter>
           </form>

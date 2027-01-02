@@ -31,9 +31,10 @@ test("office staff explicitly selected scope or school-wide, never implied by ro
   assert.equal(contactAccessDecision({...base,actor:office,grant:{...grant,scope:"SCHOOL_WIDE"}}),"ALLOWED");
   assert.equal(validContactScope(actor,{...grant,scope:"SCHOOL_WIDE"}),false);
 });
-test("only designated school Principal approves; encrypted copies remain outside legacy reveal",()=>{
-  assert.equal(canApproveContactAccess({...actor,role:"SCHOOL_ADMIN",designation:"Principal"}),true);
-  assert.equal(canApproveContactAccess({...actor,role:"SUPER_ADMIN",designation:"Principal"}),false);
+test("only explicit school Privacy Authority approves; encrypted copies remain outside legacy reveal",()=>{
+  assert.equal(canApproveContactAccess({...actor,role:"SCHOOL_ADMIN",designation:"Principal",isPrivacyAuthority:true}),true);
+  assert.equal(canApproveContactAccess({...actor,role:"SCHOOL_ADMIN",designation:"Principal",isPrivacyAuthority:false}),false);
+  assert.equal(canApproveContactAccess({...actor,role:"SUPER_ADMIN",designation:"Principal",isPrivacyAuthority:true}),false);
   assert.equal(canApproveContactAccess({...actor,role:"SCHOOL_ADMIN",designation:"Administrator"}),false);
   assert.notEqual(contactAccessDecision({...base,hasEncryptedContact:true}),"ALLOWED");
   assert.notEqual(contactAccessDecision({...base,privacyMode:"SCHOOL_ENCRYPTED"}),"ALLOWED");

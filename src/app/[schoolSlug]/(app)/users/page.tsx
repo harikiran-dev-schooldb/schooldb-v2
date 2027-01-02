@@ -23,6 +23,7 @@ import {
 } from "@/features/users/StaffUsersDirectory";
 import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
 import { StaffAccessHealth } from "@/features/users/StaffAccessHealth";
+import { DesignationsAndTemplatesManager } from "@/features/users/DesignationsAndTemplatesManager";
 import { requireRole } from "@/lib/auth";
 import { isAdmissionsSupportWorkspace } from "@/lib/route-access";
 
@@ -478,6 +479,10 @@ export default async function StaffUsersPage({ params }: Props) {
           />
         </div>
       </section>
+
+      {["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) && (
+        <DesignationsAndTemplatesManager staffRows={rows} />
+      )}
     </div>
   );
 }

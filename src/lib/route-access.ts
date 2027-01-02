@@ -83,6 +83,7 @@ const navigationRoutes = [
   "fees/collection",
   "fees/outstanding",
   "fees/payments",
+  "fees/approvals",
   "fees/cashfree",
   "fees/easebuzz",
   "fees/upi-verification",
@@ -144,6 +145,7 @@ export function isRouteAllowed(config: RouteAccessConfig, href?: string) {
     );
   }
 
+  if (href === "fees/approvals") return config.allowedRoutes.includes("fees/approvals") || config.allowedRoutes.includes("fees/payments") || config.allowedRoutes.includes("fees/collection") || config.allowedRoutes.includes("expenses") || config.allowedRoutes.includes("staff-operations");
   if (config.allowedRoutes.includes(href)) return true;
   if (
     (href === "fees/cashfree" || href === "fees/easebuzz") &&

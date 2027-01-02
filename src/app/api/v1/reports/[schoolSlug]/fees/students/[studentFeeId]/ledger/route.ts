@@ -1,5 +1,7 @@
+import { apiHandler } from "@/lib/api";
+import { requireSynchronousFinancialExport } from "@/features/finance-governance/export-access";
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studentFeeLedgerService } from "@/features/student-fees/services/student-fee-ledger.service";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
@@ -8,8 +10,10 @@ import { exportRowLimitResponse } from "@/lib/reports/limits";
 export const runtime = "nodejs";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ schoolSlug: string; studentFeeId: string }> }) {
+  return apiHandler(async () => {
   const { schoolSlug, studentFeeId } = await params;
   const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  await requireSynchronousFinancialExport(schoolSlug);
   const [school, ledger] = await Promise.all([
     prisma.school.findFirst({ where: { id: tenant.schoolId, slug: schoolSlug }, select: { name: true } }),
     studentFeeLedgerService.get(studentFeeId, tenant.schoolId),
@@ -71,4 +75,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
 
   const buffer=await workbook.xlsx.writeBuffer();
   return new NextResponse(Buffer.from(buffer),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename="${safeReportFilename(ledger.student.admissionNo)}-fee-ledger-${safeReportFilename(ledger.academicYear.name)}.xlsx"`,"Cache-Control":"no-store"}});
+
+  });
 }

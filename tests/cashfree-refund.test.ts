@@ -1,3 +1,4 @@
+import { hasConflictingProviderRefund, type CashfreeRefund } from "../src/features/online-payments/cashfree-refund-contract.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -27,4 +28,12 @@ test("builds the Cashfree standard refund payload", () => {
       refund_speed: "STANDARD",
     },
   );
+});
+
+test("full refund dispatch rejects other pending/successful/unknown provider refund identities", () => {
+  for (const status of ["PENDING", "SUCCESS", "UNKNOWN"]) assert.equal(hasConflictingProviderRefund([{ refund_id: "other", refund_status: status } as CashfreeRefund], "current"), true);
+  assert.equal(hasConflictingProviderRefund([{ refund_id: "current", refund_status: "SUCCESS" } as CashfreeRefund], "current"), false);
+});
+test("terminal failed/cancelled provider identities do not authorize a dispatch by themselves", () => {
+  for (const status of ["FAILED", "CANCELLED"]) assert.equal(hasConflictingProviderRefund([{ refund_id: "old", refund_status: status } as CashfreeRefund], "current"), false);
 });

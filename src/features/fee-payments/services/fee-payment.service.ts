@@ -12,31 +12,4 @@ export const feePaymentService = {
     );
   },
 
-  void(
-    schoolId: string,
-    paymentId: string,
-    reason: string,
-    voidedBy: string,
-  ) {
-    return feePaymentRepository.void(
-      schoolId,
-      paymentId,
-      reason,
-      voidedBy,
-    );
-  },
-
-  refund(
-    schoolId: string,
-    paymentId: string,
-    reason: string,
-    refundedBy: string,
-  ) {
-    return feePaymentRepository.refund(
-      schoolId,
-      paymentId,
-      reason,
-      refundedBy,
-    );
-  },
 };

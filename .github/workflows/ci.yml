@@ -199,6 +199,12 @@ jobs:
           if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
             echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           fi
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: ${{ github.event_name == 'pull_request' && 'npm' || '' }}
+      - name: Install Node dependencies for cross-platform contact interop tests
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Test, lint, and build debug and release variants
         working-directory: android

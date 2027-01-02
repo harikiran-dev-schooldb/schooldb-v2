@@ -29,7 +29,7 @@ async function activeContactKey(tx: Prisma.TransactionClient, actor: Awaited<Ret
   const [vault, device, membership, student] = await Promise.all([
     tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } }),
     tx.vaultDevice.findFirst({ where: { id: deviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } }),
-    tx.membership.findFirst({ where: { id: actor.id, schoolId: actor.schoolId, userId: actor.userId, isActive: true }, select: { role: true, designation: true } }),
+    tx.membership.findFirst({ where: { id: actor.id, schoolId: actor.schoolId, userId: actor.userId, isActive: true }, select: { role: true, designation: true, isActive: true, isPrivacyAuthority: true } }),
     tx.student.findFirst({ where: { id: studentId, schoolId: actor.schoolId, status: "ACTIVE" }, select: { id: true } }),
   ]);
   if (!device || !membership || !canOwnSchoolVault(membership)) throw new ApiError(403, "Vault authorization changed.");

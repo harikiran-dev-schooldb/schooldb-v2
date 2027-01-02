@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { examResultService } from "@/features/exams/services/exam-result.service";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
 import { exportRowLimitResponse } from "@/lib/reports/limits";

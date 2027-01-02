@@ -6,6 +6,7 @@ import { writeAuditLog } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { revokeStaffAuthorizations } from "@/lib/authorization/revocation";
 import { requireSensitiveSession } from "@/lib/sensitive-session";
 import { approvalMatchesPendingDevice, approveVaultDeviceSchema, requestVaultDeviceSchema, vaultDevicePublicJwkSchema } from "./vault-device-enrollment-core";
 import { canOwnSchoolVault } from "./privacy-policy-core";
@@ -47,16 +48,17 @@ export async function transferPrincipalVaultOwnership(approverDeviceId: string |
   const limit = await consumeRateLimit("principal-succession-transfer", actor.id, 3, 24 * 60 * 60_000);
   if (!limit.allowed) throw new ApiError(429, "Too many succession attempts.");
   return prisma.$transaction(async (tx) => {
-    const [vault, principals, target, approverDevice, targetDevice] = await Promise.all([
-      tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } }),
-      tx.membership.findMany({ where: { schoolId: actor.schoolId, isActive: true, role: "SCHOOL_ADMIN", designation: { equals: "Principal", mode: "insensitive" } }, select: { id: true } }),
-      tx.membership.findFirst({ where: { id: input.targetMembershipId, schoolId: actor.schoolId, isActive: true, role: "SCHOOL_ADMIN" }, select: { id: true, userId: true, designation: true } }),
+    const [vault, authorities, target, approverDevice, targetDevice] = await Promise.all([
+      tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true, ownerMembershipId: true } }),
+      tx.membership.findMany({ where: { schoolId: actor.schoolId, isActive: true, role: "SCHOOL_ADMIN", isPrivacyAuthority: true }, select: { id: true } }),
+      tx.membership.findFirst({ where: { id: input.targetMembershipId, schoolId: actor.schoolId, isActive: true, role: "SCHOOL_ADMIN" }, select: { id: true, userId: true, designation: true, isPrivacyAuthority: true } }),
       tx.vaultDevice.findFirst({ where: { id: approverDeviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } }),
       tx.vaultDevice.findFirst({ where: { id: input.targetDeviceId, schoolId: actor.schoolId, status: "PENDING", revokedAt: null }, select: { id: true, userId: true, publicKeyJwk: true, publicKeyFingerprint: true } }),
     ]);
     if (vault?.status !== "ACTIVE" || vault.activeKeyVersion !== input.keyVersion) throw new ApiError(409, "The active Vault key changed. Unlock it again and retry.");
-    if (principals.length !== 1 || principals[0]?.id !== actor.id) throw new ApiError(409, "Resolve the designated Principal records before succession.");
-    if (!target || target.id === actor.id || canOwnSchoolVault({ role: "SCHOOL_ADMIN", designation: target.designation })) throw new ApiError(404, "Eligible successor not found.");
+    if (authorities.length !== 1 || authorities[0]?.id !== actor.id) throw new ApiError(409, "Resolve the designated Privacy Authority records before succession.");
+    if (!vault.ownerMembershipId || vault.ownerMembershipId !== actor.id) throw new ApiError(409, "Vault ownership is missing or no longer matches the approving administrator.");
+    if (!target || target.id === actor.id || canOwnSchoolVault({ role: "SCHOOL_ADMIN", isPrivacyAuthority: target.isPrivacyAuthority })) throw new ApiError(404, "Eligible successor not found.");
     if (!approverDevice) throw new ApiError(403, "The approving browser is not an authorized current Principal device.");
     if (!targetDevice || targetDevice.userId !== target.userId) throw new ApiError(409, "The pending device does not belong to the selected successor.");
     const parsedJwk = vaultDevicePublicJwkSchema.parse(targetDevice.publicKeyJwk);
@@ -72,12 +74,40 @@ export async function transferPrincipalVaultOwnership(approverDeviceId: string |
     await tx.vaultDeviceKeyEnvelope.create({ data: { schoolId: actor.schoolId, deviceId: targetDevice.id, keyVersionId: key.id, wrappedKey: input.wrappedKey } });
     const approved = await tx.vaultDevice.updateMany({ where: { id: targetDevice.id, schoolId: actor.schoolId, userId: target.userId, status: "PENDING", revokedAt: null }, data: { status: "APPROVED", approvedByUserId: actor.userId, approvedAt: new Date() } });
     if (approved.count !== 1) throw new ApiError(409, "Successor device changed. Refresh and retry.");
-    const [former, successor] = await Promise.all([
-      tx.membership.updateMany({ where: { id: actor.id, schoolId: actor.schoolId, isActive: true, designation: { equals: "Principal", mode: "insensitive" } }, data: { designation: "Former Principal" } }),
-      tx.membership.updateMany({ where: { id: target.id, schoolId: actor.schoolId, isActive: true, role: "SCHOOL_ADMIN", designation: target.designation }, data: { designation: "Principal" } }),
-    ]);
-    if (former.count !== 1 || successor.count !== 1) throw new ApiError(409, "Principal membership changed. No transfer was applied.");
-    await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "PRINCIPAL_SUCCESSION", entityId: target.id, summary: "Transferred designated Principal Vault ownership to an authorized successor device.", metadata: { fromMembershipId: actor.id, toMembershipId: target.id, deviceId: targetDevice.id, keyVersion: input.keyVersion, reasonDigest: createHash("sha256").update(input.reason).digest("hex") } });
+    const now = new Date();
+    const former = await tx.membership.updateMany({
+      where: { id: actor.id, schoolId: actor.schoolId, isActive: true, isPrivacyAuthority: true },
+      data: { isPrivacyAuthority: false, designation: "Former Principal" },
+    });
+    if (former.count !== 1) throw new ApiError(409, "Principal membership changed. No transfer was applied.");
+    const successor = await tx.membership.updateMany({
+      where: { id: target.id, schoolId: actor.schoolId, isActive: true, role: "SCHOOL_ADMIN", isPrivacyAuthority: false },
+      data: {
+        isPrivacyAuthority: true,
+        privacyAuthorityGrantedAt: now,
+        privacyAuthorityGrantedBy: actor.userId,
+        authorizationVersion: { increment: 1 },
+        designation: "Principal",
+      },
+    });
+    if (successor.count !== 1) throw new ApiError(409, "Successor membership changed. No transfer was applied.");
+    await tx.schoolVault.update({
+      where: { schoolId: actor.schoolId },
+      data: { ownerMembershipId: target.id },
+    });
+    await revokeStaffAuthorizations(tx, {
+      schoolId: actor.schoolId,
+      targetMembershipId: actor.id,
+      targetUserId: actor.userId,
+      reason: "PRINCIPAL_SUCCESSION",
+      actor,
+      revokePrivacyAuthority: false,
+      revokeVaultDevices: true,
+      revokeContactGrants: true,
+      expireSensitiveSessions: true,
+      now,
+    });
+    await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "PRINCIPAL_SUCCESSION", entityId: target.id, summary: "Transferred designated Privacy Authority and Vault ownership to an authorized successor device.", metadata: { fromMembershipId: actor.id, toMembershipId: target.id, deviceId: targetDevice.id, keyVersion: input.keyVersion, reasonDigest: createHash("sha256").update(input.reason).digest("hex") } });
     return { successorMembershipId: target.id, successorDeviceId: targetDevice.id, keyVersion: input.keyVersion, transferred: true };
   }, { isolationLevel: "Serializable" });
 }

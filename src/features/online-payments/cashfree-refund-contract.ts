@@ -27,3 +27,10 @@ export function cashfreeRefundPayload(input: {
     refund_speed: "STANDARD",
   } as const;
 }
+
+/** Full refunds must not race another pending/successful or unknown gateway
+ * refund. A confirmed terminal failure/cancellation can be reviewed for a new
+ * independently approved attempt. This check does not authorize a dispatch. */
+export function hasConflictingProviderRefund(refunds: readonly CashfreeRefund[], currentRefundId: string) {
+  return refunds.some(refund => refund.refund_id !== currentRefundId && !["FAILED", "CANCELLED"].includes(refund.refund_status));
+}

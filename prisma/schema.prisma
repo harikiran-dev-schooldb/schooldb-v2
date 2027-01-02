@@ -136,6 +136,8 @@ model School {
   libraryCategories             LibraryCategory[]
   libraryLoans                  LibraryLoan[]
   memberships                   Membership[]
+  designations                  SchoolDesignation[]
+  permissionTemplates           PermissionTemplate[]
   otpChallenges                 OtpChallenge[]
   parentStudentLinks            ParentStudentLink[]
   periods                       Period[]
@@ -635,36 +637,99 @@ model SchoolCalendarEvent {
   @@index([schoolId, archived, startDate])
 }
 
+model PermissionTemplate {
+  id                String              @id @default(cuid())
+  schoolId          String
+  name              String              @db.VarChar(80)
+  normalizedName    String              @db.VarChar(80)
+  description       String?             @db.VarChar(300)
+  baseRole          Role
+  isSystemDefault   Boolean             @default(false)
+  isActive          Boolean             @default(true)
+  modulePermissions String[]            @default([])
+  actionPermissions String[]            @default([])
+  defaultScope      Json?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @default(now()) @updatedAt
+  school            School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  designations      SchoolDesignation[]
+  memberships       Membership[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, normalizedName])
+  @@index([schoolId, isActive, baseRole])
+}
+
+model SchoolDesignation {
+  id                   String              @id @default(cuid())
+  schoolId             String
+  name                 String              @db.VarChar(80)
+  normalizedName       String              @db.VarChar(80)
+  description          String?             @db.VarChar(300)
+  baseRole             Role
+  isSystemDefault      Boolean             @default(false)
+  isActive             Boolean             @default(true)
+  permissionTemplateId String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @default(now()) @updatedAt
+  school               School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  permissionTemplate   PermissionTemplate? @relation(fields: [schoolId, permissionTemplateId], references: [schoolId, id], onDelete: Restrict)
+  memberships          Membership[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, normalizedName])
+  @@index([schoolId, isActive, baseRole])
+  @@index([schoolId, permissionTemplateId])
+}
+
 model Membership {
-  contactAccessRequestsEnabled Boolean   @default(true)
+  contactAccessRequestsEnabled Boolean             @default(true)
   loginEmail                   String?
-  loginEmailManaged            Boolean   @default(false)
+  loginEmailManaged            Boolean             @default(false)
   loginEmailVerifiedAt         DateTime?
-  id                           String    @id @default(cuid())
+  id                           String              @id @default(cuid())
   userId                       String
   schoolId                     String
   role                         Role
-  createdAt                    DateTime  @default(now())
-  isActive                     Boolean   @default(true)
-  updatedAt                    DateTime  @default(now()) @updatedAt
+  createdAt                    DateTime            @default(now())
+  isActive                     Boolean             @default(true)
+  updatedAt                    DateTime            @default(now()) @updatedAt
   designation                  String?
-  customPermissionsEnabled     Boolean   @default(false)
-  permissions                  String[]  @default([])
-  school                       School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  user                         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  designationId                String?
+  permissionTemplateId         String?
+  customPermissionsEnabled     Boolean             @default(false)
+  permissions                  String[]            @default([])
+  actionPermissions            String[]            @default([])
+  dataScope                    Json?
+  isPrivacyAuthority           Boolean             @default(false)
+  privacyAuthorityGrantedAt    DateTime?
+  privacyAuthorityGrantedBy    String?
+  authorizationVersion         Int                 @default(1)
+  school                       School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schoolDesignation            SchoolDesignation?  @relation(fields: [schoolId, designationId], references: [schoolId, id], onDelete: Restrict)
+  permissionTemplate           PermissionTemplate? @relation(fields: [schoolId, permissionTemplateId], references: [schoolId, id], onDelete: Restrict)
 
   contactAccessRequests ContactAccessRequest[] @relation("ContactRequestMember")
   contactAccessGrants   ContactAccessGrant[]   @relation("ContactGrantMember")
   contactRevealRequests ContactRevealRequest[]
   contactChangeRequests ContactChangeRequest[] @relation("ContactChangeMaker")
+  ownedVaults           SchoolVault[]          @relation("SchoolVaultOwner")
 
   @@unique([schoolId, id])
   @@unique([userId, schoolId])
   @@unique([schoolId, loginEmail])
   @@index([schoolId, isActive, role])
+  @@index([schoolId, isPrivacyAuthority, isActive])
+  @@index([schoolId, designationId])
+  @@index([schoolId, permissionTemplateId])
 }
 
 model AuditLog {
+  actorDesignation String?
+  approvalRef String?
+  correlationId String?
+  outcome String @default("SUCCESS")
   id          String   @id @default(cuid())
   schoolId    String
   actorUserId String?
@@ -680,6 +745,8 @@ model AuditLog {
   actor       User?    @relation(fields: [actorUserId], references: [id])
   school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
+  @@index([schoolId, correlationId])
+  @@index([schoolId, outcome, createdAt(sort: Desc)])
   @@index([schoolId, createdAt(sort: Desc)])
   @@index([schoolId, module, createdAt(sort: Desc)])
   @@index([schoolId, action, createdAt(sort: Desc)])
@@ -814,7 +881,7 @@ model AlumniProfile {
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
   school           School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  student          Student                @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  student          Student                @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade, map: "AlumniProfile_studentId_fkey")
   updatedBy        User?                  @relation("AlumniProfileUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
 
   @@unique([schoolId, studentId])
@@ -845,11 +912,15 @@ model SchoolVault {
   formatVersion      Int         @default(1)
   activeKeyVersion   Int         @default(1)
   keyVerifier        String      @db.VarChar(128)
+  ownerMembershipId  String?
   activatedAt        DateTime?
   recoveryVerifiedAt DateTime?
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
   school             School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  ownerMembership    Membership? @relation("SchoolVaultOwner", fields: [schoolId, ownerMembershipId], references: [schoolId, id], onDelete: Restrict)
+
+  @@index([schoolId, ownerMembershipId])
 }
 
 model VaultKeyVersion {
@@ -985,19 +1056,20 @@ model VaultKeyRotationRecord {
 }
 
 model AuthenticationEvent {
-  id                 String               @id @default(cuid())
-  schoolId           String
-  userId             String
-  method             AuthenticationMethod
-  authenticatedAt    DateTime             @default(now())
-  expiresAt          DateTime
-  sessionFingerprint String?              @db.VarChar(64)
-  createdAt          DateTime             @default(now())
-  school             School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                   String               @id @default(cuid())
+  schoolId             String
+  userId               String
+  method               AuthenticationMethod
+  authenticatedAt      DateTime             @default(now())
+  expiresAt            DateTime
+  sessionFingerprint   String?              @db.VarChar(64)
+  authorizationVersion Int?
+  createdAt            DateTime             @default(now())
+  school               School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, userId, expiresAt(sort: Desc)])
-  @@index([schoolId, userId, sessionFingerprint, expiresAt(sort: Desc)])
+  @@index([schoolId, userId, sessionFingerprint, expiresAt(sort: Desc)], map: "AuthenticationEvent_schoolId_userId_sessionFingerprint_expiresA")
   @@index([expiresAt])
 }
 
@@ -1018,7 +1090,7 @@ model ParentRegistrationInvitation {
 
   @@unique([schoolId, id])
   @@index([schoolId, studentId, expiresAt])
-  @@index([schoolId, revokedAt, usedAt, expiresAt])
+  @@index([schoolId, revokedAt, usedAt, expiresAt], map: "ParentRegistrationInvitation_schoolId_revokedAt_usedAt_expiresA")
 }
 
 model ParentRegistrationRequest {
@@ -1786,7 +1858,7 @@ model StudentApaarWorkflow {
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
   school              School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  student             Student             @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  student             Student             @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade, map: "StudentApaarWorkflow_studentId_fkey")
   updatedBy           User?               @relation("ApaarWorkflowUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
 
   @@unique([schoolId, studentId])
@@ -2681,6 +2753,10 @@ model CashfreePaymentOrder {
 }
 
 model CashfreeRefund {
+  approvalRequestId String? @unique
+  dispatchToken String?
+  dispatchLeaseUntil DateTime?
+  approvalRequest GovernanceRequest? @relation(fields: [schoolId, approvalRequestId], references: [schoolId, id], onDelete: Restrict)
   id                String               @id @default(cuid())
   schoolId          String
   orderId           String
@@ -3656,7 +3732,7 @@ model SchoolPrivacyRollout {
   authorizedByUserId String?
   authorizedAt       DateTime?
   createdAt          DateTime                  @default(now())
-  updatedAt          DateTime                  @updatedAt
+  updatedAt          DateTime                  @default(now()) @updatedAt
   school             School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([state, updatedAt])
@@ -4153,7 +4229,7 @@ model ContactChangeRequest {
   decisionReason          String?                 @db.VarChar(1000)
   decidedAt               DateTime?
   createdAt               DateTime                @default(now())
-  updatedAt               DateTime                @updatedAt
+  updatedAt               DateTime                @default(now()) @updatedAt
   maker                   Membership              @relation("ContactChangeMaker", fields: [schoolId, makerMembershipId], references: [schoolId, id], onDelete: Restrict)
   student                 Student                 @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Restrict)
   envelopes               ContactChangeEnvelope[]
@@ -4203,6 +4279,7 @@ model ContactAccessEvent {
 }
 
 model GovernancePolicy {
+  threshold Decimal @default(0) @db.Decimal(12, 2)
   id            String   @id @default(cuid())
   schoolId      String
   kind          String
@@ -4217,6 +4294,8 @@ model GovernancePolicy {
 }
 
 model GovernanceRequest {
+  cashfreeRefunds CashfreeRefund[]
+  financialPayload Json?
   id             String    @id @default(cuid())
   schoolId       String
   kind           String
@@ -4239,6 +4318,8 @@ model GovernanceRequest {
   updatedAt      DateTime  @updatedAt
   school         School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
+  @@index([schoolId, kind, entityId])
+  @@unique([schoolId, id])
   @@unique([schoolId, pendingKey])
   @@index([schoolId, status, dueAt])
   @@index([status, dueAt])
@@ -5079,5 +5160,5 @@ model ServerContactEncryptionState {
   lookupKeyCommitment String
   verifiedAt DateTime?
   verificationReport Json?
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @default(now()) @updatedAt
 }

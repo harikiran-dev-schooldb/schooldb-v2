@@ -9,7 +9,8 @@ import { STAFF_ACCOUNT_ROLES } from "@/features/users/staff-account-policy";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { isAdmissionsSupportWorkspace } from "@/lib/route-access";
-import { normalizeStaffPermissions } from "@/lib/staff-permissions";
+import { hasModuleAccess, normalizeStaffPermissions } from "@/lib/staff-permissions";
+import { revokeStaffAuthorizations } from "@/lib/authorization/revocation";
 import { isPrincipalDesignation } from "@/features/privacy/privacy-policy";
 
 const presetSchema = z.enum([
@@ -173,6 +174,8 @@ export async function updateStaffAccount(
       id: true,
       userId: true,
       role: true,
+      isActive: true,
+      isPrivacyAuthority: true,
       user: {
         select: {
           clerkUserId: true,
@@ -182,6 +185,12 @@ export async function updateStaffAccount(
   });
 
   if (!account) throw new ApiError(404, "Staff account not found.");
+  if (account.isPrivacyAuthority && (!input.active || input.role !== "SCHOOL_ADMIN")) {
+    throw new ApiError(
+      409,
+      "Transfer Privacy Authority via Principal succession or recovery governance before disabling or changing the role of this account.",
+    );
+  }
   if (isPrincipalDesignation(input.designation)) {
     const administrators = await prisma.membership.findMany({
       where: { schoolId, id: { not: membershipId }, isActive: true, role: "SCHOOL_ADMIN" },
@@ -245,6 +254,26 @@ export async function updateStaffAccount(
     });
   }
 
+  const deactivated = account.isActive && !input.active;
+  const roleChanged = account.role !== input.role;
+  if (deactivated || roleChanged) {
+    await prisma.$transaction(async (tx) => {
+      await revokeStaffAuthorizations(tx, {
+        schoolId,
+        targetMembershipId: account.id,
+        targetUserId: account.userId,
+        reason: deactivated ? "STAFF_DEACTIVATED" : "ROLE_CHANGED",
+        actor: auditActor ?? {
+          schoolId,
+          userId: actorUserId,
+          role: actorRole,
+          user: {},
+        },
+        revokePrivacyAuthority: false,
+      });
+    });
+  }
+
   if (auditActor) await setStaffLoginEmail(auditActor, account.id, input.email);
   return { id: account.id };
 }
@@ -255,6 +284,7 @@ export async function setStaffAccountActive(
   actorUserId: string,
   actorRole: string,
   active: boolean,
+  auditActor?: AuditActor,
 ) {
   const account = await prisma.membership.findFirst({
     where: {
@@ -262,7 +292,7 @@ export async function setStaffAccountActive(
       schoolId,
       role: { in: [...STAFF_ACCOUNT_ROLES] },
     },
-    select: { id: true, userId: true, role: true },
+    select: { id: true, userId: true, role: true, isPrivacyAuthority: true },
   });
 
   if (!account) throw new ApiError(404, "Staff account not found.");
@@ -281,10 +311,37 @@ export async function setStaffAccountActive(
       "Only a super administrator can manage school administrators.",
     );
   }
+  if (!active && account.isPrivacyAuthority) {
+    throw new ApiError(
+      409,
+      "Transfer Privacy Authority via Principal succession or recovery governance before disabling this account.",
+    );
+  }
 
-  return prisma.membership.update({
-    where: { id: account.id },
-    data: { isActive: active },
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.membership.update({
+      where: { id: account.id },
+      data: {
+        isActive: active,
+        authorizationVersion: { increment: 1 },
+      },
+    });
+    if (!active) {
+      await revokeStaffAuthorizations(tx, {
+        schoolId,
+        targetMembershipId: account.id,
+        targetUserId: account.userId,
+        reason: "STAFF_DEACTIVATED",
+        actor: auditActor ?? {
+          schoolId,
+          userId: actorUserId,
+          role: actorRole,
+          user: {},
+        },
+        revokePrivacyAuthority: false,
+      });
+    }
+    return updated;
   });
 }
 
@@ -294,6 +351,7 @@ export async function setStaffPermissions(
   actorUserId: string,
   actorRole: string,
   value: unknown,
+  auditActor?: AuditActor,
 ) {
   const input = z
     .object({
@@ -304,7 +362,13 @@ export async function setStaffPermissions(
 
   const account = await prisma.membership.findFirst({
     where: { id: membershipId, schoolId, role: { in: [...STAFF_ACCOUNT_ROLES] } },
-    select: { id: true, userId: true, role: true },
+    select: {
+      id: true,
+      userId: true,
+      role: true,
+      customPermissionsEnabled: true,
+      permissions: true,
+    },
   });
 
   if (!account) throw new ApiError(404, "Staff account not found.");
@@ -322,16 +386,46 @@ export async function setStaffPermissions(
     ? normalizeStaffPermissions(input.permissions)
     : [];
 
-  return prisma.membership.update({
-    where: { id: account.id },
-    data: {
-      customPermissionsEnabled: input.customPermissionsEnabled,
-      permissions,
-    },
-    select: {
-      id: true,
-      customPermissionsEnabled: true,
-      permissions: true,
-    },
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.membership.update({
+      where: { id: account.id },
+      data: {
+        customPermissionsEnabled: input.customPermissionsEnabled,
+        permissions,
+        authorizationVersion: { increment: 1 },
+      },
+      select: {
+        id: true,
+        customPermissionsEnabled: true,
+        permissions: true,
+      },
+    });
+    const hadStudentsView = hasModuleAccess(account, "STUDENTS", "VIEW");
+    const hasStudentsView = hasModuleAccess(
+      { role: account.role, customPermissionsEnabled: input.customPermissionsEnabled, permissions },
+      "STUDENTS",
+      "VIEW",
+    );
+    const reducedCustomPermissions =
+      account.customPermissionsEnabled &&
+      input.customPermissionsEnabled &&
+      account.permissions.some((prev) => !permissions.includes(prev));
+    await revokeStaffAuthorizations(tx, {
+      schoolId,
+      targetMembershipId: account.id,
+      targetUserId: account.userId,
+      reason: "PERMISSIONS_CHANGED",
+      actor: auditActor ?? {
+        schoolId,
+        userId: actorUserId,
+        role: actorRole,
+        user: {},
+      },
+      revokeContactGrants: (hadStudentsView && !hasStudentsView) || reducedCustomPermissions,
+      expireSensitiveSessions: false,
+      revokeVaultDevices: false,
+      revokePrivacyAuthority: false,
+    });
+    return updated;
   });
 }

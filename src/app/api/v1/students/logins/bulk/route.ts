@@ -1,12 +1,12 @@
 import { studentLoginBulkService } from "@/features/students/services/student-login-bulk.service";
 import { apiHandler } from "@/lib/api";
 import { recordAuditLog } from "@/lib/audit";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
+    const tenant = await requireRoleStrict(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
     const result = await studentLoginBulkService.provision(
       tenant.schoolId,
       await request.json(),

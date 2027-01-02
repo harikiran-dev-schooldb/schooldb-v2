@@ -30,7 +30,7 @@ import {
   getCachedSchoolPortfolio,
   getCachedSchoolReport,
 } from "@/features/reports/analytics-cache";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { OperationalIntelligencePanel } from "@/features/reports/OperationalIntelligencePanel";
 import { MultiYearPanel } from "@/features/reports/MultiYearPanel";
 import { DecisionIntelligencePanel } from "@/features/reports/DecisionIntelligencePanel";

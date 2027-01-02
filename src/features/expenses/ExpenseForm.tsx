@@ -21,7 +21,9 @@ export function ExpenseForm({ schoolSlug, defaultDate }: { schoolSlug: string; d
 
   useEffect(() => {
     if (state.success) formRef.current?.reset();
-  }, [state.success]);
+    const key = formRef.current?.querySelector<HTMLInputElement>('input[name="requestId"]');
+    if (key && (!key.value || state.success)) key.value = crypto.randomUUID();
+  }, [state]);
 
   return (
     <Card className="overflow-hidden rounded-2xl border-border/60 shadow-sm">
@@ -29,13 +31,13 @@ export function ExpenseForm({ schoolSlug, defaultDate }: { schoolSlug: string; d
         <div className="flex items-center justify-between gap-4">
           <div>
             <CardTitle className="text-base">Record an expense</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">Add a verified school payment to the financial ledger.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Submit an expense for approval before it enters the financial ledger.</p>
           </div>
           <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10"><ReceiptIndianRupee className="size-5 text-primary" /></div>
         </div>
       </CardHeader>
       <CardContent className="p-5 sm:p-6">
-        <form ref={formRef} action={action} className="space-y-5">
+        <form ref={formRef} action={action} className="space-y-5"><input type="hidden" name="requestId" />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-2 text-sm font-medium">Date<Input name="expenseDate" type="date" defaultValue={defaultDate} required /></label>
             <label className="grid gap-2 text-sm font-medium">Category<select name="category" className={fieldClass} defaultValue="SUPPLIES">{EXPENSE_CATEGORIES.map((category) => <option key={category} value={category}>{label(category)}</option>)}</select></label>
@@ -54,7 +56,7 @@ export function ExpenseForm({ schoolSlug, defaultDate }: { schoolSlug: string; d
           </div>
 
           {state.error ? <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{state.error}</p> : null}
-          {state.success ? <p role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700">Expense recorded successfully.</p> : null}
+          {state.success ? <p role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700">{state.message ?? "Expense submitted for approval."}</p> : null}
 
           <div className="flex items-center justify-end border-t border-border/60 pt-5">
             <Button size="lg" disabled={pending}><PlusCircle className="size-4" />{pending ? "Recording…" : "Record expense"}</Button>

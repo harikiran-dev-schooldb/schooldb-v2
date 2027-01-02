@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
 import { EXPORT_QUERY_ROW_LIMIT, exportRowLimitResponse } from "@/lib/reports/limits";

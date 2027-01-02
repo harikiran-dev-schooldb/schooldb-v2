@@ -17,6 +17,7 @@ type History = { id: string; entityType: string; summary: string; actorName: str
 
 export function BulkAdminImport({ config }: { config: Config }) {
   const { school } = useSchool(); const [rows, setRows] = useState<Record<string, string>[]>([]); const [errors, setErrors] = useState<ErrorRow[]>([]); const [file, setFile] = useState(""); const [busy, setBusy] = useState(false); const [history, setHistory] = useState<History[]>([]);
+  const [importRequestId, setImportRequestId] = useState<string>("");
   const [validated, setValidated] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [historyError, setHistoryError] = useState(false);
@@ -38,7 +39,7 @@ export function BulkAdminImport({ config }: { config: Config }) {
   function template() { download(`${config.kind}-template.csv`, `${config.headers.join(",")}\n${config.sample.map(safeCsvCell).join(",")}`); }
   async function read(selected: File) {
     if (lock.current) return;
-    lock.current = true; setBusy(true); setFile(selected.name); setRows([]); setErrors([]); setValidated(false); setAttempted(false);
+    lock.current = true; setBusy(true); setFile(selected.name); setImportRequestId(""); setRows([]); setErrors([]); setValidated(false); setAttempted(false);
     try {
       if(selected.size>MAX_IMPORT_BYTES)throw Error("File exceeds the 2 MB import limit.");
       const parsed=parseImportCsv(await selected.text(),config.headers);
@@ -62,7 +63,9 @@ export function BulkAdminImport({ config }: { config: Config }) {
     if (lock.current || !validated || attempted || !rows.length || !confirm(`Import ${rows.length} validated rows?`)) return;
     lock.current = true; setBusy(true); setAttempted(true); setValidated(false);
     try {
-      const response = await fetch(`/api/v1/bulk-admin/${config.kind}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows }) });
+      const key = importRequestId || crypto.randomUUID();
+      setImportRequestId(key);
+      const response = await fetch(`/api/v1/bulk-admin/${config.kind}`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify({ rows }) });
       const body = await response.json();
       if (!response.ok || !body.success) throw new Error(body.message || "Import failed.");
       toast.success(body.message); setRows([]); setFile(""); await loadHistory();

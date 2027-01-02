@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
     if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403, "Administrator required.");
     const query = new URL(request.url).searchParams;
     const filters: AuditFilters = {};
-    for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive"] as const) {
+    for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive", "designation", "outcome", "correlationId"] as const) {
       filters[key] = query.get(key) ?? undefined;
     }
     const rows = await prisma.auditLog.findMany({

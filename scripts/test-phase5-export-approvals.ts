@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { PrismaClient } from "../src/generated/prisma/client.ts";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { createExportGovernanceService } from "../src/features/finance-governance/export-core.ts";
+import { createFinanceGovernanceService } from "../src/features/finance-governance/core.ts";
+const url = new URL(process.env.DATABASE_URL ?? "");
+if (url.hostname !== "127.0.0.1" || !/^\/schooldb_phase4_verify_\d+_\d+$/.test(url.pathname)) throw new Error("Temporary local test database required.");
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.toString() }) });
+const service = { ...createExportGovernanceService(db), ...createFinanceGovernanceService(db) };
+const maker = { schoolId: "p4_school_a", userId: "p4_user_admin_a" };
+try {
+  const job = await db.reportExportJob.create({ data: { schoolId: maker.schoolId, requestedByUserId: maker.userId, filters: { from: "2027-01-01" } } });
+  assert.equal(await service.ensureExportApproval(maker, job.id), true);
+  await service.saveExportPolicy(maker, true);
+  assert.deepEqual(await Promise.all([service.ensureExportApproval(maker, job.id), service.ensureExportApproval(maker, job.id)]), [false, false]);
+  const request = await db.governanceRequest.findFirstOrThrow({ where: { entityId: job.id, kind: "FINANCIAL_EXPORT" } });
+  assert.equal(await db.governanceRequest.count({ where: { entityId: job.id, kind: "FINANCIAL_EXPORT" } }), 1);
+  await assert.rejects(service.decide(maker, request.id, "APPROVED"), /independent/);
+  await assert.rejects(service.saveExportPolicy(maker, false), /Resolve pending/);
+  await service.decide(maker, request.id, "CANCELLED");
+  assert.equal(await service.ensureExportApproval(maker, job.id), false);
+  await service.saveExportPolicy(maker, false);
+  assert.equal(await service.ensureExportApproval(maker, job.id), false); // cancellation cannot be bypassed by disabling policy
+  await service.saveExportPolicy(maker, true);
+  const checkerUser = await db.user.create({ data: { clerkUserId: "phase5-export-checker", email: "phase5-export-checker@fixture.invalid" } });
+  const checkerMember = await db.membership.create({ data: { schoolId: maker.schoolId, userId: checkerUser.id, role: "SCHOOL_ADMIN" } });
+  const checker = { ...maker, userId: checkerUser.id };
+  const fresh = await db.reportExportJob.create({ data: { schoolId: maker.schoolId, requestedByUserId: maker.userId, filters: { from: "2027-01-01", classId: "p4_cls_a1" } } });
+  assert.equal(await service.ensureExportApproval(maker, fresh.id), false);
+  const approval = await db.governanceRequest.findFirstOrThrow({ where: { entityId: fresh.id, kind: "FINANCIAL_EXPORT" } });
+  const results = await Promise.allSettled([service.decide(checker, approval.id, "APPROVED"), service.decide(checker, approval.id, "APPROVED")]);
+  assert.equal(results.filter(r => r.status === "fulfilled").length, 1, JSON.stringify(results));
+  assert.equal(await service.ensureExportApproval(maker, fresh.id), true);
+  await db.membership.update({ where: { id: checkerMember.id }, data: { isActive: false } });
+  await assert.rejects(service.ensureExportApproval(maker, fresh.id), /access required/);
+  await db.membership.update({ where: { id: checkerMember.id }, data: { isActive: true } });
+  await db.reportExportJob.update({ where: { id: fresh.id }, data: { filters: { from: "2027-01-02" } } });
+  await assert.rejects(service.ensureExportApproval(maker, fresh.id), /Export filters changed/);
+  await assert.rejects(service.ensureExportApproval({ schoolId: "p4_school_b", userId: "p4_user_admin_b" }, fresh.id), /not found/);
+  console.log("FINANCIAL EXPORT PASS: default compatibility, configured independent review, concurrent queue/decisions, maker cancellation, immutable filter authorization, approver revocation and tenant isolation.");
+} finally { await db.$disconnect(); }

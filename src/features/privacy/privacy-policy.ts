@@ -51,11 +51,16 @@ export async function recordAuthenticationEvent(input: {
   method: AuthenticationMethod;
 }) {
   const authenticatedAt = new Date();
+  const membership = await prisma.membership.findUnique({
+    where: { userId_schoolId: { userId: input.userId, schoolId: input.schoolId } },
+    select: { authorizationVersion: true },
+  });
   return prisma.authenticationEvent.create({
     data: {
       ...input,
       authenticatedAt,
       expiresAt: new Date(authenticatedAt.getTime() + RECENT_AUTHENTICATION_MS),
+      authorizationVersion: membership?.authorizationVersion ?? null,
     },
     select: { id: true },
   });
@@ -98,7 +103,7 @@ export async function updateSchoolPrivacyPolicy(
   return prisma.$transaction(async (tx) => {
   const current = effectivePrivacyPolicy(await tx.schoolPrivacyPolicy.findUnique({where:{schoolId:actor.schoolId}}));
   const readiness = await accountMigrationReadiness(actor.schoolId, tx);
-  const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true}});
+  const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true,isActive:true,isPrivacyAuthority:true}});
   if (!membership || !canManageSchoolPrivacy(membership)) throw new ApiError(403, "Privacy permission changed.");
 
   const usableGoogle = input.googleSignInEnabled && platformGoogleSignInEnabled();

@@ -14,8 +14,9 @@ const originalUrl=new URL(process.env.DATABASE_URL||'postgresql://invalid');
 if(process.env.CI!=='true'||!['localhost','127.0.0.1'].includes(originalUrl.hostname))throw new Error('Server contact verification requires disposable localhost CI PostgreSQL.');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const admin=new pg.Pool({connectionString:originalUrl.toString()});
+admin.on('error',()=>{});
 const name='schooldb_contact_crypto_'+randomBytes(6).toString('hex');
-let prisma,raw;
+let prisma,raw,rawPool;
 try{
   await admin.query('CREATE DATABASE "'+name+'"');
   const target=new URL(originalUrl);target.pathname='/'+name;
@@ -29,7 +30,9 @@ try{
   ({prisma}=await import('../src/lib/prisma.ts'));
   const {PrismaClient,Prisma}=await import('../src/generated/prisma/client.ts');
   const {PrismaPg}=await import('@prisma/adapter-pg');
-  raw=new PrismaClient({adapter:new PrismaPg({connectionString:target.toString()})});
+  rawPool=new pg.Pool({connectionString:target.toString()});
+  rawPool.on('error',()=>{});
+  raw=new PrismaClient({adapter:new PrismaPg(rawPool)});
   const migration=await import('../src/features/privacy/server-contact-migration.ts');
   const {SERVER_CONTACT_FIELDS}=await import('../src/features/privacy/server-contact-contract.ts');
   const {decryptServerContact}=await import('../src/features/privacy/server-contact-crypto.ts');
@@ -37,7 +40,7 @@ try{
   const school=await prisma.school.create({data:{name:'Synthetic server storage',slug:'storage-'+id()}});
   const other=await prisma.school.create({data:{name:'Other synthetic storage',slug:'storage-'+id()}});
   const user=await prisma.user.create({data:{clerkUserId:'fixture-'+id(),email:'principal@example.invalid',phone:'9000000001',firstName:'Synthetic'}});
-  const principal=await prisma.membership.create({data:{schoolId:school.id,userId:user.id,role:'SCHOOL_ADMIN',designation:'Principal',loginEmail:'principal@example.invalid',loginEmailManaged:true,loginEmailVerifiedAt:new Date()},include:{user:true,school:true}});
+  const principal=await prisma.membership.create({data:{schoolId:school.id,userId:user.id,role:'SCHOOL_ADMIN',designation:'Principal',isPrivacyAuthority:true,loginEmail:'principal@example.invalid',loginEmailManaged:true,loginEmailVerifiedAt:new Date()},include:{user:true,school:true}});
   globalThis.__contactFlowActor=principal;
   const syllabus=await prisma.syllabus.create({data:{schoolId:school.id,name:'Synthetic'}});
   const branch=await prisma.academicBranch.create({data:{schoolId:school.id,syllabusId:syllabus.id,name:'Synthetic'}});
@@ -198,6 +201,11 @@ try{
   console.log('Server-managed contacts passed: 2,000-student exact migration, all covered models, write fence, resume, readback, manifest enforcement, phone/email OTP lookup, approval/reveal/revocation with zero Principal devices, nested writes/reads, uniqueness, rollback, Android API JSON, and key rotation. No messages sent and no production database accessed.');
 }catch(error){console.error(error instanceof Error?error.stack?.split('\n').slice(0,8).join('\n'):'Synthetic verification failed');process.exitCode=1;}
 finally{
-  await prisma?.$disconnect();await raw?.$disconnect();await globalThis.postgresPool?.end();
-  await admin.query('DROP DATABASE IF EXISTS "'+name+'" WITH (FORCE)');await admin.end();
+  globalThis.postgresPool?.on('error',()=>{});
+  await prisma?.$disconnect().catch(()=>{});
+  await raw?.$disconnect().catch(()=>{});
+  await rawPool?.end().catch(()=>{});
+  await globalThis.postgresPool?.end().catch(()=>{});
+  await admin.query('DROP DATABASE IF EXISTS "'+name+'" WITH (FORCE)');
+  await admin.end().catch(()=>{});
 }

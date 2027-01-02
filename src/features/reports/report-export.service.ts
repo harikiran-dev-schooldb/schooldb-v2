@@ -1,3 +1,8 @@
+import { ensureExportApprovalInTransaction } from "@/features/finance-governance/export-core";
+import { withTransactionRetry } from "@/lib/transaction-retry";
+import { financeGovernance } from "@/features/finance-governance/service";
+import { ApiError } from "@/lib/errors";
+import { assertExportAccess } from "./export-policy";
 import type { Prisma } from "@/generated/prisma/client";
 
 import { getSchoolReport, type ReportFilterInput } from "@/features/reports/report.service";
@@ -127,17 +132,38 @@ export function createSchoolReportCsv(
   };
 }
 
+async function checkExportMembership(schoolId: string, userId: string, financial = true) {
+  const member = await prisma.membership.findFirst({ where: { schoolId, userId, isActive: true }, include: { school: true, user: true, schoolDesignation: true, permissionTemplate: true } });
+  if (!member) throw new ApiError(403, "Active export membership required.");
+  assertExportAccess(member, financial);
+  return member;
+}
+
 export async function queueSchoolReportExport(input: {
   schoolId: string;
   requestedByUserId: string;
   filters: ReportFilterInput;
 }) {
-  return prisma.reportExportJob.create({
+  await checkExportMembership(input.schoolId, input.requestedByUserId);
+  return withTransactionRetry(() => prisma.$transaction(async tx => {
+  const job = await tx.reportExportJob.create({
     data: {
       schoolId: input.schoolId,
       requestedByUserId: input.requestedByUserId,
       filters: input.filters as Prisma.InputJsonValue,
     },
+  });
+  const allowed = await ensureExportApprovalInTransaction(tx, { schoolId: input.schoolId, userId: input.requestedByUserId }, job.id);
+  return { ...job, approvalRequired: !allowed };
+  }, { isolationLevel: "Serializable" }));
+}
+
+async function recordExportFailure(jobId: string, schoolId: string, requestedByUserId: string, error: unknown, incrementAttempt: boolean) {
+  const denied = error instanceof ApiError && error.status === 403;
+  const message = error instanceof ApiError ? error.message : "Report generation could not complete. Retry or contact a school administrator.";
+  await prisma.$transaction(async tx => {
+    await tx.reportExportJob.update({ where: { id: jobId }, data: { status: "FAILED", error: message, ...(incrementAttempt ? { attempts: { increment: 1 } } : {}) } });
+    await tx.auditLog.create({ data: { schoolId, actorUserId: null, actorName: "Report export worker", actorRole: "SYSTEM", module: "SYSTEM", action: denied ? "AUTHORIZATION_DENIED" : "EXPORT_FAILED", outcome: denied ? "DENIED" : "UNCERTAIN", entityType: "REPORT_EXPORT_JOB", entityId: jobId, summary: denied ? "Export authorization was revoked or denied." : "Report export did not complete.", metadata: { requestedByUserId } } });
   });
 }
 
@@ -152,6 +178,15 @@ export async function processReportExportJob(jobId: string) {
   });
   if (!job || job.status === "READY" || job.status === "EXPIRED") return job;
 
+  const filters = job.filters && typeof job.filters === "object" && !Array.isArray(job.filters) ? job.filters : {};
+  const studio = filters.studio && typeof filters.studio === "object" && !Array.isArray(filters.studio) ? filters.studio : null;
+  const financialJob = !studio || studio.kind === "fees" || studio.kind === "management";
+  try {
+    if (financialJob && !(await financeGovernance.ensureExportApproval({ schoolId: job.schoolId, userId: job.requestedByUserId }, job.id))) return job;
+  } catch (error) {
+    await recordExportFailure(job.id, job.schoolId, job.requestedByUserId, error, true);
+    return null;
+  }
   const claimed = await prisma.reportExportJob.updateMany({
     where: {
       id: jobId,
@@ -167,23 +202,26 @@ export async function processReportExportJob(jobId: string) {
   });
   if (claimed.count !== 1) return job;
 
+  let pendingStorageKey: string | null = null;
   try {
     const requestedBy = [job.requestedBy.firstName, job.requestedBy.lastName]
       .filter(Boolean)
       .join(" ")
       .trim() || job.requestedBy.email || "SchoolDB authorized user";
     const json = job.filters && typeof job.filters === "object" && !Array.isArray(job.filters) ? job.filters : {};
+    let financial = true;
     let output: { contents: Buffer; filename: string; rowCount: number; contentType?: string };
     if ("studio" in json) {
       const [{ studioConfigSchema }, { assertStudioAccess }, { generateStudioReport }, { createStudioWorkbook }] = await Promise.all([
         import("./studio-core"), import("./studio-access"), import("./studio.service"), import("./studio-export"),
       ]);
       const config = studioConfigSchema.parse(json.studio);
-      const actor = await prisma.membership.findFirst({ where: { schoolId: job.schoolId, userId: job.requestedByUserId, isActive: true }, include: { school: true, user: true } });
-      if (!actor) throw new Error("An active school membership is required.");
+      financial = config.kind === "fees" || config.kind === "management";
+      const actor = await checkExportMembership(job.schoolId, job.requestedByUserId, financial);
       assertStudioAccess(actor, config.kind);
       output = await createStudioWorkbook(await generateStudioReport(job.schoolId, config), requestedBy);
     } else {
+      await checkExportMembership(job.schoolId, job.requestedByUserId);
       const report = await getSchoolReport(job.schoolId, filtersFromJson(job.filters));
       if (!report) throw new Error("Create an academic year before exporting reports.");
       output = createSchoolReportCsv(report, {
@@ -192,11 +230,16 @@ export async function processReportExportJob(jobId: string) {
       generatedAt: new Date(),
       });
     }
+    await checkExportMembership(job.schoolId, job.requestedByUserId, financial);
+    if (financialJob && !(await financeGovernance.ensureExportApproval({ schoolId: job.schoolId, userId: job.requestedByUserId }, job.id))) throw new ApiError(403, "Independent export approval required.");
     const storageKey = await savePrivateReportExport(output.contents, output.contentType);
+    pendingStorageKey = storageKey;
+    await checkExportMembership(job.schoolId, job.requestedByUserId, financial);
+    if (financialJob && !(await financeGovernance.ensureExportApproval({ schoolId: job.schoolId, userId: job.requestedByUserId }, job.id))) throw new ApiError(403, "Independent export approval required.");
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + REPORT_EXPORT_RETENTION_DAYS);
 
-    return await prisma.reportExportJob.update({
+    const ready = await prisma.reportExportJob.update({
       where: { id: jobId },
       data: {
         status: "READY",
@@ -208,13 +251,12 @@ export async function processReportExportJob(jobId: string) {
         expiresAt,
       },
     });
+    pendingStorageKey = null;
+    return ready;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Report generation failed";
-    await prisma.reportExportJob.update({
-      where: { id: jobId },
-      data: { status: "FAILED", error: message.slice(0, 1000) },
-    });
-    console.error("REPORT EXPORT FAILED", { jobId, error });
+    if (pendingStorageKey) await deletePrivateReportExport(pendingStorageKey);
+    await recordExportFailure(jobId, job.schoolId, job.requestedByUserId, error, false);
+    console.error("REPORT EXPORT FAILED", { jobId });
     return null;
   }
 }
@@ -226,15 +268,16 @@ export async function processPendingReportExports(limit = 3) {
     data: { status: "QUEUED", error: "Recovered after an interrupted worker." },
   });
 
-  const jobs = await prisma.reportExportJob.findMany({
-    where: {
-      status: { in: ["QUEUED", "FAILED"] },
-      attempts: { lt: MAX_EXPORT_ATTEMPTS },
-    },
-    orderBy: { createdAt: "asc" },
-    take: limit,
-    select: { id: true },
-  });
+  // Pending/cancelled approval requests must not occupy every worker slot and
+  // starve approved reports. Tenant identity is part of the correlated lookup.
+  const jobs = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT j.id FROM "ReportExportJob" j
+    WHERE j.status IN ('QUEUED','FAILED') AND j.attempts < ${MAX_EXPORT_ATTEMPTS}
+      AND NOT EXISTS (SELECT 1 FROM "GovernanceRequest" g
+        WHERE g."schoolId" = j."schoolId" AND g."entityId" = j.id
+          AND g.kind = 'FINANCIAL_EXPORT' AND g.status <> 'APPROVED')
+    ORDER BY j."createdAt" ASC LIMIT ${Number.isFinite(limit) ? Math.min(Math.max(Math.floor(limit), 1), 20) : 3}
+  `;
   const results = await Promise.all(jobs.map((job) => processReportExportJob(job.id)));
   return results.filter((job) => job?.status === "READY").length;
 }

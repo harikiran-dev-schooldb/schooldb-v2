@@ -191,6 +191,7 @@ export const navigation: NavigationItem[] = [
         roles: FEE_VIEW_ROLES,
       },
       { title: "Payment History", href: "fees/payments", roles: FEE_ROLES },
+      { title: "Financial Approvals", href: "fees/approvals", roles: ["SCHOOL_ADMIN", "ACCOUNTANT"] },
       { title: "Cashfree Payments", href: "fees/cashfree", roles: FEE_ROLES },
       { title: "Easebuzz Payments", href: "fees/easebuzz", roles: FEE_ROLES },
       {

@@ -8,10 +8,14 @@ import {
   sensitiveSessionFingerprint,
 } from "@/lib/sensitive-session-core";
 
+import { evaluateAuthorization } from "@/lib/authorization/engine";
+
 export { sensitiveSessionFingerprint } from "@/lib/sensitive-session-core";
 
 type SensitiveActor = { schoolId: string; userId: string };
-type AuthenticationDb = Pick<Prisma.TransactionClient, "authenticationEvent">;
+type AuthenticationDb = Pick<Prisma.TransactionClient, "authenticationEvent"> & {
+  membership?: Pick<Prisma.TransactionClient["membership"], "findFirst">;
+};
 
 async function verifiedIdentity(actor: SensitiveActor) {
   const identity = await auth();
@@ -41,27 +45,79 @@ export async function requireSensitiveSession(
   db: AuthenticationDb = prisma,
 ) {
   const { fingerprint } = await verifiedIdentity(actor);
-  const event = await db.authenticationEvent.findFirst({
-    where: {
-      schoolId: actor.schoolId,
-      userId: actor.userId,
-      sessionFingerprint: fingerprint,
-      expiresAt: { gt: new Date() },
-    },
-    orderBy: { authenticatedAt: "desc" },
-    select: {
-      id: true,
-      authenticatedAt: true,
-      method: true,
-      expiresAt: true,
-      sessionFingerprint: true,
-    },
-  });
+  const membershipLookup = db.membership ?? prisma.membership;
+  const [event, membership] = await Promise.all([
+    db.authenticationEvent.findFirst({
+      where: {
+        schoolId: actor.schoolId,
+        userId: actor.userId,
+        sessionFingerprint: fingerprint,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { authenticatedAt: "desc" },
+      select: {
+        id: true,
+        authenticatedAt: true,
+        method: true,
+        expiresAt: true,
+        sessionFingerprint: true,
+        authorizationVersion: true,
+      },
+    }),
+    membershipLookup.findFirst({
+      where: {
+        schoolId: actor.schoolId,
+        userId: actor.userId,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        schoolId: true,
+        userId: true,
+        role: true,
+        designation: true,
+        isActive: true,
+        isPrivacyAuthority: true,
+        authorizationVersion: true,
+        customPermissionsEnabled: true,
+        permissions: true,
+      },
+    }),
+  ]);
   if (!event)
     throw new ApiError(
       401,
       "Sign in again before performing this sensitive operation.",
     );
+  if (!membership) {
+    throw new ApiError(403, "Active school membership required.");
+  }
+  if (event.authorizationVersion !== null) {
+    const decision = evaluateAuthorization({
+      actor: {
+        userId: membership.userId,
+        isUserActive: true,
+        membershipId: membership.id,
+        isMembershipActive: membership.isActive,
+        schoolId: membership.schoolId,
+        role: membership.role,
+        designation: membership.designation,
+        isPrivacyAuthority: membership.isPrivacyAuthority,
+        authorizationVersion: membership.authorizationVersion,
+        customPermissionsEnabled: membership.customPermissionsEnabled,
+        permissions: membership.permissions,
+        school: { routeAccessRestricted: false, allowedRoutes: [] },
+      },
+      resource: { schoolId: actor.schoolId },
+      expectedAuthorizationVersion: event.authorizationVersion,
+    });
+    if (!decision.allowed) {
+      throw new ApiError(
+        decision.status,
+        "Your authorization changed since this session was verified. Sign in again before performing this sensitive operation.",
+      );
+    }
+  }
   return event;
 }
 

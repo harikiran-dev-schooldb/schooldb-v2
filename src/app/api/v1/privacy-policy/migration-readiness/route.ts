@@ -32,7 +32,7 @@ export async function POST(request:Request) {
     if(!acknowledgement.safeParse(await request.json()).success)throw new ApiError(400,"Explicit review-only acknowledgement required.");
     const receipt=await prisma.$transaction(async tx=>{
       const [membership,event]=await Promise.all([
-        tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true}}),
+        tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true,isActive:true,isPrivacyAuthority:true}}),
         tx.authenticationEvent.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,expiresAt:{gt:new Date()}},select:{id:true}}),
       ]);
       if(!membership||!canOwnSchoolVault(membership)||!event)throw new ApiError(403,"Recent Principal authorization required.");

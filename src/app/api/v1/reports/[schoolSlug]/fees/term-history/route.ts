@@ -1,3 +1,4 @@
+import { requireSynchronousFinancialExport } from "@/features/finance-governance/export-access";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api";
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest, { params }: Props) {
   return apiHandler(async () => {
     const { schoolSlug } = await params;
     const actor = await authorized(schoolSlug, false);
+    await requireSynchronousFinancialExport(schoolSlug);
     const q = request.nextUrl.searchParams;
     const snapshotId = q.get("snapshotId");
     if (!snapshotId) {

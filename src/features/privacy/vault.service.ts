@@ -66,11 +66,11 @@ export async function activateContactVault(actor: AuditActor, value: unknown) {
   const input = activateVaultSchema.parse(value);
   validateDevicePublicKey(input.device.publicKeyJwk, input.device.publicKeyFingerprint);
   return prisma.$transaction(async (tx) => {
-    await requireCurrentVaultPrincipal(tx, actor);
+    const principal = await requireCurrentVaultPrincipal(tx, actor);
     if (await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { schoolId: true } })) throw new ApiError(409, "The school vault is already initialized.");
     const keyVersion = await tx.vaultKeyVersion.create({ data: { schoolId: actor.schoolId, category: "CONTACT", version: 1, status: "PENDING", keyVerifier: input.keyVerifier } });
     const device = await tx.vaultDevice.create({ data: { schoolId: actor.schoolId, userId: actor.userId, name: input.device.name, platform: input.device.platform, publicKeyJwk: input.device.publicKeyJwk, publicKeyFingerprint: input.device.publicKeyFingerprint, status: "APPROVED", approvedByUserId: actor.userId, approvedAt: new Date() } });
-    await tx.schoolVault.create({ data: { schoolId: actor.schoolId, keyVerifier: input.keyVerifier } });
+    await tx.schoolVault.create({ data: { schoolId: actor.schoolId, keyVerifier: input.keyVerifier, ownerMembershipId: principal.id } });
     await tx.vaultDeviceKeyEnvelope.create({ data: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: keyVersion.id, wrappedKey: input.device.wrappedKey } });
     const recovery = await Promise.all(input.recoveryEnvelopes.map((envelope) => tx.vaultRecoveryEnvelope.create({ data: { schoolId: actor.schoolId, keyVersionId: keyVersion.id, ...envelope }, select: { id: true, label: true } })));
     const plaintextCount = await tx.student.count({ where: { schoolId: actor.schoolId, OR: [{ phone: { not: null } }, { alternatePhone: { not: null } }, { email: { not: null } }, { address: { not: null } }, { city: { not: null } }, { district: { not: null } }, { state: { not: null } }, { pincode: { not: null } }, { country: { not: null } }, { fatherPhone: { not: null } }, { fatherEmail: { not: null } }, { motherPhone: { not: null } }, { motherEmail: { not: null } }, { guardianPhone: { not: null } }, { doctorPhone: { not: null } }] } });
@@ -148,7 +148,7 @@ export async function approveVaultDevice(actor: AuditActor, approverDeviceId: st
 // Both readback and replacement use the same school-, principal-, device- and
 // key-scoped transaction. Only the original pending key is accessible here.
 async function pendingRecoveryContext(tx: Prisma.TransactionClient, actor: AuditActor, deviceId: string) {
-  const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true}});
+  const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true,isActive:true,isPrivacyAuthority:true}});
   if (!membership || !canOwnSchoolVault(membership)) throw new ApiError(403, "Principal authorization changed.");
   const recent = await tx.authenticationEvent.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,expiresAt:{gt:new Date()}},select:{id:true}});
   if (!recent) throw new ApiError(401, "Sign in again before resuming recovery.");
@@ -381,7 +381,7 @@ export async function revokeVaultDevice(actor: AuditActor, deviceId: string) {
       if (!key) throw new ApiError(409, "The current vault key is unavailable.");
       const otherDevices = await tx.vaultDevice.findMany({ where: { schoolId: actor.schoolId, id: { not: device.id }, status: "APPROVED", revokedAt: null }, select: { id: true, userId: true } });
       const envelopes = await tx.vaultDeviceKeyEnvelope.findMany({ where: { schoolId: actor.schoolId, keyVersionId: key.id, deviceId: { in: otherDevices.map(d => d.id) } }, select: { deviceId: true } });
-      const owners = await tx.membership.findMany({ where: { schoolId: actor.schoolId, isActive: true, userId: { in: otherDevices.map(d => d.userId) } }, select: { userId: true, role: true, designation: true } });
+      const owners = await tx.membership.findMany({ where: { schoolId: actor.schoolId, isActive: true, userId: { in: otherDevices.map(d => d.userId) } }, select: { userId: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true } });
       if (!otherDevices.some(d => envelopes.some(e => e.deviceId === d.id) && owners.some(o => o.userId === d.userId && canOwnSchoolVault(o)))) {
         throw new ApiError(409, "Cannot revoke the last usable Principal device until a replacement is authorized.");
       }

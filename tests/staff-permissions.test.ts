@@ -123,6 +123,7 @@ test("every configurable page is delegated or explicitly protected", () => {
     "teacher/dashboard",
     "users",
     "audit-logs",
+    "fees/approvals",
     "system",
     "setup",
     "notification-inbox",

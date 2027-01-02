@@ -1,3 +1,5 @@
+import { apiHandler } from "@/lib/api";
+import { requireSynchronousFinancialExport } from "@/features/finance-governance/export-access";
 import { NextRequest, NextResponse } from "next/server";
 import type { FeePaymentMode, Prisma } from "@/generated/prisma/client";
 
@@ -6,7 +8,7 @@ import {
   EXPENSE_PAYMENT_MODES,
 } from "@/features/expenses/schema";
 import { recordAuditLog } from "@/lib/audit";
-import { requireRole } from "@/lib/auth";
+import { requireRoleStrict as requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   createSchoolReportWorkbook,
@@ -40,8 +42,10 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ schoolSlug: string }> },
 ) {
+  return apiHandler(async () => {
   const { schoolSlug } = await params;
   const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  await requireSynchronousFinancialExport(schoolSlug);
   const query = request.nextUrl.searchParams;
   const from = query.get("from");
   const to = query.get("to");
@@ -217,5 +221,7 @@ export async function GET(
       "Content-Disposition": `attachment; filename="${safeReportFilename(school.name)}-expenses.xlsx"`,
       "Cache-Control": "private, no-store",
     },
+  });
+
   });
 }

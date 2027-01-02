@@ -57,7 +57,7 @@ function pageHref(schoolSlug: string, values: AuditFilters, page: number) {
 export default async function AuditLogsPage({ params, searchParams }: Props) {
   const [{ schoolSlug }, raw] = await Promise.all([params, searchParams]);
   const filters: AuditFilters = {};
-  for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive", "page"] as const) {
+  for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive", "page", "designation", "outcome", "correlationId"] as const) {
     const value = raw[key];
     if (typeof value === "string") filters[key] = value;
   }
@@ -94,7 +94,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
 
   const preserved = filters;
   const hasFilters = Boolean(
-    filters.q?.trim() ||
+    filters.designation || filters.outcome || filters.correlationId || filters.q?.trim() ||
       filters.actor?.trim() ||
       filters.actorId ||
       filters.role ||
@@ -143,8 +143,8 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
             Sensitive actions only
           </label>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-44">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Search
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -152,26 +152,26 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
                 name="q"
                 defaultValue={q}
                 placeholder="Record or ref…"
-                className="h-10 rounded-xl bg-card pl-8 text-xs sm:h-9"
+                className="h-9 w-full rounded-xl bg-card pl-8 text-xs font-normal"
               />
             </div>
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-36">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             User
             <Input
               name="actor"
               defaultValue={actor}
               placeholder="User name…"
-              className="h-10 rounded-xl bg-card text-xs sm:h-9"
+              className="h-9 w-full rounded-xl bg-card text-xs font-normal"
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Staff account
             <FormSelect
               name="actorId"
               ariaLabel="Staff account"
               defaultValue={filters.actorId || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto sm:max-w-[220px]"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All users" },
                 ...staff.map((item) => ({
@@ -184,58 +184,93 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Role
             <FormSelect
               name="role"
               ariaLabel="Actor role"
               defaultValue={filters.role || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All roles" },
                 ...AUDIT_ACTOR_ROLES.map((role) => ({ value: role, label: humanize(role) })),
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Module
             <FormSelect
               name="module"
               ariaLabel="Module"
               defaultValue={moduleFilter || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All modules" },
                 ...AUDIT_MODULES.map((item) => ({ value: item, label: humanize(item) })),
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Action
             <FormSelect
               name="action"
               ariaLabel="Action"
               defaultValue={action || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All actions" },
                 ...AUDIT_ACTIONS.map((item) => ({ value: item, label: humanize(item) })),
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
+            Designation
+            <Input
+              name="designation"
+              defaultValue={filters.designation}
+              maxLength={128}
+              placeholder="Any designation"
+              className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal"
+            />
+          </label>
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
+            Correlation ID
+            <Input
+              name="correlationId"
+              defaultValue={filters.correlationId}
+              maxLength={128}
+              placeholder="Request ID"
+              className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal"
+            />
+          </label>
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
+            Outcome
+            <FormSelect
+              name="outcome"
+              ariaLabel="Outcome"
+              defaultValue={filters.outcome ?? ""}
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
+              options={[
+                { value: "", label: "All outcomes" },
+                { value: "SUCCESS", label: "Success" },
+                { value: "DENIED", label: "Denied" },
+                { value: "UNCERTAIN", label: "Uncertain" },
+              ]}
+            />
+          </label>
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             From
-            <Input name="from" type="date" defaultValue={filters.from} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]" />
+            <Input name="from" type="date" defaultValue={filters.from} className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal" />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             To
-            <Input name="to" type="date" defaultValue={filters.to} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]" />
+            <Input name="to" type="date" defaultValue={filters.to} className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal" />
           </label>
-          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
-            <Button type="submit" size="sm" className="h-10 flex-1 rounded-xl px-4 text-xs sm:h-9 sm:flex-none">
+          <div className="flex items-end gap-2">
+            <Button type="submit" size="sm" className="h-9 flex-1 rounded-xl px-4 text-xs">
               Apply
             </Button>
-            <Button asChild type="button" size="sm" variant="outline" className="h-10 flex-1 rounded-xl px-3.5 text-xs sm:h-9 sm:flex-none">
+            <Button asChild type="button" size="sm" variant="outline" className="h-9 flex-1 rounded-xl px-3.5 text-xs">
               <Link href={`/${schoolSlug}/audit-logs`}>Clear</Link>
             </Button>
           </div>
@@ -288,13 +323,36 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">{log.actorUserId ? <Link className="hover:underline" href={pageHref(schoolSlug, { ...filters, actor: undefined, actorId: log.actorUserId }, 1)}>{log.actorName}</Link> : log.actorName}</p>
                   <p className="mt-1 truncate text-xs text-muted-foreground">
-                    {humanize(log.actorRole)}
+                    {humanize(log.actorRole)}{log.actorDesignation ? ` · ${log.actorDesignation}` : ""}
                   </p>
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold leading-6">
                     {log.summary}
                   </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+                        log.outcome === "DENIED"
+                          ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                          : log.outcome === "UNCERTAIN"
+                            ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                      }`}
+                    >
+                      {humanize(log.outcome)}
+                    </span>
+                    {log.correlationId ? (
+                      <span className="break-all rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                        {log.correlationId}
+                      </span>
+                    ) : null}
+                    {log.approvalRef ? (
+                      <span className="break-all rounded-md border border-primary/20 bg-primary/5 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                        Approval {log.approvalRef}
+                      </span>
+                    ) : null}
+                  </div>
                   {change && <p className="mt-1 text-xs text-muted-foreground">Before: {change.before} → After: {change.after}</p>}
                   {log.action.startsWith("DB_") && <p className="mt-1 text-xs text-muted-foreground">Database-level evidence; no human actor is attributed. A separate application event may describe the same operation.</p>}
                   {log.action === "SESSION_OBSERVED" && <p className="mt-1 text-xs text-muted-foreground">Authenticated workspace access, not a new password or OTP verification.</p>}

@@ -92,7 +92,7 @@ function ConcessionForm({
         return;
       }
 
-      toast.success("Concession updated successfully.");
+      toast.success(response.status === 202 ? "Concession submitted for independent approval." : "Concession updated successfully.");
       refreshTable("student-fees");
 
       onOpenChange(false);

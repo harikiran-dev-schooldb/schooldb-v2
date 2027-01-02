@@ -1,3 +1,6 @@
+import { mayEnterScopedOperation } from "./authorization/scope-boundary";
+import { setAuditActor, markAuditDenialRecorded } from "./audit-context";
+import { recordAuditLog } from "./audit";
 import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { cache } from "react";
@@ -6,10 +9,9 @@ import { ApiError } from "./errors";
 import { isAdmissionsPackageApiAllowed } from "./route-access";
 import { prisma } from "./prisma";
 import { requireSchoolSlug } from "./tenant-context";
-import { hasPermission, isOperationalRole, PERMISSIONS, type Permission } from "./access-control";
+import { PERMISSIONS, type Permission } from "./access-control";
 import {
-  hasModuleAccess,
-  isModuleEnabledForSchool,
+  isNonDelegableApiPath,
   permissionPolicyForRequest,
 } from "./staff-permissions";
 import {
@@ -17,6 +19,55 @@ import {
   teacherAccessSelect,
   type TeacherAccessFeature,
 } from "./teacher-access";
+import {
+  evaluateAuthorization,
+  resolveEffectivePermissions,
+} from "./authorization/engine";
+import type {
+  ActionResource,
+  GranularAction,
+} from "./authorization/actions";
+import type { AuthorizationActor } from "./authorization/types";
+
+export function toAuthorizationActor(
+  membership: Awaited<ReturnType<typeof requireMembership>>,
+): AuthorizationActor {
+  return {
+    userId: membership.userId,
+    isUserActive: true,
+    membershipId: membership.id,
+    isMembershipActive: membership.isActive,
+    schoolId: membership.schoolId,
+    role: membership.role,
+    designation: membership.schoolDesignation?.name ?? membership.designation,
+    designationId: membership.designationId,
+    permissionTemplateId: membership.permissionTemplateId,
+    permissionTemplate: membership.permissionTemplate
+      ? {
+          id: membership.permissionTemplate.id,
+          name: membership.permissionTemplate.name,
+          baseRole: membership.permissionTemplate.baseRole,
+          isActive: membership.permissionTemplate.isActive,
+          modulePermissions: membership.permissionTemplate.modulePermissions,
+          actionPermissions: membership.permissionTemplate.actionPermissions,
+          defaultScope: membership.permissionTemplate.defaultScope,
+        }
+      : null,
+    isPrivacyAuthority: membership.isPrivacyAuthority,
+    authorizationVersion: membership.authorizationVersion,
+    customPermissionsEnabled: membership.customPermissionsEnabled,
+    permissions: membership.permissions,
+    actionPermissions: membership.actionPermissions,
+    dataScope: membership.dataScope,
+    school: membership.school,
+  };
+}
+
+export function getEffectivePermissionsForMembership(
+  membership: Awaited<ReturnType<typeof requireMembership>>,
+) {
+  return resolveEffectivePermissions(toAuthorizationActor(membership));
+}
 
 export const requireMembership = cache(async function requireMembership(schoolSlug?: string) {
   const { userId } = await auth();
@@ -60,6 +111,8 @@ export const requireMembership = cache(async function requireMembership(schoolSl
     include: {
       school: true,
       user: true,
+      schoolDesignation: true,
+      permissionTemplate: true,
     },
   });
 
@@ -67,46 +120,68 @@ export const requireMembership = cache(async function requireMembership(schoolSl
     throw new ApiError(403, "No active membership for this school");
   }
 
+  setAuditActor(membership);
   return membership;
 });
 
 export async function requireTenant(schoolSlug?: string) {
   const membership = await requireMembership(schoolSlug);
-
-  if (!isOperationalRole(membership.role)) {
-    throw new ApiError(
-      403,
-      "This role does not have access to the school operations workspace",
-    );
-  }
-
   const requestHeaders = await headers();
-  if(!isAdmissionsPackageApiAllowed(membership.school,requestHeaders.get("x-school-pathname")??"",membership.role,requestHeaders.get("x-school-method"))){
-    throw new ApiError(403,"This operation is not enabled in this school package");
+  const pathname = requestHeaders.get("x-school-pathname");
+  const method = requestHeaders.get("x-school-method");
+
+  if (!isAdmissionsPackageApiAllowed(membership.school, pathname ?? "", membership.role, method)) {
+    throw new ApiError(403, "This operation is not enabled in this school package");
   }
-  const policy = permissionPolicyForRequest(
-    requestHeaders.get("x-school-pathname"),
-    membership.school.slug,
-    requestHeaders.get("x-school-method"),
-  );
 
-  if (policy) {
-    const enabledModules = policy.modules.filter((module) =>
-      isModuleEnabledForSchool(membership.school, module),
-    );
-    if (enabledModules.length === 0) {
-      throw new ApiError(403, "This module is not enabled for this school");
-    }
+  const effectiveScope = resolveEffectivePermissions(toAuthorizationActor(membership)).dataScope;
+  if (!mayEnterScopedOperation(membership.role, effectiveScope.level, pathname, method, membership.school.slug)) {
+    await recordAuditLog({ actor: membership, module: "SYSTEM", action: "AUTHORIZATION_DENIED", entityType: "AUTHORIZATION", summary: "Operation requires a resource-aware scope handler.", outcome: "DENIED", metadata: { reason: "SCOPE_HANDLER_REQUIRED", layer: 4 } });
+    markAuditDenialRecorded();
+    throw new ApiError(403, "This operation is unavailable for the assigned data scope.");
+  }
 
-    if (
-      membership.customPermissionsEnabled &&
-      !["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role) &&
-      !enabledModules.some((module) =>
-        hasModuleAccess(membership, module, policy.required),
-      )
-    ) {
-      throw new ApiError(403, "You do not have access to this module");
-    }
+  const policy = permissionPolicyForRequest(pathname, membership.school.slug, method);
+  const decision = evaluateAuthorization({
+    actor: toAuthorizationActor(membership),
+    requireOperationalRole: true,
+    modulePolicy: policy
+      ? {
+          modules: policy.modules,
+          required: policy.required,
+          delegable: !isNonDelegableApiPath(pathname),
+        }
+      : null,
+  });
+
+  if (!decision.allowed) {
+    await recordAuditLog({ actor: membership, module: "SYSTEM", action: "AUTHORIZATION_DENIED", entityType: "AUTHORIZATION", summary: "Server authorization denied.", outcome: "DENIED", metadata: { reason: decision.reason, layer: decision.layer } });
+    markAuditDenialRecorded();
+    throw new ApiError(decision.status, decision.message);
+  }
+
+  return membership;
+}
+
+/**
+ * Enforces an exact base-role allowlist that can NEVER be overridden by
+ * `customPermissionsEnabled` or URL-prefix module policies (`CV-03`).
+ */
+export async function requireRoleStrict(
+  allowedRoles: string[],
+  schoolSlug?: string,
+) {
+  const membership = await requireTenant(schoolSlug);
+  const decision = evaluateAuthorization({
+    actor: toAuthorizationActor(membership),
+    strictRoles: allowedRoles,
+    delegable: false,
+  });
+
+  if (!decision.allowed) {
+    await recordAuditLog({ actor: membership, module: "SYSTEM", action: "AUTHORIZATION_DENIED", entityType: "AUTHORIZATION", summary: "Server authorization denied.", outcome: "DENIED", metadata: { reason: decision.reason, layer: decision.layer } });
+    markAuditDenialRecorded();
+    throw new ApiError(decision.status, decision.message);
   }
 
   return membership;
@@ -116,25 +191,27 @@ export async function requireRole(allowedRoles: string[], schoolSlug?: string) {
   const membership = await requireTenant(schoolSlug);
 
   const requestHeaders = await headers();
-  const policy = permissionPolicyForRequest(
-    requestHeaders.get("x-school-pathname"),
-    membership.school.slug,
-    requestHeaders.get("x-school-method"),
-  );
-  if (
-    !allowedRoles.includes(membership.role) &&
-    !(
-      membership.customPermissionsEnabled &&
-      policy?.modules.some((module) =>
-        isModuleEnabledForSchool(membership.school, module) &&
-        hasModuleAccess(membership, module, policy.required),
-      )
-    )
-  ) {
-    throw new ApiError(
-      403,
-      "You do not have permission to perform this action",
-    );
+  const pathname = requestHeaders.get("x-school-pathname");
+  const method = requestHeaders.get("x-school-method");
+  const policy = permissionPolicyForRequest(pathname, membership.school.slug, method);
+
+  const decision = evaluateAuthorization({
+    actor: toAuthorizationActor(membership),
+    allowedRoles,
+    delegable: !isNonDelegableApiPath(pathname),
+    modulePolicy: policy
+      ? {
+          modules: policy.modules,
+          required: policy.required,
+          delegable: !isNonDelegableApiPath(pathname),
+        }
+      : null,
+  });
+
+  if (!decision.allowed) {
+    await recordAuditLog({ actor: membership, module: "SYSTEM", action: "AUTHORIZATION_DENIED", entityType: "AUTHORIZATION", summary: "Server authorization denied.", outcome: "DENIED", metadata: { reason: decision.reason, layer: decision.layer } });
+    markAuditDenialRecorded();
+    throw new ApiError(decision.status, decision.message);
   }
 
   return membership;
@@ -146,38 +223,72 @@ export async function requirePermission(
 ) {
   const membership = await requireTenant(schoolSlug);
   const requestHeaders = await headers();
-  const policy = permissionPolicyForRequest(
-    requestHeaders.get("x-school-pathname"),
-    membership.school.slug,
-    requestHeaders.get("x-school-method"),
-  );
-  if (
-    !hasPermission(membership.role, permission) &&
-    !(
-      membership.customPermissionsEnabled &&
-      policy?.modules.some((module) =>
-        isModuleEnabledForSchool(membership.school, module) &&
-        hasModuleAccess(membership, module, policy.required),
-      )
-    )
-  ) {
-    throw new ApiError(403, "You do not have permission to access this resource");
+  const pathname = requestHeaders.get("x-school-pathname");
+  const method = requestHeaders.get("x-school-method");
+  const policy = permissionPolicyForRequest(pathname, membership.school.slug, method);
+
+  const teacherFeature =
+    membership.role === "TEACHER"
+      ? permission === PERMISSIONS.STUDENT_DIRECTORY_READ
+        ? "STUDENTS"
+        : permission === PERMISSIONS.ATTENDANCE_READ
+          ? "ATTENDANCE"
+          : permission === PERMISSIONS.FEE_READ
+            ? "FEES"
+            : undefined
+      : undefined;
+
+  const teacherAccess = teacherFeature
+    ? await requireCurrentTeacher(membership.schoolId)
+    : null;
+
+  const decision = evaluateAuthorization({
+    actor: {
+      ...toAuthorizationActor(membership),
+      teacherAccess,
+    },
+    permission,
+    delegable: !isNonDelegableApiPath(pathname),
+    modulePolicy: policy
+      ? {
+          modules: policy.modules,
+          required: policy.required,
+          delegable: !isNonDelegableApiPath(pathname),
+        }
+      : null,
+    teacherFeature,
+  });
+
+  if (!decision.allowed) {
+    await recordAuditLog({ actor: membership, module: "SYSTEM", action: "AUTHORIZATION_DENIED", entityType: "AUTHORIZATION", summary: "Server authorization denied.", outcome: "DENIED", metadata: { reason: decision.reason, layer: decision.layer } });
+    markAuditDenialRecorded();
+    throw new ApiError(decision.status, decision.message);
   }
-  if (membership.role === "TEACHER") {
-    const feature = permission === PERMISSIONS.STUDENT_DIRECTORY_READ
-      ? "STUDENTS"
-      : permission === PERMISSIONS.ATTENDANCE_READ
-        ? "ATTENDANCE"
-        : permission === PERMISSIONS.FEE_READ
-          ? "FEES"
-          : null;
-    if (feature) {
-      const teacher = await requireCurrentTeacher(membership.schoolId);
-      if (!teacher[TEACHER_ACCESS_FIELDS[feature]]) {
-        throw new ApiError(403, "This teacher access has been disabled by the school administrator");
-      }
-    }
+
+  return membership;
+}
+
+/**
+ * Enforces a granular resource + action permission through the central
+ * authorization engine (deny-by-default for unknown resources/actions).
+ */
+export async function requireGranularAction(
+  resource: ActionResource,
+  action: GranularAction,
+  schoolSlug?: string,
+) {
+  const membership = await requireTenant(schoolSlug);
+  const decision = evaluateAuthorization({
+    actor: toAuthorizationActor(membership),
+    action: { resource, action },
+  });
+
+  if (!decision.allowed) {
+    await recordAuditLog({ actor: membership, module: "SYSTEM", action: "AUTHORIZATION_DENIED", entityType: "AUTHORIZATION", summary: "Server authorization denied.", outcome: "DENIED", metadata: { reason: decision.reason, layer: decision.layer } });
+    markAuditDenialRecorded();
+    throw new ApiError(decision.status, decision.message);
   }
+
   return membership;
 }
 

@@ -28,8 +28,8 @@ export async function GET(request: Request) {
     });
     after(() => processReportExportJob(job.id));
     return ApiResponse.success(
-      { id: job.id, status: job.status },
-      "Your report is being prepared.",
+      { id: job.id, status: job.status, approvalRequired: job.approvalRequired },
+      job.approvalRequired ? "Financial export submitted for independent approval." : "Your report is being prepared.",
       202,
     );
   });

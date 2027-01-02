@@ -12,6 +12,13 @@ class ApiResponseParserTest {
     }
 
     @Test
+    fun preservesPendingFinancialApprovalEnvelope() {
+        val data = ApiResponseParser.parse("""{"success":true,"data":{"approvalRequired":true,"requestId":"pending-request"}}""", 202, "application/json")
+        assertTrue(data.getBoolean("approvalRequired"))
+        assertEquals("pending-request", data.getString("requestId"))
+    }
+
+    @Test
     fun acceptsExplicitNullSuccessfulMutation() { assertEquals(0, ApiResponseParser.parse("""{"success":true,"data":null}""",200,"application/json").length()) }
     @Test
     fun wrapsArraySearchResponse() { assertEquals(1, ApiResponseParser.parse("""{"success":true,"data":[{"title":"Match"}]}""",200,"application/json").getJSONArray("items").length()) }

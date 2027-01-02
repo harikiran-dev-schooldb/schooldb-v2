@@ -69,7 +69,7 @@ async function activeKey(tx: Prisma.TransactionClient, schoolId: string, deviceI
   const [vault, device, membership, event] = await Promise.all([
     tx.schoolVault.findUnique({ where: { schoolId }, select: { status: true, activeKeyVersion: true } }),
     tx.vaultDevice.findFirst({ where: { id: deviceId, schoolId, userId, status: "APPROVED", revokedAt: null }, select: { id: true } }),
-    tx.membership.findFirst({ where: { schoolId, userId, isActive: true }, select: { role: true, designation: true } }),
+    tx.membership.findFirst({ where: { schoolId, userId, isActive: true }, select: { role: true, designation: true, isActive: true, isPrivacyAuthority: true } }),
     tx.authenticationEvent.findFirst({ where: { schoolId, userId, expiresAt: { gt: new Date() } }, select: { id: true } }),
   ]);
   if (!device || !membership || !canOwnSchoolVault(membership) || !event) throw new ApiError(403, "Recent Principal and device authorization required.");

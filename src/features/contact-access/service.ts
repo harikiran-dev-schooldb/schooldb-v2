@@ -30,7 +30,7 @@ type Tx = Prisma.TransactionClient;
 function activeGrantWhere(now: Date): Prisma.ContactAccessGrantWhereInput {
   return { revokedAt: null, approvedAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
 }
-type Member = { id: string; schoolId: string; userId: string; role: Role; designation: string | null; isActive: boolean; customPermissionsEnabled: boolean; permissions: string[]; contactAccessRequestsEnabled: boolean };
+type Member = { id: string; schoolId: string; userId: string; role: Role; designation: string | null; isActive: boolean; isPrivacyAuthority: boolean; customPermissionsEnabled: boolean; permissions: string[]; contactAccessRequestsEnabled: boolean };
 type Context = { schoolId: string; membershipId: string; userId: string; clerkUserId: string; sessionFingerprint: string; deviceFingerprint: string | null };
 
 function digest(parts: readonly string[]) {
@@ -58,7 +58,7 @@ async function authenticatedContext(): Promise<Context> {
 async function freshMember(tx: Tx, context: Context): Promise<Member> {
   const member = await tx.membership.findFirst({
     where: { id: context.membershipId, schoolId: context.schoolId, userId: context.userId, isActive: true, user: { clerkUserId: context.clerkUserId } },
-    select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true },
+    select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true },
   });
   if (!member) throw new ApiError(403, "Active school membership required.");
   return member;
@@ -114,7 +114,7 @@ export async function requestContactAccess(value: unknown) {
     await audit(tx, context, member, { action: "REQUESTED", decisionCode: "PENDING", requestId: request.id, targetMembershipId: member.id });
     return request;
   }, { isolationLevel: "Serializable" });
-  const principal = await prisma.membership.findFirst({ where: { schoolId: context.schoolId, isActive: true, role: "SCHOOL_ADMIN", designation: { equals: "Principal", mode: "insensitive" } }, select: { id: true } });
+  const principal = await prisma.membership.findFirst({ where: { schoolId: context.schoolId, isActive: true, role: "SCHOOL_ADMIN", isPrivacyAuthority: true }, select: { id: true } });
   if (principal) await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: principal.id, kind: "CONTACT_ACCESS_REQUESTED", sourceId: request.id, eventKey: request.id });
   return request;
 }
@@ -127,7 +127,7 @@ export async function approveContactAccess(requestId: string, value: unknown) {
     const approver = await principal(tx, context);
     const request = await tx.contactAccessRequest.findFirst({
       where: { id: targetId, schoolId: approver.schoolId, status: "PENDING", membershipId: { not: approver.id } },
-      include: { requester: { select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true } } },
+      include: { requester: { select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true } } },
     });
     if (!request) throw new ApiError(404, "Pending request not found.");
     const scope = await validateScope(tx, request.requester, input);
@@ -198,13 +198,13 @@ export async function setStaffContactAccess(value: unknown) {
     const approver = await principal(tx, context);
     const target = await tx.membership.findFirst({
       where: { schoolId: approver.schoolId, id: { equals: input.membershipId, not: approver.id }, isActive: true },
-      select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true },
+      select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true },
     });
     if (!target || !isContactRequester(target)) throw new ApiError(404, "Eligible staff member not found.");
     if (input.enabled && !hasModuleAccess(target, "STUDENTS", "VIEW")) throw new ApiError(403, "Student directory access is required.");
     if (target.contactAccessRequestsEnabled === input.enabled) return { enabled: input.enabled };
     const now = new Date();
-    const changed = await tx.membership.updateMany({ where: { id: target.id, schoolId: approver.schoolId, isActive: true, contactAccessRequestsEnabled: target.contactAccessRequestsEnabled }, data: { contactAccessRequestsEnabled: input.enabled } });
+    const changed = await tx.membership.updateMany({ where: { id: target.id, schoolId: approver.schoolId, isActive: true, contactAccessRequestsEnabled: target.contactAccessRequestsEnabled }, data: { contactAccessRequestsEnabled: input.enabled, authorizationVersion: { increment: 1 } } });
     if (changed.count !== 1) throw new ApiError(409, "Staff access changed. Refresh and retry.");
     if (!input.enabled) {
       const grants = await tx.contactAccessGrant.findMany({ where: { schoolId: approver.schoolId, membershipId: target.id, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, select: { id: true, requestId: true } });
@@ -218,6 +218,7 @@ export async function setStaffContactAccess(value: unknown) {
         if (rejected.count !== 1) throw new ApiError(409, "Request changed. Refresh and retry.");
         await audit(tx, context, approver, { action: "REJECTED", decisionCode: "STAFF_DISABLED", requestId: request.id, targetMembershipId: target.id });
       }
+      await tx.contactRevealRequest.updateMany({ where: { schoolId: approver.schoolId, membershipId: target.id, status: { in: ["PENDING", "DELIVERED"] } }, data: { status: "REVOKED" } });
     }
     await audit(tx, context, approver, { action: input.enabled ? "STAFF_ENABLED" : "STAFF_DISABLED", decisionCode: input.enabled ? "REQUESTS_ENABLED" : "REQUESTS_DISABLED", targetMembershipId: target.id });
     return { enabled: input.enabled };
@@ -301,7 +302,7 @@ export async function maybeQueueContactAlert(schoolId: string, membershipId: str
   if (count < threshold) return;
   const recipient = setting?.escalationMembershipId
     ? await prisma.membership.findFirst({ where: { id: setting.escalationMembershipId, schoolId, isActive: true }, select: { id: true } })
-    : await prisma.membership.findFirst({ where: { schoolId, isActive: true, role: "SCHOOL_ADMIN", designation: { equals: "Principal", mode: "insensitive" } }, select: { id: true } });
+    : await prisma.membership.findFirst({ where: { schoolId, isActive: true, role: "SCHOOL_ADMIN", isPrivacyAuthority: true }, select: { id: true } });
   if (!recipient) return;
   const bucket = Math.floor(Date.now() / (60 * 60_000));
   await queuePrivacyEvent({ schoolId, membershipId: recipient.id, kind: action === "REVEALED" ? "UNUSUAL_REVEAL_ACTIVITY" : "SUSPICIOUS_ACCESS", sourceId: membershipId, eventKey: `${membershipId}:${bucket}` });
@@ -352,12 +353,12 @@ export async function contactAccessWorkspace(query: unknown = {}) {
     };
     const [requests, grants, classes, events, bulk, denied, staffMembers, alertSetting] = await Promise.all([
       tx.contactAccessRequest.findMany({ where, orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 50, select: { id: true, membershipId: true, purpose: true, scope: true, classIds: true, sectionIds: true, status: true, createdAt: true, requester: { select: { role: true, designation: true, user: { select: { firstName: true, lastName: true } } } } } }),
-      tx.contactAccessGrant.findMany({ where, orderBy: { approvedAt: "desc" }, take: 100, select: { id: true, membershipId: true, scope: true, classIds: true, sectionIds: true, expiresAt: true, revokedAt: true, member: { select: { id: true, schoolId: true, isActive: true, role: true, designation: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } } } }),
+      tx.contactAccessGrant.findMany({ where, orderBy: { approvedAt: "desc" }, take: 100, select: { id: true, membershipId: true, scope: true, classIds: true, sectionIds: true, expiresAt: true, revokedAt: true, member: { select: { id: true, schoolId: true, isActive: true, isPrivacyAuthority: true, role: true, designation: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } } } }),
       member.role === "TEACHER" ? Promise.resolve([]) : tx.class.findMany({ where: { schoolId: member.schoolId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, sections: { where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } } } }),
       isPrincipal ? tx.contactAccessEvent.findMany({ where: { schoolId: member.schoolId }, orderBy: { createdAt: "desc" }, take: 100 }) : Promise.resolve([]),
       isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: { in: ["REVEALED", "CONSUMED"] }, createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
       isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: "DENIED", createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
-      isPrincipal ? tx.membership.findMany({ where: staffWhere, orderBy: [{ role: "asc" }, { id: "asc" }], skip: staffQuery.page * staffPageSize, take: staffPageSize + 1, select: { id: true, schoolId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } }) : Promise.resolve([]),
+      isPrincipal ? tx.membership.findMany({ where: staffWhere, orderBy: [{ role: "asc" }, { id: "asc" }], skip: staffQuery.page * staffPageSize, take: staffPageSize + 1, select: { id: true, schoolId: true, role: true, designation: true, isActive: true, isPrivacyAuthority: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } }) : Promise.resolve([]),
       isPrincipal ? tx.schoolPrivacyAlertSetting.findUnique({ where: { schoolId: member.schoolId } }) : Promise.resolve(null),
     ]);
     const actorIds = [...new Set([...events.map(e => e.actorMembershipId), ...bulk.map(e => e.actorMembershipId), ...denied.map(e => e.actorMembershipId)])];

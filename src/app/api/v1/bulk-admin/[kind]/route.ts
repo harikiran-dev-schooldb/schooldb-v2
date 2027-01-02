@@ -1,3 +1,6 @@
+import { requireSynchronousFinancialExport } from "@/features/finance-governance/export-access";
+import { expenseInputSchema } from "@/features/expenses/schema";
+import { financeGovernance } from "@/features/finance-governance/service";
 import { NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api";
 import { writeAuditLog } from "@/lib/audit";
@@ -10,7 +13,6 @@ import { ApiResponse } from "@/lib/response";
 type Context = { params: Promise<{ kind: string }> };
 type Row = Record<string, string>;
 const kinds = new Set(["inventory", "expenses", "calendar", "parent-links", "salary-structures"]);
-const paymentModes = new Set(["CASH", "UPI", "CARD", "BANK_TRANSFER", "CHEQUE", "ONLINE"]);
 const date = parseImportDate;
 const number = (value: string) => value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
 const csv = (rows: Row[]) => {
@@ -95,7 +97,7 @@ async function validate(kind: string, rows: Row[], schoolId: string) {
       else if (existingAssetCodes.has(r.assetCode.trim())) message = "Asset code already exists.";
     }
     if (kind === "expenses") {
-      if (!r.category?.trim() || !r.description?.trim() || number(r.amount) === null || Number(r.amount) <= 0 || !date(r.expenseDate) || !paymentModes.has(r.paymentMode)) message = "category, description, positive numeric amount, expenseDate (YYYY-MM-DD) and a valid paymentMode are required.";
+      if (!expenseInputSchema.safeParse({ ...r, vendor: r.vendor ?? "", referenceNo: r.referenceNo ?? "", remarks: r.remarks ?? "" }).success) message = "category, description, positive numeric amount, expenseDate (YYYY-MM-DD) and a valid paymentMode are required.";
     }
     if (kind === "calendar") {
       if (!r.title?.trim() || !date(r.startDate) || !date(r.endDate)) message = "title, startDate and endDate (YYYY-MM-DD) are required.";
@@ -150,6 +152,11 @@ export async function POST(request: Request, { params }: Context) {
     const errors = await validate(kind, rows, member.schoolId);
     if (dryRun) return ApiResponse.success({ valid: errors.length === 0, errors, total: rows.length });
     if (errors.length) return ApiResponse.error(`Import validation failed on ${errors.length} row(s). Run a dry run for details.`, 400);
+    if (kind === "expenses") {
+      const result = await financeGovernance.importExpenses(member, rows, request.headers.get("Idempotency-Key") ?? "");
+      return ApiResponse.success(result, `${result.requested} expense requests submitted for independent approval.`, 202);
+    }
+    if (kind === "salary-structures" && member.role !== "SCHOOL_ADMIN") return ApiResponse.error("School administrator required for salary imports.", 403);
     const ids = await prisma.$transaction(async (tx) => {
       let created: string[] = [];
       if (kind === "inventory") {
@@ -168,23 +175,6 @@ export async function POST(request: Request, { params }: Context) {
             purchaseDate: r.purchaseDate ? date(r.purchaseDate) : null,
             warrantyUntil: r.warrantyUntil ? date(r.warrantyUntil) : null,
             createdBy: member.userId,
-          })),
-          select: { id: true },
-        });
-        created = inserted.map((i) => i.id);
-      } else if (kind === "expenses") {
-        const inserted = await tx.expense.createManyAndReturn({
-          data: rows.map((r) => ({
-            schoolId: member.schoolId,
-            category: r.category.trim(),
-            description: r.description.trim(),
-            vendor: r.vendor?.trim() || null,
-            amount: Number(r.amount),
-            expenseDate: date(r.expenseDate)!,
-            paymentMode: r.paymentMode as "CASH",
-            referenceNo: r.referenceNo?.trim() || null,
-            remarks: r.remarks?.trim() || null,
-            recordedBy: member.userId,
           })),
           select: { id: true },
         });
@@ -274,7 +264,9 @@ export async function POST(request: Request, { params }: Context) {
 }
 
 export async function GET(_request: Request, { params }: Context) {
-  const member = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]); const { kind } = await params; if (!kinds.has(kind)) return new NextResponse("Unsupported export", { status: 404 });
+  return apiHandler(async () => {
+  const member = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]); const { kind } = await params;
+    if (kind === "expenses" || kind === "salary-structures") await requireSynchronousFinancialExport(); if (!kinds.has(kind)) return new NextResponse("Unsupported export", { status: 404 });
   if(!canAccessAdminImport(member,kind,false))return new NextResponse("Export not enabled for this school.",{status:403});
   let rows: Row[] = [];
   if (kind === "inventory") rows = (await prisma.inventoryItem.findMany({ where: { schoolId: member.schoolId }, orderBy: { assetCode: "asc" } })).map((r) => ({ assetCode: r.assetCode, name: r.name, category: r.category, location: r.location ?? "", quantity: String(r.quantity), reorderLevel: String(r.reorderLevel), unitCost: r.unitCost?.toString() ?? "", condition: r.condition, custodian: r.custodian ?? "" }));
@@ -283,4 +275,6 @@ export async function GET(_request: Request, { params }: Context) {
   if (kind === "parent-links") rows = (await prisma.parentStudentLink.findMany({ where: { schoolId: member.schoolId, active: true }, include: { parentUser: true, student: true } })).map((r) => ({ parentEmail: r.parentUser.email, admissionNo: r.student.admissionNo, relationship: r.relationship ?? "" }));
   if (kind === "salary-structures") rows = (await prisma.salaryStructure.findMany({ where: { schoolId: member.schoolId }, include: { teacher: true }, orderBy: { effectiveFrom: "desc" } })).map((r) => ({ employeeId: r.teacher.employeeId, effectiveFrom: r.effectiveFrom.toISOString().slice(0, 10), basicSalary: r.basicSalary.toString(), allowances: JSON.stringify(r.allowances), deductions: JSON.stringify(r.deductions) }));
   return new NextResponse(csv(rows), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${kind}-export.csv"`, "Cache-Control": "no-store" } });
+
+  });
 }
