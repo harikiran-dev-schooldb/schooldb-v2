@@ -12,6 +12,13 @@ import {
 } from "lucide-react";
 
 import { SavedPermissionPreview } from "./SavedPermissionPreview";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { STAFF_PERMISSION_MODULES } from "@/lib/staff-permissions";
 import { DATA_SCOPE_LEVELS, type DataScopeLevel } from "@/lib/authorization/scopes";
 import type { StaffUserRow } from "./StaffUsersDirectory";
@@ -308,7 +315,7 @@ export function DesignationsAndTemplatesManager({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-slate-50/90 p-1 dark:bg-muted/50">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-border/70 bg-slate-50/90 p-1 dark:bg-muted/50">
           {(
             [
               { id: "designations", label: "Designations", icon: Tag },
@@ -323,7 +330,7 @@ export function DesignationsAndTemplatesManager({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
                   active
                     ? "bg-white text-foreground shadow-xs ring-1 ring-border/70 dark:bg-card"
                     : "text-slate-600 hover:text-foreground dark:text-slate-300"
@@ -338,7 +345,7 @@ export function DesignationsAndTemplatesManager({
             type="button"
             onClick={() => void loadData()}
             disabled={loading}
-            className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-600 hover:bg-white hover:text-foreground dark:text-slate-300 dark:hover:bg-card"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-slate-600 hover:bg-white hover:text-foreground dark:text-slate-300 dark:hover:bg-card"
             title="Refresh"
           >
             <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -440,36 +447,43 @@ export function DesignationsAndTemplatesManager({
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground">Base Role</label>
-                <select
-                  value={newDesigRole}
-                  onChange={(e) => setNewDesigRole(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border/80 bg-white px-3 py-2 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
-                >
-                  {STAFF_BASE_ROLES.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
+                <Select value={newDesigRole} onValueChange={setNewDesigRole}>
+                  <SelectTrigger className="mt-1 h-9 w-full rounded-xl border-border/80 bg-white px-3 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STAFF_BASE_ROLES.map((r) => (
+                      <SelectItem key={r.value} value={r.value} className="text-xs">
+                        {r.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground">
                   Linked Permission Template (Optional)
                 </label>
-                <select
-                  value={newDesigTemplateId}
-                  onChange={(e) => setNewDesigTemplateId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border/80 bg-white px-3 py-2 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
+                <Select
+                  value={newDesigTemplateId || "__NONE__"}
+                  onValueChange={(v) => setNewDesigTemplateId(v === "__NONE__" ? "" : v)}
                 >
-                  <option value="">None (use base role defaults)</option>
-                  {templates
-                    .filter((t) => t.isActive)
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.baseRole})
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger className="mt-1 h-9 w-full rounded-xl border-border/80 bg-white px-3 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NONE__" className="text-xs">
+                      None (use base role defaults)
+                    </SelectItem>
+                    {templates
+                      .filter((t) => t.isActive)
+                      .map((t) => (
+                        <SelectItem key={t.id} value={t.id} className="text-xs">
+                          {t.name} ({t.baseRole})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground">Description</label>
@@ -557,31 +571,36 @@ export function DesignationsAndTemplatesManager({
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-medium text-foreground">Base Role</label>
-                  <select
-                    value={newTplRole}
-                    onChange={(e) => setNewTplRole(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-border/80 bg-white px-2.5 py-2 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
-                  >
-                    {STAFF_BASE_ROLES.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={newTplRole} onValueChange={setNewTplRole}>
+                    <SelectTrigger className="mt-1 h-9 w-full rounded-xl border-border/80 bg-white px-2.5 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STAFF_BASE_ROLES.map((r) => (
+                        <SelectItem key={r.value} value={r.value} className="text-xs">
+                          {r.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <label className="text-xs font-medium text-foreground">Default Data Scope</label>
-                  <select
+                  <Select
                     value={newTplScope}
-                    onChange={(e) => setNewTplScope(e.target.value as DataScopeLevel)}
-                    className="mt-1 w-full rounded-xl border border-border/80 bg-white px-2.5 py-2 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
+                    onValueChange={(v) => setNewTplScope(v as DataScopeLevel)}
                   >
-                    {DATA_SCOPE_LEVELS.map((level) => (
-                      <option key={level} value={level}>
-                        {level}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="mt-1 h-9 w-full rounded-xl border-border/80 bg-white px-2.5 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DATA_SCOPE_LEVELS.map((level) => (
+                        <SelectItem key={level} value={level} className="text-xs">
+                          {level}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div>
@@ -601,20 +620,24 @@ export function DesignationsAndTemplatesManager({
                 {STAFF_PERMISSION_MODULES.map((mod) => (
                   <div key={mod.key} className="flex items-center justify-between gap-2 text-xs">
                     <span className="truncate">{mod.label}</span>
-                    <select
+                    <Select
                       value={newTplModules[mod.key] ?? "NONE"}
-                      onChange={(e) =>
+                      onValueChange={(v) =>
                         setNewTplModules((prev) => ({
                           ...prev,
-                          [mod.key]: e.target.value as "NONE" | "VIEW" | "MANAGE",
+                          [mod.key]: v as "NONE" | "VIEW" | "MANAGE",
                         }))
                       }
-                      className="rounded-lg border border-border/80 bg-white px-2 py-0.5 text-[11px] text-foreground dark:bg-card"
                     >
-                      <option value="NONE">None</option>
-                      <option value="VIEW">View</option>
-                      <option value="MANAGE">Manage</option>
-                    </select>
+                      <SelectTrigger className="h-7 w-24 rounded-lg border-border/80 bg-white px-2 text-[11px] font-normal text-foreground dark:bg-card">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="NONE" className="text-xs">None</SelectItem>
+                        <SelectItem value="VIEW" className="text-xs">View</SelectItem>
+                        <SelectItem value="MANAGE" className="text-xs">Manage</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 ))}
               </div>
@@ -641,65 +664,80 @@ export function DesignationsAndTemplatesManager({
               </p>
               <div>
                 <label className="text-xs font-medium text-foreground">Staff Member</label>
-                <select
-                  value={selectedStaffId}
-                  onChange={(e) => setSelectedStaffId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border/80 bg-white px-3.5 py-2.5 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
-                >
-                  {operationalStaff.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.role})
-                    </option>
-                  ))}
-                </select>
+                <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+                  <SelectTrigger className="mt-1 h-10 w-full rounded-xl border-border/80 bg-white px-3.5 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                    <SelectValue placeholder="Select staff member" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {operationalStaff.map((s) => (
+                      <SelectItem key={s.id} value={s.id} className="text-xs">
+                        {s.name} ({s.role})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground">School Designation</label>
-                <select
-                  value={assignDesigId}
-                  onChange={(e) => setAssignDesigId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border/80 bg-white px-3.5 py-2.5 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
+                <Select
+                  value={assignDesigId || "__NONE__"}
+                  onValueChange={(v) => setAssignDesigId(v === "__NONE__" ? "" : v)}
                 >
-                  <option value="">None</option>
-                  {designations
-                    .filter((d) => d.isActive)
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({d.baseRole})
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger className="mt-1 h-10 w-full rounded-xl border-border/80 bg-white px-3.5 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NONE__" className="text-xs">None</SelectItem>
+                    {designations
+                      .filter((d) => d.isActive)
+                      .map((d) => (
+                        <SelectItem key={d.id} value={d.id} className="text-xs">
+                          {d.name} ({d.baseRole})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground">Permission Template</label>
-                <select
-                  value={assignTemplateId}
-                  onChange={(e) => setAssignTemplateId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border/80 bg-white px-3.5 py-2.5 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
+                <Select
+                  value={assignTemplateId || "__NONE__"}
+                  onValueChange={(v) => setAssignTemplateId(v === "__NONE__" ? "" : v)}
                 >
-                  <option value="">Use Base Role Defaults</option>
-                  {templates
-                    .filter((t) => t.isActive)
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.baseRole})
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger className="mt-1 h-10 w-full rounded-xl border-border/80 bg-white px-3.5 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NONE__" className="text-xs">
+                      Use Base Role Defaults
+                    </SelectItem>
+                    {templates
+                      .filter((t) => t.isActive)
+                      .map((t) => (
+                        <SelectItem key={t.id} value={t.id} className="text-xs">
+                          {t.name} ({t.baseRole})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground">Data Scope</label>
-                <select
+                <Select
                   value={assignScope}
-                  onChange={(e) => setAssignScope(e.target.value as DataScopeLevel)}
-                  className="mt-1 w-full rounded-xl border border-border/80 bg-white px-3.5 py-2.5 text-xs text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:bg-card"
+                  onValueChange={(v) => setAssignScope(v as DataScopeLevel)}
                 >
-                  {DATA_SCOPE_LEVELS.map((level) => (
-                    <option key={level} value={level}>
-                      {level}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="mt-1 h-10 w-full rounded-xl border-border/80 bg-white px-3.5 text-xs font-normal text-foreground shadow-2xs dark:bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DATA_SCOPE_LEVELS.map((level) => (
+                      <SelectItem key={level} value={level} className="text-xs">
+                        {level}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <label className="flex items-center gap-2 text-xs text-foreground">
                 <input

@@ -143,8 +143,8 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
             Sensitive actions only
           </label>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-44">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Search
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -152,26 +152,26 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
                 name="q"
                 defaultValue={q}
                 placeholder="Record or ref…"
-                className="h-10 rounded-xl bg-card pl-8 text-xs sm:h-9"
+                className="h-9 w-full rounded-xl bg-card pl-8 text-xs font-normal"
               />
             </div>
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-36">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             User
             <Input
               name="actor"
               defaultValue={actor}
               placeholder="User name…"
-              className="h-10 rounded-xl bg-card text-xs sm:h-9"
+              className="h-9 w-full rounded-xl bg-card text-xs font-normal"
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Staff account
             <FormSelect
               name="actorId"
               ariaLabel="Staff account"
               defaultValue={filters.actorId || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto sm:max-w-[220px]"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All users" },
                 ...staff.map((item) => ({
@@ -184,72 +184,72 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Role
             <FormSelect
               name="role"
               ariaLabel="Actor role"
               defaultValue={filters.role || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All roles" },
                 ...AUDIT_ACTOR_ROLES.map((role) => ({ value: role, label: humanize(role) })),
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Module
             <FormSelect
               name="module"
               ariaLabel="Module"
               defaultValue={moduleFilter || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All modules" },
                 ...AUDIT_MODULES.map((item) => ({ value: item, label: humanize(item) })),
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Action
             <FormSelect
               name="action"
               ariaLabel="Action"
               defaultValue={action || ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All actions" },
                 ...AUDIT_ACTIONS.map((item) => ({ value: item, label: humanize(item) })),
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Designation
             <Input
               name="designation"
               defaultValue={filters.designation}
               maxLength={128}
               placeholder="Any designation"
-              className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]"
+              className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal"
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Correlation ID
             <Input
               name="correlationId"
               defaultValue={filters.correlationId}
               maxLength={128}
               placeholder="Request ID"
-              className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]"
+              className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal"
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             Outcome
             <FormSelect
               name="outcome"
               ariaLabel="Outcome"
               defaultValue={filters.outcome ?? ""}
-              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              triggerClassName="h-9 w-full bg-card px-2.5 text-xs font-normal"
               options={[
                 { value: "", label: "All outcomes" },
                 { value: "SUCCESS", label: "Success" },
@@ -258,19 +258,19 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               ]}
             />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             From
-            <Input name="from" type="date" defaultValue={filters.from} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]" />
+            <Input name="from" type="date" defaultValue={filters.from} className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal" />
           </label>
-          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+          <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
             To
-            <Input name="to" type="date" defaultValue={filters.to} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]" />
+            <Input name="to" type="date" defaultValue={filters.to} className="h-9 w-full rounded-xl bg-card px-2.5 text-xs font-normal" />
           </label>
-          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
-            <Button type="submit" size="sm" className="h-10 flex-1 rounded-xl px-4 text-xs sm:h-9 sm:flex-none">
+          <div className="flex items-end gap-2">
+            <Button type="submit" size="sm" className="h-9 flex-1 rounded-xl px-4 text-xs">
               Apply
             </Button>
-            <Button asChild type="button" size="sm" variant="outline" className="h-10 flex-1 rounded-xl px-3.5 text-xs sm:h-9 sm:flex-none">
+            <Button asChild type="button" size="sm" variant="outline" className="h-9 flex-1 rounded-xl px-3.5 text-xs">
               <Link href={`/${schoolSlug}/audit-logs`}>Clear</Link>
             </Button>
           </div>
